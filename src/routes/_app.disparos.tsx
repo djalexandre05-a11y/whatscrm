@@ -251,7 +251,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               await directFn({
                 data: {
                   apiKey,
-                  accountId: accountPick,
+                  accountId,
                   participantId: phone,
                   templateName: templateName || undefined,
                   language: templateLang,

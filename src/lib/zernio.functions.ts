@@ -82,7 +82,7 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     participantId: string;
     templateName?: string;
     language?: string;
-    components?: string[];
+    templateParams?: string[];
     headerMedia?: { type: string; link: string };
     message?: string;
   }>) => {
@@ -99,7 +99,7 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     if (data.templateName) {
       body.templateName = data.templateName;
       if (data.language) body.templateLanguage = data.language;
-      if (data.components?.length) body.templateParams = data.components;
+      if (data.templateParams?.length) body.templateParams = data.templateParams;
       if (data.headerMedia) body.headerMedia = data.headerMedia;
     }
     if (data.message?.trim()) {
