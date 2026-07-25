@@ -169,29 +169,29 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
           to: groupId ? undefined : finalNumbers,
           templateName: templateName || undefined,
           templateLanguage: templateLang,
-          components: (() => {
+          mappings: (() => {
             const originalComps = (selectedTpl as any)?.components || [];
             const bodyComp = originalComps.find((c: any) => c.type === "BODY" || c.type === "body");
-            if (!bodyComp || Object.keys(templateMappings).length === 0) return originalComps;
+            if (!bodyComp || Object.keys(templateMappings).length === 0) return undefined;
             
             const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
             const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
             
-            if (variables.length === 0) return originalComps;
+            if (variables.length === 0) return undefined;
             
-            const parameters = variables.map(v => {
+            const mappings: Record<string, { field: string, customValue: string }> = {};
+            variables.forEach(v => {
               const mapping = templateMappings[v];
-              if (!mapping) return { type: "text", text: `{{${v}}}` };
-              if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
-              return { type: "text", text: mapping.value || `{{${v}}}` };
+              if (!mapping) {
+                mappings[v] = { field: "custom", customValue: `{{${v}}}` };
+              } else if (mapping.type === "field") {
+                mappings[v] = { field: mapping.value, customValue: "" };
+              } else {
+                mappings[v] = { field: "custom", customValue: mapping.value || `{{${v}}}` };
+              }
             });
 
-            return [
-              {
-                type: "body",
-                parameters
-              }
-            ];
+            return mappings;
           })(),
           message: fallback || undefined,
           intervalSeconds: interval,

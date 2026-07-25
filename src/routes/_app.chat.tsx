@@ -381,39 +381,34 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       const t = templates.find((x) => x.name === tplPick);
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
-      let templateComponents: any[] | undefined = undefined;
+      let templateParams: string[] | undefined = undefined;
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
       if (bodyComp && bodyComp.text) {
         const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
         const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
         
         if (variables.length > 0) {
-          const parameters = variables.map(v => {
+          templateParams = variables.map(v => {
             const mapping = templateMappings[v];
-            if (!mapping) return { type: "text", text: `{{${v}}}` };
+            if (!mapping) return `{{${v}}}`;
             if (mapping.type === "field") {
-              if (mapping.value === "name") return { type: "text", text: activeConv?.participantName || `{{${v}}}` };
-              if (mapping.value === "phone") return { type: "text", text: activeConv?.participantId || `{{${v}}}` };
-              return { type: "text", text: `{{${mapping.value}}}` };
+              if (mapping.value === "name") return activeConv?.participantName || `{{${v}}}`;
+              if (mapping.value === "phone") return activeConv?.participantId || `{{${v}}}`;
+              return `{{${mapping.value}}}`;
             }
-            return { type: "text", text: mapping.value || `{{${v}}}` };
+            return mapping.value || `{{${v}}}`;
           });
-          
-          templateComponents = [{
-            type: "body",
-            parameters
-          }];
         }
       }
 
       return sendTplFn({
         data: {
           apiKey,
-          conversationId: selected.id,
           accountId: selected.accountId,
+          participantId: selected.participantId,
           templateName: tplPick,
           language: t.language || "pt_BR",
-          components: templateComponents,
+          templateParams,
         },
       });
     },

@@ -71,6 +71,7 @@ type WhatsAppInput = WithKey<{
   templateName?: string;
   templateLanguage?: string;
   components?: any[];
+  mappings?: Record<string, { field: string, value?: string }>;
   intervalSeconds?: number;
   scheduledAt?: string;
 }>;
@@ -94,7 +95,8 @@ export const sendWhatsAppBroadcast = createServerFn({ method: "POST" })
       body.template = { 
         name: data.templateName, 
         language: data.templateLanguage || "pt_BR",
-        ...(data.components?.length ? { components: data.components } : {})
+        ...(data.components?.length ? { components: data.components } : {}),
+        ...(data.mappings ? { variableMapping: data.mappings } : {})
       };
       // Fallback message just in case the API also allows it alongside the template
       if (data.message?.trim()) {
@@ -186,28 +188,27 @@ export const sendConversationMessage = createServerFn({ method: "POST" })
 
 export const sendConversationTemplate = createServerFn({ method: "POST" })
   .inputValidator((d: WithKey<{
-    conversationId: string;
     accountId: string;
+    participantId: string;
     templateName: string;
     language: string;
-    components?: any[];
+    templateParams?: string[];
   }>) => {
     assertKey(d.apiKey);
-    if (!d.conversationId) throw new Error("conversationId obrigatório");
+    if (!d.participantId) throw new Error("participantId obrigatório");
     if (!d.accountId) throw new Error("accountId obrigatório");
     if (!d.templateName) throw new Error("Template obrigatório");
     return d;
   })
   .handler(async ({ data }) => {
-    return zfetch(data.apiKey, `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages`, {
+    return zfetch(data.apiKey, `/inbox/conversations`, {
       method: "POST",
       body: JSON.stringify({
         accountId: data.accountId,
-        template: {
-          name: data.templateName,
-          language: data.language,
-          ...(data.components?.length ? { components: data.components } : {}),
-        },
+        participantId: data.participantId,
+        templateName: data.templateName,
+        templateLanguage: data.language,
+        ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
       }),
     });
   });
