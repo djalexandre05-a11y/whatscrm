@@ -66,7 +66,7 @@ type ConvMessage = {
   direction?: "incoming" | "outgoing";
   attachments?: Array<{ id: string; type: string; url: string }>;
 };
-type WATemplate = { id?: string; name: string; language: string; status?: string; category?: string };
+type WATemplate = { id?: string; name: string; language: string; status?: string; category?: string; components?: any[]; body?: string };
 
 
 function ChatPage({ apiKey }: { apiKey: string }) {
@@ -317,7 +317,18 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     const raw: any = tplQ.data;
     const list: any[] = raw?.data ?? raw?.templates ?? raw?.items ?? (Array.isArray(raw) ? raw : []);
     return list
-      .map((t) => ({ id: t.id ?? t._id, name: t.name, language: t.language ?? t.languageCode ?? "pt_BR", status: t.status, category: t.category }))
+      .map((t) => {
+        const bodyComp = (t.components || []).find((c: any) => c.type === "BODY" || c.type === "body");
+        return { 
+          id: t.id ?? t._id, 
+          name: t.name, 
+          language: t.language ?? t.languageCode ?? "pt_BR", 
+          status: t.status, 
+          category: t.category,
+          components: t.components,
+          body: bodyComp?.text || "",
+        };
+      })
       .filter((t) => t.name && (!t.status || String(t.status).toUpperCase() === "APPROVED"));
   }, [tplQ.data]);
 
@@ -330,10 +341,57 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const outOfWindow = isWhatsApp && (!lastIncoming || (Date.now() - new Date(lastIncoming.createdAt!).getTime()) > 24 * 3600 * 1000);
 
   const [tplPick, setTplPick] = useState("");
+  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
+
+  useEffect(() => {
+    if (!tplPick || !selected) {
+      setTemplateMappings({});
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`zapflow.tplMap.${selected.accountId}.${tplPick}`);
+      if (saved) setTemplateMappings(JSON.parse(saved));
+      else setTemplateMappings({});
+    } catch {
+      setTemplateMappings({});
+    }
+  }, [tplPick, selected?.accountId]);
+
+  useEffect(() => {
+    if (!tplPick || !selected) return;
+    localStorage.setItem(`zapflow.tplMap.${selected.accountId}.${tplPick}`, JSON.stringify(templateMappings));
+  }, [templateMappings, tplPick, selected?.accountId]);
+
   const tplMut = useMutation({
     mutationFn: () => {
       const t = templates.find((x) => x.name === tplPick);
       if (!t || !selected) throw new Error("Template ou conversa inválida");
+
+      let templateComponents: any[] | undefined = undefined;
+      const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
+      if (bodyComp && bodyComp.text) {
+        const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
+        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+        
+        if (variables.length > 0) {
+          const parameters = variables.map(v => {
+            const mapping = templateMappings[v];
+            if (!mapping) return { type: "text", text: `{{${v}}}` };
+            if (mapping.type === "field") {
+              if (mapping.value === "name") return { type: "text", text: activeConv?.participantName || `{{${v}}}` };
+              if (mapping.value === "phone") return { type: "text", text: activeConv?.participantId || `{{${v}}}` };
+              return { type: "text", text: `{{${mapping.value}}}` };
+            }
+            return { type: "text", text: mapping.value || `{{${v}}}` };
+          });
+          
+          templateComponents = [{
+            type: "body",
+            parameters
+          }];
+        }
+      }
+
       return sendTplFn({
         data: {
           apiKey,
@@ -341,7 +399,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           accountId: selected.accountId,
           templateName: tplPick,
           language: t.language || "pt_BR",
-          components: (t as any)?.components,
+          components: templateComponents,
         },
       });
     },
@@ -567,28 +625,91 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
               <div className="border-t border-white/5 bg-[#0f1b1e] p-3">
                 {outOfWindow ? (
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      <Select value={tplPick} onValueChange={setTplPick}>
-                        <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
-                          <SelectValue placeholder={tplQ.isLoading ? "Carregando templates…" : templates.length ? "-- template --" : "Nenhum template aprovado"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {templates.map((t) => (
-                            <SelectItem key={`${t.name}-${t.language}`} value={t.name}>
-                              {t.name} ({t.language})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <Select value={tplPick} onValueChange={setTplPick}>
+                          <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
+                            <SelectValue placeholder={tplQ.isLoading ? "Carregando templates…" : templates.length ? "-- template --" : "Nenhum template aprovado"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {templates.map((t) => (
+                              <SelectItem key={`${t.name}-${t.language}`} value={t.name}>
+                                {t.name} ({t.language})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <Button
+                        onClick={() => tplMut.mutate()}
+                        disabled={tplMut.isPending || !tplPick}
+                        className="h-11 bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                      >
+                        {tplMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar"}
+                      </Button>
                     </div>
-                    <Button
-                      onClick={() => tplMut.mutate()}
-                      disabled={tplMut.isPending || !tplPick}
-                      className="h-11 bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
-                    >
-                      {tplMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar"}
-                    </Button>
+
+                    {/* Template Variables Mapping UI */}
+                    {(() => {
+                      const selectedTpl = templates.find((x) => x.name === tplPick);
+                      if (!selectedTpl) return null;
+                      const bodyText = selectedTpl.body;
+                      if (!bodyText) return null;
+                      
+                      const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
+                      const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+                      
+                      if (variables.length === 0) return null;
+
+                      return (
+                        <div className="space-y-4">
+                          <div className="rounded-xl bg-black/30 p-3 text-xs text-slate-300 whitespace-pre-wrap border border-white/5">
+                            {bodyText}
+                          </div>
+                          
+                          <div className="space-y-3">
+                            {variables.map((v) => (
+                              <div key={v} className="flex flex-col gap-2">
+                                <div className="text-xs text-slate-400 font-mono">
+                                  {`{{${v}}}`}
+                                </div>
+                                <div className="flex w-full gap-2">
+                                  <Select 
+                                    value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                                    onValueChange={(val) => {
+                                      if (val === "custom") {
+                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                      } else {
+                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                      }
+                                    }}
+                                  >
+                                    <SelectTrigger className="border-white/10 bg-black/20 text-slate-200 w-[140px]">
+                                      <SelectValue placeholder="Campo..." />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-[#0f1b1e] border-white/10 text-slate-200">
+                                      <SelectItem value="name">Nome (Contato)</SelectItem>
+                                      <SelectItem value="phone">Telefone (Contato)</SelectItem>
+                                      <SelectItem value="custom">Texto Livre...</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+
+                                  {templateMappings[v]?.type === "custom" && (
+                                    <Input 
+                                      placeholder="Digite o valor..."
+                                      value={templateMappings[v].value}
+                                      onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                      className="border-white/10 bg-black/20 text-slate-200 flex-1"
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <>
