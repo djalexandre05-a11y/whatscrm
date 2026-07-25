@@ -276,20 +276,24 @@ export const deleteWhatsAppTemplate = createServerFn({ method: "POST" })
   });
 
 export const uploadMediaDirect = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{ fileBase64: string; filename: string; contentType: string }>) => {
-    assertKey(d.apiKey);
-    if (!d.fileBase64) throw new Error("Arquivo obrigatório");
+  .validator((d: FormData) => {
     return d;
   })
   .handler(async ({ data }): Promise<{ url: string; filename: string; contentType: string; size: number }> => {
-    const bin = Uint8Array.from(atob(data.fileBase64), (c) => c.charCodeAt(0));
-    const blob = new Blob([bin], { type: data.contentType });
+    const apiKey = data.get("apiKey") as string;
+    const file = data.get("file") as Blob;
+    const filename = data.get("filename") as string;
+    const contentType = data.get("contentType") as string;
+
+    assertKey(apiKey);
+    if (!file) throw new Error("Arquivo obrigatório");
+
     const form = new FormData();
-    form.append("file", blob, data.filename);
-    form.append("contentType", data.contentType);
+    form.append("file", file, filename);
+    form.append("contentType", contentType);
     const res = await fetch(`${BASE}/media/upload-direct`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${assertKey(data.apiKey)}` },
+      headers: { Authorization: `Bearer ${apiKey}` },
       body: form,
     });
     const text = await res.text();

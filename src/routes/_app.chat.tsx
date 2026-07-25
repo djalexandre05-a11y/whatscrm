@@ -203,23 +203,17 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     mutationFn: async (file: File) => {
       if (!selected) throw new Error("Selecione uma conversa");
       
-      const toBase64 = (f: File) => new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(f);
-        reader.onload = () => {
-          let encoded = reader.result as string;
-          encoded = encoded.replace(/^data:(.*,)?/, "");
-          if ((encoded.length % 4) > 0) encoded += "=".repeat(4 - (encoded.length % 4));
-          resolve(encoded);
-        };
-        reader.onerror = error => reject(error);
-      });
-      const fileBase64 = await toBase64(file);
       const isVoice = file.type.includes("audio");
 
       // 1. Faz o upload pro Zernio
+      const form = new FormData();
+      form.append("apiKey", apiKey);
+      form.append("file", file);
+      form.append("filename", file.name);
+      form.append("contentType", file.type);
+      
       const res = await uploadFn({
-        data: { apiKey, fileBase64, filename: file.name, contentType: file.type }
+        data: form
       });
       
       const attachType = file.type.includes("image") ? "image" : file.type.includes("video") ? "video" : file.type.includes("audio") ? "audio" : "file";

@@ -23,6 +23,7 @@ import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
 import { Route as AppFluxosIndexRouteImport } from './routes/_app.fluxos.index'
 import { Route as AppFluxosFlowIdRouteImport } from './routes/_app.fluxos.$flowId'
+import { Route as ApiMediaProxyRouteImport } from './routes/api/media.proxy'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp.webhook'
 
 const AppRoute = AppRouteImport.update({
@@ -94,6 +95,11 @@ const AppFluxosFlowIdRoute = AppFluxosFlowIdRouteImport.update({
   path: '/fluxos/$flowId',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiMediaProxyRoute = ApiMediaProxyRouteImport.update({
+  id: '/api/media/proxy',
+  path: '/api/media/proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhatsappWebhookRoute =
   ApiPublicWhatsappWebhookRouteImport.update({
     id: '/api/public/whatsapp/webhook',
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
   '/fluxos/$flowId': typeof AppFluxosFlowIdRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/fluxos/': typeof AppFluxosIndexRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/templates': typeof AppTemplatesRoute
   '/': typeof AppIndexRoute
   '/fluxos/$flowId': typeof AppFluxosFlowIdRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/fluxos': typeof AppFluxosIndexRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/': typeof AppIndexRoute
   '/_app/fluxos/$flowId': typeof AppFluxosFlowIdRoute
+  '/api/media/proxy': typeof ApiMediaProxyRoute
   '/_app/fluxos/': typeof AppFluxosIndexRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/respostas'
     | '/templates'
     | '/fluxos/$flowId'
+    | '/api/media/proxy'
     | '/fluxos/'
     | '/api/public/whatsapp/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/templates'
     | '/'
     | '/fluxos/$flowId'
+    | '/api/media/proxy'
     | '/fluxos'
     | '/api/public/whatsapp/webhook'
   id:
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/_app/templates'
     | '/_app/'
     | '/_app/fluxos/$flowId'
+    | '/api/media/proxy'
     | '/_app/fluxos/'
     | '/api/public/whatsapp/webhook'
   fileRoutesById: FileRoutesById
@@ -206,6 +218,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  ApiMediaProxyRoute: typeof ApiMediaProxyRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
 
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFluxosFlowIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/media/proxy': {
+      id: '/api/media/proxy'
+      path: '/api/media/proxy'
+      fullPath: '/api/media/proxy'
+      preLoaderRoute: typeof ApiMediaProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/webhook': {
       id: '/api/public/whatsapp/webhook'
       path: '/api/public/whatsapp/webhook'
@@ -354,6 +374,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  ApiMediaProxyRoute: ApiMediaProxyRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
 export const routeTree = rootRouteImport
