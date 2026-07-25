@@ -405,7 +405,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         data: {
           apiKey,
           accountId: selected.accountId,
-          participantId: selected.participantId,
+          participantId: activeConv?.participantId || "",
           templateName: tplPick,
           language: t.language || "pt_BR",
           templateParams,
