@@ -95,6 +95,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const [selected, setSelected] = useState<{ id: string; accountId: string } | null>(null);
   const [reply, setReply] = useState("");
   const [search, setSearch] = useState("");
+  const [newPhone, setNewPhone] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest" | "unread">("newest");
 
   // Audio & File state
@@ -228,9 +229,22 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   });
 
   const handleWaClick = (phone: string) => {
-    const accountId = selected?.accountId || accounts[0]?._id;
-    if (!accountId) return;
-    setSelected({ id: phone, accountId });
+    const actId = selected?.accountId || accountId || accounts[0]?._id;
+    if (!actId) return;
+    setSelected({ id: phone, accountId: actId });
+  };
+
+  const createConv = () => {
+    if (!newPhone.trim()) return;
+    const cleanPhone = newPhone.replace(/\D/g, "");
+    if (!cleanPhone) return;
+    const actId = accountId || (profileAccounts.length > 0 ? profileAccounts[0]._id : accounts[0]?._id);
+    if (!actId) {
+      toast.error("Selecione uma conta WhatsApp primeiro");
+      return;
+    }
+    setSelected({ id: cleanPhone, accountId: actId });
+    setNewPhone("");
   };
 
   const startRecording = async () => {
@@ -448,7 +462,22 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         {/* Conversation list */}
         <div className="flex min-h-0 flex-col border-r border-white/5 bg-[#0f1b1e]">
           <div className="space-y-2 border-b border-white/5 p-3">
-            <div className="relative">
+            <div className="flex gap-2">
+              <Input
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                placeholder="Digite o número"
+                className="h-9 flex-1 border-white/10 bg-[#0b1416] text-sm"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") createConv();
+                }}
+              />
+              <Button onClick={() => createConv()} className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400">
+                Abrir
+              </Button>
+            </div>
+            
+            <div className="relative mt-2">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <Input
                 value={search}
@@ -457,7 +486,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 className="h-9 border-white/10 bg-[#0b1416] pl-8 text-sm"
               />
             </div>
-            <div className="flex items-center justify-between text-xs">
+            
+            <div className="flex items-center justify-between text-xs mt-2">
               <span className="text-slate-400">{convsQ.data ? `${conversations.length} conversas` : ""}</span>
               <div className="flex items-center gap-1.5">
                 <Select value={sort} onValueChange={(v) => setSort(v as typeof sort)}>
