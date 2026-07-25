@@ -400,13 +400,21 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       const t = templates.find((x) => x.name === tplPick);
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
-      let templateParams: string[] | undefined = undefined;
+      let templateComponents: any[] | undefined = undefined;
 
       const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-        templateParams = templateParams || [];
+        templateComponents = templateComponents || [];
         const mediaUrl = t.defaultMediaUrl || t.headerHandle;
-        templateParams.push(mediaUrl || "");
+        templateComponents.push({
+          type: "header",
+          parameters: [
+            {
+              type: headerComp.format.toLowerCase(),
+              [headerComp.format.toLowerCase()]: { link: mediaUrl || "" }
+            }
+          ]
+        });
       }
 
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
@@ -415,17 +423,20 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
         
         if (variables.length > 0) {
-          templateParams = templateParams || [];
-          variables.forEach(v => {
+          templateComponents = templateComponents || [];
+          const parameters = variables.map(v => {
             const mapping = templateMappings[v];
-            if (!mapping) { templateParams!.push(`{{${v}}}`); return; }
+            if (!mapping) return { type: "text", text: `{{${v}}}` };
             if (mapping.type === "field") {
-              if (mapping.value === "name") templateParams!.push(activeConv?.participantName || `{{${v}}}`);
-              else if (mapping.value === "phone") templateParams!.push(activeConv?.participantId || `{{${v}}}`);
-              else templateParams!.push(`{{${mapping.value}}}`);
-            } else {
-              templateParams!.push(mapping.value || `{{${v}}}`);
+              if (mapping.value === "name") return { type: "text", text: activeConv?.participantName || `{{${v}}}` };
+              if (mapping.value === "phone") return { type: "text", text: activeConv?.participantId || `{{${v}}}` };
+              return { type: "text", text: `{{${mapping.value}}}` };
             }
+            return { type: "text", text: mapping.value || `{{${v}}}` };
+          });
+          templateComponents.push({
+            type: "body",
+            parameters
           });
         }
       }
@@ -437,7 +448,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           participantId: activeConv?.participantId || "",
           templateName: tplPick,
           language: t.language || "pt_BR",
-          templateParams,
+          components: templateComponents,
         },
       });
     },

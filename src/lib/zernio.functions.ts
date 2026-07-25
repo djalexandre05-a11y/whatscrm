@@ -96,11 +96,18 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     };
     
     if (data.templateName) {
-      body.templateName = data.templateName;
-      if (data.language) body.templateLanguage = data.language;
-      if (data.components?.length) body.templateParams = data.components;
-    }
-    if (data.message?.trim()) {
+      body.message = {
+        template: {
+          elements: [
+            {
+              name: data.templateName,
+              language: data.language || "pt_BR",
+              ...(data.components?.length ? { components: data.components } : {})
+            }
+          ]
+        }
+      };
+    } else if (data.message?.trim()) {
       body.message = { text: data.message };
     }
     
@@ -221,31 +228,41 @@ export const sendConversationMessage = createServerFn({ method: "POST" })
   });
 
 export const sendConversationTemplate = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{
-    accountId: string;
-    participantId: string;
-    templateName: string;
-    language: string;
-    templateParams?: string[];
-  }>) => {
+    .inputValidator((d: WithKey<{
+      accountId: string;
+      participantId: string;
+      templateName: string;
+      language: string;
+      components?: any[];
+    }>) => {
     assertKey(d.apiKey);
     if (!d.participantId) throw new Error("participantId obrigatório");
     if (!d.accountId) throw new Error("accountId obrigatório");
     if (!d.templateName) throw new Error("Template obrigatório");
     return d;
   })
-  .handler(async ({ data }) => {
-    return zfetch(data.apiKey, `/inbox/conversations`, {
-      method: "POST",
-      body: JSON.stringify({
+    .handler(async ({ data }) => {
+      const body: any = {
         accountId: data.accountId,
         participantId: data.participantId,
-        templateName: data.templateName,
-        templateLanguage: data.language,
-        ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
-      }),
+        message: {
+          template: {
+            elements: [
+              {
+                name: data.templateName,
+                language: data.language || "pt_BR",
+                ...(data.components?.length ? { components: data.components } : {})
+              }
+            ]
+          }
+        }
+      };
+      
+      return zfetch(data.apiKey, `/inbox/conversations`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
     });
-  });
 
 export const markConversationRead = createServerFn({ method: "POST" })
   .inputValidator((d: WithKey<{ conversationId: string; accountId: string }>) => {

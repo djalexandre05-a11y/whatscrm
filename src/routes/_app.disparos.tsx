@@ -221,23 +221,38 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
           for (const phone of finalNumbers) {
             try {
               const contact = contacts.find(c => normalize(c.phone) === phone);
-              const templateParams = (() => {
-                const arr: string[] = [];
+              const templateComponents = (() => {
+                const arr: any[] = [];
 
                 const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
                 if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
                   const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle;
-                  arr.push(mediaUrl || "");
+                  arr.push({
+                    type: "header",
+                    parameters: [
+                      {
+                        type: headerComp.format.toLowerCase(),
+                        [headerComp.format.toLowerCase()]: { link: mediaUrl || "" }
+                      }
+                    ]
+                  });
                 }
 
                 if (mappings) {
                   const len = Object.keys(mappings).length;
+                  const parameters = [];
                   for (let i = 1; i <= len; i++) {
                     const m = mappings[String(i)];
-                    if (!m) { arr.push(""); continue; }
-                    if (m.field === 'name') arr.push(contact?.name || "");
-                    else if (m.field === 'phone') arr.push(contact?.phone || "");
-                    else arr.push(m.customValue || "");
+                    if (!m) { parameters.push({ type: "text", text: "" }); continue; }
+                    if (m.field === 'name') parameters.push({ type: "text", text: contact?.name || "" });
+                    else if (m.field === 'phone') parameters.push({ type: "text", text: contact?.phone || "" });
+                    else parameters.push({ type: "text", text: m.customValue || "" });
+                  }
+                  if (parameters.length > 0) {
+                    arr.push({
+                      type: "body",
+                      parameters
+                    });
                   }
                 }
                 return arr.length > 0 ? arr : undefined;
@@ -250,7 +265,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   participantId: phone,
                   templateName: templateName || undefined,
                   language: templateLang,
-                  components: templateParams,
+                  components: templateComponents,
                   message: fallback || undefined,
                 }
               });
