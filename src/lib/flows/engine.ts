@@ -19,7 +19,7 @@ export async function advanceFlowRun(runId: string, incomingMessageText: string,
 
   if (currentNode.node_type === 'start') {
     nextNodeKey = currentNode.config.next_node_key;
-  } else if (currentNode.node_type === 'send_message') {
+  } else if (currentNode.node_type === 'send_message' || currentNode.node_type === 'send_media') {
     nextNodeKey = currentNode.config.next_node_key;
   } else if (currentNode.node_type === 'condition') {
     const match = currentNode.config.conditions?.find((c: any) => c.value === incomingMessageText);
@@ -54,6 +54,23 @@ export async function advanceFlowRun(runId: string, incomingMessageText: string,
       })
     });
     await logOutgoing(phoneNumberId, run.contact_id, nextNode.config.text, res);
+  } else if (nextNode.node_type === 'send_media') {
+    const mediaType = nextNode.config.media_type || 'image';
+    const payload: any = {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: run.contact_id,
+      type: mediaType
+    };
+    payload[mediaType] = { link: nextNode.config.media_url };
+    if (nextNode.config.caption) {
+      payload[mediaType].caption = nextNode.config.caption;
+    }
+    const res = await metaFetch(metaToken, `/${phoneNumberId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    await logOutgoing(phoneNumberId, run.contact_id, `[${mediaType}] ${nextNode.config.caption || ''}`, res);
   } else if (nextNode.node_type === 'end') {
     await supabase.from('flow_runs').update({ status: 'completed' }).eq('id', runId);
   }
