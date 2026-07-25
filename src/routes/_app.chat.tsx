@@ -864,8 +864,9 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
 function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string }) {
   const [error, setError] = useState(false);
 
-  // Directly use the attachment URL provided by Zernio
-  const src = a.url;
+  // Use our backend proxy to avoid CORS and auth header issues in the browser
+  const proxyUrl = `/api/media/proxy?url=${encodeURIComponent(a.url)}&apiKey=${encodeURIComponent(apiKey)}`;
+  const src = proxyUrl;
 
   if (!src && !error) return <div className="text-xs text-slate-500 mt-2">Carregando anexo...</div>;
 

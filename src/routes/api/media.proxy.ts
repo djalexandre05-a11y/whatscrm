@@ -14,7 +14,10 @@ export const Route = createFileRoute("/api/media/proxy")({
 
         try {
           const headers: Record<string, string> = {};
-          if (apiKey) {
+          
+          // Only append Zernio API key if it's a Zernio API URL
+          // If it's a direct S3 or Google Storage URL, sending the Authorization header will cause a 400 Bad Request
+          if (apiKey && targetUrl.includes("zernio.com")) {
             headers["Authorization"] = `Bearer ${apiKey}`;
           }
 
