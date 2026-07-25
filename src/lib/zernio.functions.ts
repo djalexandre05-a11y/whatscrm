@@ -153,7 +153,7 @@ export const listConversationMessages = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
-    const q = new URLSearchParams({ accountId: data.accountId, sortOrder: "asc", limit: "100" });
+    const q = new URLSearchParams({ accountId: data.accountId, sortOrder: "desc", limit: "100" });
     if (data.cursor) q.set("cursor", data.cursor);
     return zfetch(data.apiKey, `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages?${q.toString()}`);
   });

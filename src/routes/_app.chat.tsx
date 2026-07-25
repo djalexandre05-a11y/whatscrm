@@ -140,7 +140,10 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     refetchInterval: 8000,
   });
   const _msgsData = msgsQ.data as any;
-  const messages: ConvMessage[] = Array.isArray(_msgsData) ? _msgsData : (_msgsData?.data || _msgsData?.messages || []);
+  const messages: ConvMessage[] = useMemo(() => {
+    const arr = Array.isArray(_msgsData) ? _msgsData : (_msgsData?.data || _msgsData?.messages || []);
+    return [...arr].reverse();
+  }, [_msgsData]);
 
   const sendMut = useMutation({
     mutationFn: () =>
@@ -414,8 +417,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     },
     onSuccess: () => {
       setTplPick("");
-      msgsQ.refetch();
       convsQ.refetch();
+      setTimeout(() => msgsQ.refetch(), 2000);
       toast.success("Template enviado");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -619,7 +622,13 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                   return (
                     <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                       <div className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}>
-                        <div className="whitespace-pre-wrap break-words"><FormatMessage text={m.message || ""} onWaClick={handleWaClick} /></div>
+                        {m.message ? (
+                          <div className="whitespace-pre-wrap break-words"><FormatMessage text={m.message} onWaClick={handleWaClick} /></div>
+                        ) : m.attachments?.length ? null : (
+                          <div className="whitespace-pre-wrap break-words italic opacity-80 text-xs">
+                            [Template/Other: {JSON.stringify(m)}]
+                          </div>
+                        )}
                         {m.attachments?.map((a) => (
                           <AuthMedia key={a.id} attachment={a} apiKey={apiKey} />
                         ))}
