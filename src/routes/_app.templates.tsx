@@ -118,12 +118,12 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     if (!file) return;
     setUploading(true);
     try {
-      const buf = await file.arrayBuffer();
-      let bin = "";
-      const bytes = new Uint8Array(buf);
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const fileBase64 = btoa(bin);
-      const res: any = await _upload({ data: { apiKey, fileBase64, filename: file.name, contentType: file.type || "application/octet-stream" } });
+      const formData = new FormData();
+      formData.append("apiKey", apiKey);
+      formData.append("file", file, file.name);
+      formData.append("contentType", file.type || "application/octet-stream");
+      
+      const res: any = await _upload({ data: formData });
       setMediaUrl(res.url);
       if (headerFormat === "DOCUMENT" && !docFilename) setDocFilename(file.name);
       toast.success("Arquivo enviado");

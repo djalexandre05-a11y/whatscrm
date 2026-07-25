@@ -66,7 +66,7 @@ type ConvMessage = {
   direction?: "incoming" | "outgoing";
   attachments?: Array<{ id: string; type: string; url: string }>;
 };
-type WATemplate = { id?: string; name: string; language: string; status?: string; category?: string; components?: any[]; body?: string };
+type WATemplate = { id?: string; name: string; language: string; status?: string; category?: string; components?: any[]; body?: string; defaultMediaUrl?: string; headerHandle?: string };
 
 
 function ChatPage({ apiKey }: { apiKey: string }) {
@@ -358,6 +358,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           category: t.category,
           components: t.components,
           body: bodyComp?.text || "",
+          defaultMediaUrl: t.defaultMediaUrl || null,
+          headerHandle: t.headerHandle || null,
         };
       })
       .filter((t) => t.name && (!t.status || String(t.status).toUpperCase() === "APPROVED"));
