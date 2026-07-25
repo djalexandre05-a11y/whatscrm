@@ -401,12 +401,17 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
       let templateParams: string[] | undefined = undefined;
+      let headerMedia: { type: string; link: string } | undefined = undefined;
 
       const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-        templateParams = templateParams || [];
         const mediaUrl = t.defaultMediaUrl || t.headerHandle;
-        templateParams.push(mediaUrl || "");
+        if (mediaUrl) {
+          headerMedia = {
+            type: headerComp.format.toLowerCase(),
+            link: mediaUrl,
+          };
+        }
       }
 
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
@@ -430,7 +435,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         }
       }
 
-      return sendTplFn({
+      return sendConversationTemplate({
         data: {
           apiKey,
           accountId: selected.accountId,
@@ -438,6 +443,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           templateName: tplPick,
           language: t.language || "pt_BR",
           templateParams,
+          headerMedia,
         },
       });
     },
