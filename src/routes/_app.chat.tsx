@@ -212,13 +212,10 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       form.append("filename", file.name);
       form.append("contentType", file.type);
       
-      const res = await fetch("https://zernio.com/api/v1/media/upload-direct", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}` },
-        body: form,
+      const res = await uploadFn({
+        data: form
       });
-      if (!res.ok) throw new Error("Erro ao fazer upload");
-      const data = await res.json();
+      const data = res;
       
       const attachType = file.type.includes("image") ? "image" : file.type.includes("video") ? "video" : file.type.includes("audio") ? "audio" : "file";
 
