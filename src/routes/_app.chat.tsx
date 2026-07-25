@@ -679,7 +679,7 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
   return (
     <>
       {parts.map((part, i) => {
-        if (urlRegex.test(part)) {
+        if (/^https?:\/\//.test(part)) {
           if (part.includes("wa.me/") && onWaClick) {
             const phone = part.split("wa.me/")[1].replace(/\D/g, "");
             if (phone) {
