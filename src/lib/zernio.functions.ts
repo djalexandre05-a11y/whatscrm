@@ -96,16 +96,10 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     };
     
     if (data.templateName) {
-      body.message = {
-        template: {
-          elements: [
-            {
-              name: data.templateName,
-              language: data.language || "pt_BR",
-              ...(data.components?.length ? { components: data.components } : {})
-            }
-          ]
-        }
+      body.template = {
+        name: data.templateName,
+        language: data.language || "pt_BR",
+        ...(data.components?.length ? { components: data.components } : {})
       };
     } else if (data.message?.trim()) {
       body.message = { text: data.message };
@@ -245,16 +239,10 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
       const body: any = {
         accountId: data.accountId,
         participantId: data.participantId,
-        message: {
-          template: {
-            elements: [
-              {
-                name: data.templateName,
-                language: data.language || "pt_BR",
-                ...(data.components?.length ? { components: data.components } : {})
-              }
-            ]
-          }
+        template: {
+          name: data.templateName,
+          language: data.language || "pt_BR",
+          ...(data.components?.length ? { components: data.components } : {})
         }
       };
       
