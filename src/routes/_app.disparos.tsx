@@ -223,13 +223,6 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               const contact = contacts.find(c => normalize(c.phone) === phone);
               const templateParams = (() => {
                 const arr: string[] = [];
-
-                const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
-                if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-                  const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle;
-                  arr.push(mediaUrl || "");
-                }
-
                 if (mappings) {
                   const len = Object.keys(mappings).length;
                   for (let i = 1; i <= len; i++) {
@@ -243,6 +236,18 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 return arr.length > 0 ? arr : undefined;
               })();
 
+              let headerMedia: { type: string; link: string } | undefined = undefined;
+              const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
+              if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
+                const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle;
+                if (mediaUrl) {
+                  headerMedia = {
+                    type: headerComp.format.toLowerCase(),
+                    link: mediaUrl
+                  };
+                }
+              }
+
               await directFn({
                 data: {
                   apiKey,
@@ -250,7 +255,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   participantId: phone,
                   templateName: templateName || undefined,
                   language: templateLang,
-                  components: templateParams,
+                  templateParams,
+                  headerMedia,
                   message: fallback || undefined,
                 }
               });
