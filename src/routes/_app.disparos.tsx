@@ -75,6 +75,26 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
   const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
+  
+  useEffect(() => {
+    if (!templateName || !accountId) {
+      setTemplateMappings({});
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`zapflow.tplMap.${accountId}.${templateName}`);
+      if (saved) setTemplateMappings(JSON.parse(saved));
+      else setTemplateMappings({});
+    } catch {
+      setTemplateMappings({});
+    }
+  }, [templateName, accountId]);
+
+  useEffect(() => {
+    if (!templateName || !accountId) return;
+    localStorage.setItem(`zapflow.tplMap.${accountId}.${templateName}`, JSON.stringify(templateMappings));
+  }, [templateMappings, templateName, accountId]);
+
   const [fallback, setFallback] = useState("");
   const [interval, setInterval] = useState(2);
   const [scheduledAt, setScheduledAt] = useState("");

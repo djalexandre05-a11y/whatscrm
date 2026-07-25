@@ -70,6 +70,26 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
   const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
+  
+  useEffect(() => {
+    if (!templateName) {
+      setTemplateMappings({});
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`zapflow.tplMap.${account.phoneNumberId}.${templateName}`);
+      if (saved) setTemplateMappings(JSON.parse(saved));
+      else setTemplateMappings({});
+    } catch {
+      setTemplateMappings({});
+    }
+  }, [templateName, account.phoneNumberId]);
+
+  useEffect(() => {
+    if (!templateName) return;
+    localStorage.setItem(`zapflow.tplMap.${account.phoneNumberId}.${templateName}`, JSON.stringify(templateMappings));
+  }, [templateMappings, templateName, account.phoneNumberId]);
+
   const [fallback, setFallback] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [interval, setInterval] = useState(2);

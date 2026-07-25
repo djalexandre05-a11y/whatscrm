@@ -84,6 +84,25 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
   const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
+  
+  useEffect(() => {
+    if (!tplPick) {
+      setTemplateMappings({});
+      return;
+    }
+    try {
+      const saved = localStorage.getItem(`zapflow.tplMap.${phoneNumberId}.${tplPick}`);
+      if (saved) setTemplateMappings(JSON.parse(saved));
+      else setTemplateMappings({});
+    } catch {
+      setTemplateMappings({});
+    }
+  }, [tplPick, phoneNumberId]);
+  
+  useEffect(() => {
+    if (!tplPick) return;
+    localStorage.setItem(`zapflow.tplMap.${phoneNumberId}.${tplPick}`, JSON.stringify(templateMappings));
+  }, [templateMappings, tplPick, phoneNumberId]);
   const [newOpen, setNewOpen] = useState(false);
   const [newPhone, setNewPhone] = useState("");
   const [newName, setNewName] = useState("");
