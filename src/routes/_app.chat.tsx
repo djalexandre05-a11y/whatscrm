@@ -654,7 +654,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     {(() => {
                       const selectedTpl = templates.find((x) => x.name === tplPick);
                       if (!selectedTpl) return null;
-                      const bodyText = selectedTpl.body;
+                      const bodyText = selectedTpl.body || selectedTpl.components?.find((c: any) => c.type === "BODY" || c.type === "body")?.text;
                       if (!bodyText) return null;
                       
                       const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
