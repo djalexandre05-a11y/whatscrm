@@ -76,6 +76,40 @@ type WhatsAppInput = WithKey<{
   scheduledAt?: string;
 }>;
 
+export const sendZernioDirectMessage = createServerFn({ method: "POST" })
+  .inputValidator((d: WithKey<{
+    accountId: string;
+    participantId: string;
+    templateName?: string;
+    language?: string;
+    components?: any[];
+    message?: string;
+  }>) => {
+    assertKey(d.apiKey);
+    if (!d.accountId || !d.participantId) throw new Error("Conta e destinatário são obrigatórios");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const body: any = {
+      accountId: data.accountId,
+      participantId: data.participantId,
+    };
+    
+    if (data.templateName) {
+      body.templateName = data.templateName;
+      if (data.language) body.templateLanguage = data.language;
+      if (data.components?.length) body.templateParams = data.components;
+    }
+    if (data.message?.trim()) {
+      body.message = { text: data.message };
+    }
+    
+    return zfetch(data.apiKey, `/inbox/conversations`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  });
+
 export const sendWhatsAppBroadcast = createServerFn({ method: "POST" })
   .inputValidator((d: WhatsAppInput) => {
     assertKey(d.apiKey);

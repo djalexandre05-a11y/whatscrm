@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Calendar } from "lucide-react";
-import { listAccounts, listProfiles, listWhatsAppTemplates, sendWhatsAppBroadcast } from "@/lib/zernio.functions";
+import { listAccounts, listProfiles, listWhatsAppTemplates, sendWhatsAppBroadcast, sendZernioDirectMessage } from "@/lib/zernio.functions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const accountsFn = useServerFn(listAccounts);
   const tplsFn = useServerFn(listWhatsAppTemplates);
   const sendFn = useServerFn(sendWhatsAppBroadcast);
+  const directFn = useServerFn(sendZernioDirectMessage);
 
   const profilesQ = useQuery({ queryKey: ["z", "profiles", apiKey], queryFn: () => profilesFn({ data: { apiKey } }) });
   const accountsQ = useQuery({ queryKey: ["z", "accounts", apiKey], queryFn: () => accountsFn({ data: { apiKey } }) });
@@ -67,6 +68,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
   const [profileId, setProfileId] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [jobState, setJobState] = useState<{ total: number; sent: number; failed: number; logs: string[] } | null>(null);
+
   const [name, setName] = useState("");
   const [numbersText, setNumbersText] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -158,52 +161,108 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   };
 
   const mutation = useMutation({
-    mutationFn: (payload: { scheduled: boolean }) => {
+    mutationFn: async (payload: { scheduled: boolean }) => {
       const selectedTpl = templates.find((x) => x.name === templateName);
-      return sendFn({
-        data: {
-          apiKey,
-          profileId,
-          accountId,
-          name: name || `Disparo ${new Date().toLocaleString("pt-BR")}`,
-          to: groupId ? undefined : finalNumbers,
-          templateName: templateName || undefined,
-          templateLanguage: templateLang,
-          mappings: (() => {
-            const originalComps = (selectedTpl as any)?.components || [];
-            const bodyComp = originalComps.find((c: any) => c.type === "BODY" || c.type === "body");
-            if (!bodyComp || Object.keys(templateMappings).length === 0) return undefined;
-            
-            const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-            const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-            
-            if (variables.length === 0) return undefined;
-            
-            const mappings: Record<string, { field: string, customValue: string }> = {};
-            variables.forEach(v => {
-              const mapping = templateMappings[v];
-              if (!mapping) {
-                mappings[v] = { field: "custom", customValue: `{{${v}}}` };
-              } else if (mapping.type === "field") {
-                mappings[v] = { field: mapping.value, customValue: "" };
-              } else {
-                mappings[v] = { field: "custom", customValue: mapping.value || `{{${v}}}` };
+      const originalComps = (selectedTpl as any)?.components || [];
+      const bodyComp = originalComps.find((c: any) => c.type === "BODY" || c.type === "body");
+      
+      const mappings = (() => {
+        if (!bodyComp || Object.keys(templateMappings).length === 0) return undefined;
+        const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
+        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+        
+        if (variables.length === 0) return undefined;
+        
+        const res: Record<string, { field: string, customValue: string }> = {};
+        variables.forEach(v => {
+          const mapping = templateMappings[v];
+          if (!mapping) {
+            res[v] = { field: "custom", customValue: `{{${v}}}` };
+          } else if (mapping.type === "field") {
+            res[v] = { field: mapping.value, customValue: "" };
+          } else {
+            res[v] = { field: "custom", customValue: mapping.value || `{{${v}}}` };
+          }
+        });
+        return res;
+      })();
+
+      if (payload.scheduled) {
+        return sendFn({
+          data: {
+            apiKey,
+            profileId,
+            accountId,
+            name: name || `Disparo ${new Date().toLocaleString("pt-BR")}`,
+            to: groupId ? undefined : finalNumbers,
+            templateName: templateName || undefined,
+            templateLanguage: templateLang,
+            mappings,
+            message: fallback || undefined,
+            intervalSeconds: interval,
+            scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+          },
+        });
+      } else {
+        let sent = 0;
+        let failed = 0;
+        const logs: string[] = [];
+        setJobState({ total: finalNumbers.length, sent, failed, logs });
+
+        for (const phone of finalNumbers) {
+          try {
+            const contact = contacts.find(c => normalize(c.phone) === phone);
+            const templateParams = (() => {
+              if (!mappings) return undefined;
+              const arr: string[] = [];
+              const len = Object.keys(mappings).length;
+              for (let i = 1; i <= len; i++) {
+                const m = mappings[String(i)];
+                if (!m) { arr.push(""); continue; }
+                if (m.field === 'name') arr.push(contact?.name || "");
+                else if (m.field === 'phone') arr.push(contact?.phone || "");
+                else arr.push(m.customValue || "");
+              }
+              return arr;
+            })();
+
+            await directFn({
+              data: {
+                apiKey,
+                accountId,
+                participantId: phone,
+                templateName: templateName || undefined,
+                language: templateLang,
+                components: templateParams,
+                message: fallback || undefined,
               }
             });
-
-            return mappings;
-          })(),
-          message: fallback || undefined,
-          intervalSeconds: interval,
-          scheduledAt: payload.scheduled && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
-        },
-      });
+            sent++;
+            logs.unshift(`✅ ${phone} enviado com sucesso`);
+          } catch (e: any) {
+            failed++;
+            logs.unshift(`❌ ${phone} falhou: ${e.message}`);
+          }
+          setJobState({ total: finalNumbers.length, sent, failed, logs: [...logs] });
+          if (interval > 0 && finalNumbers.indexOf(phone) < finalNumbers.length - 1) {
+            await new Promise(r => setTimeout(r, interval * 1000));
+          }
+        }
+        return { scheduled: false, sent, failed };
+      }
     },
-    onSuccess: (_d, v) => {
-      toast.success(v.scheduled ? "Disparo agendado!" : "Disparo iniciado!");
+    onSuccess: (res: any, v) => {
+      if (v.scheduled) {
+        toast.success("Disparo agendado!");
+      } else {
+        toast.success(`Disparo concluído! ${res.sent} enviados, ${res.failed} falhas.`);
+      }
       setNumbersText(""); setSelectedTags([]);
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      toast.error(e.message);
+      setJobState(null);
+    },
   });
 
   const canSend = !!profileId && !!accountId && (groupId || finalNumbers.length > 0) && !!templateName;
@@ -412,8 +471,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 <Button onClick={() => mutation.mutate({ scheduled: false })}
                   disabled={!canSend || mutation.isPending}
                   className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">
-                  {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  <span className="ml-2">Enviar Agora</span>
+                  {mutation.isPending && !jobState ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  <span className="ml-2">{mutation.isPending && jobState ? "Enviando..." : "Enviar Agora"}</span>
                 </Button>
                 <Button onClick={() => mutation.mutate({ scheduled: true })}
                   disabled={!canSend || !scheduledAt || mutation.isPending}
@@ -423,6 +482,45 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               </div>
               <div className="text-sm text-slate-400">{destCount} destinatário{destCount === 1 ? "" : "s"}</div>
             </div>
+
+            {jobState && (
+              <div className="mt-8 rounded-xl border border-white/5 bg-[#0b1416] p-6 shadow-xl">
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-400">
+                  Progresso do Disparo
+                </h3>
+                <div className="mb-6 flex gap-4">
+                  <div className="flex-1 rounded border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
+                    <div className="text-2xl font-bold text-emerald-400">{jobState.sent}</div>
+                    <div className="text-xs text-emerald-400/80 uppercase">Enviados</div>
+                  </div>
+                  <div className="flex-1 rounded border border-red-500/20 bg-red-500/10 p-4 text-center">
+                    <div className="text-2xl font-bold text-red-400">{jobState.failed}</div>
+                    <div className="text-xs text-red-400/80 uppercase">Falhas</div>
+                  </div>
+                  <div className="flex-1 rounded border border-white/10 bg-white/5 p-4 text-center">
+                    <div className="text-2xl font-bold text-slate-300">{jobState.total}</div>
+                    <div className="text-xs text-slate-500 uppercase">Total</div>
+                  </div>
+                </div>
+                
+                {/* Progress Bar */}
+                <div className="mb-6 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div 
+                    className="h-full bg-emerald-500 transition-all duration-300"
+                    style={{ width: `${((jobState.sent + jobState.failed) / jobState.total) * 100}%` }}
+                  />
+                </div>
+
+                <div className="space-y-1.5 overflow-y-auto max-h-48 text-xs font-mono text-slate-400 rounded bg-[#0f1b1e] p-3 border border-white/5">
+                  {jobState.logs.length === 0 && <span className="opacity-50">Aguardando inícios...</span>}
+                  {jobState.logs.map((log, i) => (
+                    <div key={i} className={log.startsWith("✅") ? "text-emerald-400" : "text-red-400"}>
+                      {log}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
         </div>
       </div>
