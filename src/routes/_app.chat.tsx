@@ -212,9 +212,13 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       form.append("filename", file.name);
       form.append("contentType", file.type);
       
-      const res = await uploadFn({
-        data: form
+      const res = await fetch("https://zernio.com/api/v1/media/upload-direct", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form,
       });
+      if (!res.ok) throw new Error("Erro ao fazer upload");
+      const data = await res.json();
       
       const attachType = file.type.includes("image") ? "image" : file.type.includes("video") ? "video" : file.type.includes("audio") ? "audio" : "file";
 
@@ -224,7 +228,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           apiKey,
           conversationId: selected.id,
           accountId: selected.accountId,
-          attachmentUrl: res.url,
+          attachmentUrl: data.url,
           attachmentType: attachType,
           voiceNote: isVoice,
         }
@@ -863,9 +867,8 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
 function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string }) {
   const [error, setError] = useState(false);
 
-  // Use our backend proxy to avoid CORS and auth header issues in the browser
-  const proxyUrl = `/api/media/proxy?url=${encodeURIComponent(a.url)}&apiKey=${encodeURIComponent(apiKey)}`;
-  const src = proxyUrl;
+  // Directly use the attachment URL provided by Zernio
+  const src = a.url;
 
   if (!src && !error) return <div className="text-xs text-slate-500 mt-2">Carregando anexo...</div>;
 
