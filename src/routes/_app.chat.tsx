@@ -675,7 +675,7 @@ function relTime(iso: string) {
 function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: string) => void }) {
   if (!text) return <span className="opacity-60">(sem texto)</span>;
   const urlRegex = /(https?:\/\/[^\s]+)/g;
-  const parts = text.split(urlRegex);
+  const parts = text.split(urlRegex).filter(Boolean);
   return (
     <>
       {parts.map((part, i) => {
