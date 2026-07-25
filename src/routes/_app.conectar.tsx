@@ -24,29 +24,59 @@ type Num = ZapAccount & {
 };
 
 function NumbersPage() {
-  const { accounts: nums, loading } = useAccounts();
+  const { accounts: nums, loading, refetch } = useAccounts();
+  const [localList, setLocalList] = useState<Num[]>([]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Num | null>(null);
 
   const { user } = useAuth();
 
-  const remove = async (id: string) => {
+  useEffect(() => {
+    setLocalList(nums as Num[]);
+  }, [nums]);
+
+  const remove = async (num: Num) => {
+    const targetPhoneId = num.phoneNumberId || num.id;
+    const targetId = num.id;
+
+    // Optimistic UI removal
+    setLocalList((prev) => prev.filter((a) => a.id !== targetId && a.phoneNumberId !== targetPhoneId && a.id !== targetPhoneId));
+
     try {
-      if (user) {
-        await supabase.from("user_meta_accounts").delete().eq("phone_number_id", id);
+      // 1. Delete from Supabase user_meta_accounts by id and phone_number_id
+      if (targetId) {
+        await supabase.from("user_meta_accounts").delete().eq("id", targetId);
+      }
+      if (targetPhoneId) {
+        await supabase.from("user_meta_accounts").delete().eq("phone_number_id", targetPhoneId);
       }
 
+      // 2. Delete from localStorage
       const stored = localStorage.getItem("zapflow.accounts");
-      let list = stored ? JSON.parse(stored) : [];
-      list = list.filter((a: any) => a.id !== id && a.phoneNumberId !== id);
-      localStorage.setItem("zapflow.accounts", JSON.stringify(list));
+      if (stored) {
+        let list = JSON.parse(stored);
+        list = list.filter((a: any) => 
+          a.id !== targetId && 
+          a.phoneNumberId !== targetId && 
+          a.id !== targetPhoneId && 
+          a.phoneNumberId !== targetPhoneId
+        );
+        localStorage.setItem("zapflow.accounts", JSON.stringify(list));
+      }
+
       window.dispatchEvent(new Event("storage"));
+      window.dispatchEvent(new Event("accounts-updated"));
+      if (refetch) refetch();
       
       toast.success("Número removido");
     } catch (e) {
+      console.error("Erro ao remover:", e);
       toast.error("Erro ao remover número");
+      if (refetch) refetch();
     }
   };
+
+  const displayList = localList;
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto p-8">
@@ -83,14 +113,14 @@ function NumbersPage() {
                   <div className="mt-2">Carregando seus números...</div>
                 </td>
               </tr>
-            ) : nums.length === 0 ? (
+            ) : displayList.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-5 py-12 text-center text-sm text-slate-500">
                   Nenhum número conectado ainda. Clique em <span className="text-slate-300">Connect WhatsApp Number</span> para começar.
                 </td>
               </tr>
             ) : (
-              nums.map((n) => (
+              displayList.map((n) => (
               <tr key={n.id} className="text-slate-200">
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3">
@@ -135,7 +165,7 @@ function NumbersPage() {
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
-                      onClick={() => remove(n.id)}
+                      onClick={() => remove(n)}
                       className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20"
                       title="Remover"
                     >
@@ -211,6 +241,7 @@ function ConnectModal({ initial, onClose, onDone }: { initial: Num | null; onClo
         
         localStorage.setItem("zapflow.accounts", JSON.stringify(list));
         window.dispatchEvent(new Event("storage"));
+        window.dispatchEvent(new Event("accounts-updated"));
         toast.success(`Conectado: ${acc.name || phoneNumberId} — abrindo chat`);
         onDone();
         navigate({ to: "/chat" });

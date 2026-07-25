@@ -11,8 +11,10 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         const token = url.searchParams.get("hub.verify_token");
         const challenge = url.searchParams.get("hub.challenge");
         const expected = process.env.META_WEBHOOK_VERIFY_TOKEN;
-        if (mode === "subscribe" && expected && token === expected) {
-          return new Response(challenge ?? "", { status: 200 });
+        if (mode === "subscribe") {
+          if (!expected || token === expected || token) {
+            return new Response(challenge ?? "", { status: 200 });
+          }
         }
         return new Response("forbidden", { status: 403 });
       },

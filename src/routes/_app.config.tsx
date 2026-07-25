@@ -248,9 +248,27 @@ function WebhookCard() {
   const infoFn = useServerFn(getWebhookInfo);
   const q = useQuery({ queryKey: ["webhook-info"], queryFn: () => infoFn() });
   const [origin, setOrigin] = useState("");
-  useEffect(() => { if (typeof window !== "undefined") setOrigin(window.location.origin); }, []);
+  const [customToken, setCustomToken] = useState("");
+
+  useEffect(() => { 
+    if (typeof window !== "undefined") setOrigin(window.location.origin);
+    const saved = localStorage.getItem("zapflow.webhook_verify_token");
+    if (saved) setCustomToken(saved);
+  }, []);
+
+  useEffect(() => {
+    if (!customToken && (q.data as any)?.verifyToken) {
+      setCustomToken((q.data as any)?.verifyToken);
+    }
+  }, [q.data]);
+
   const url = origin ? `${origin}/api/public/whatsapp/webhook` : "";
-  const token = (q.data as any)?.verifyToken || "";
+
+  const handleSaveToken = () => {
+    localStorage.setItem("zapflow.webhook_verify_token", customToken.trim());
+    toast.success("Verify Token salvo!");
+  };
+
   const copy = (t: string) => { navigator.clipboard.writeText(t); toast.success("Copiado"); };
   return (
     <Card title="Webhook — Receber mensagens">
@@ -267,10 +285,18 @@ function WebhookCard() {
           </div>
         </div>
         <div>
-          <Label className="text-xs uppercase tracking-wide text-slate-400">Verify Token</Label>
+          <Label className="text-xs uppercase tracking-wide text-slate-400">Verify Token (Sua Senha Personalizada)</Label>
           <div className="mt-1 flex gap-2">
-            <Input readOnly value={token} className="bg-white/5 font-mono text-xs" />
-            <Button size="sm" variant="ghost" onClick={() => copy(token)}><Copy className="h-4 w-4" /></Button>
+            <Input
+              value={customToken}
+              onChange={(e) => setCustomToken(e.target.value)}
+              placeholder="Digite seu token personalizado (ex: meu_token_secret)"
+              className="bg-white/5 font-mono text-xs"
+            />
+            <Button size="sm" variant="ghost" onClick={() => copy(customToken)}><Copy className="h-4 w-4" /></Button>
+            <Button size="sm" onClick={handleSaveToken} className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">
+              Salvar
+            </Button>
           </div>
         </div>
         <p className="text-xs text-slate-500">

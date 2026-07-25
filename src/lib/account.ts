@@ -71,10 +71,14 @@ export function useAccounts() {
 
     fetchAccounts();
     window.addEventListener("storage", fetchAccounts);
-    return () => window.removeEventListener("storage", fetchAccounts);
+    window.addEventListener("accounts-updated", fetchAccounts);
+    return () => {
+      window.removeEventListener("storage", fetchAccounts);
+      window.removeEventListener("accounts-updated", fetchAccounts);
+    };
   }, [user]);
 
-  return { accounts, loading };
+  return { accounts, loading, refetch: () => window.dispatchEvent(new Event("accounts-updated")) };
 }
 
 export function useActiveAccount() {
