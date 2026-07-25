@@ -49,7 +49,7 @@ type Account = {
   displayName?: string;
 };
 type Contact = { id: string; name: string; phone: string; tags: string[] };
-type Tpl = { id?: string; _id?: string; name: string; language?: string; status?: string };
+type Tpl = { id?: string; _id?: string; name: string; language?: string; status?: string; components?: any[]; defaultMediaUrl?: string; headerHandle?: string };
 
 const CONTACTS_KEY = "zapflow.contacts";
 
@@ -222,17 +222,25 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             try {
               const contact = contacts.find(c => normalize(c.phone) === phone);
               const templateParams = (() => {
-                if (!mappings) return undefined;
                 const arr: string[] = [];
-                const len = Object.keys(mappings).length;
-                for (let i = 1; i <= len; i++) {
-                  const m = mappings[String(i)];
-                  if (!m) { arr.push(""); continue; }
-                  if (m.field === 'name') arr.push(contact?.name || "");
-                  else if (m.field === 'phone') arr.push(contact?.phone || "");
-                  else arr.push(m.customValue || "");
+
+                const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
+                if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
+                  const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle;
+                  arr.push(mediaUrl || "");
                 }
-                return arr;
+
+                if (mappings) {
+                  const len = Object.keys(mappings).length;
+                  for (let i = 1; i <= len; i++) {
+                    const m = mappings[String(i)];
+                    if (!m) { arr.push(""); continue; }
+                    if (m.field === 'name') arr.push(contact?.name || "");
+                    else if (m.field === 'phone') arr.push(contact?.phone || "");
+                    else arr.push(m.customValue || "");
+                  }
+                }
+                return arr.length > 0 ? arr : undefined;
               })();
 
               await directFn({

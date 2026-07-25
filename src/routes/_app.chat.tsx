@@ -399,21 +399,31 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
       let templateParams: string[] | undefined = undefined;
+
+      const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
+      if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
+        templateParams = templateParams || [];
+        const mediaUrl = t.defaultMediaUrl || t.headerHandle;
+        templateParams.push(mediaUrl || "");
+      }
+
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
       if (bodyComp && bodyComp.text) {
         const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
         const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
         
         if (variables.length > 0) {
-          templateParams = variables.map(v => {
+          templateParams = templateParams || [];
+          variables.forEach(v => {
             const mapping = templateMappings[v];
-            if (!mapping) return `{{${v}}}`;
+            if (!mapping) { templateParams!.push(`{{${v}}}`); return; }
             if (mapping.type === "field") {
-              if (mapping.value === "name") return activeConv?.participantName || `{{${v}}}`;
-              if (mapping.value === "phone") return activeConv?.participantId || `{{${v}}}`;
-              return `{{${mapping.value}}}`;
+              if (mapping.value === "name") templateParams!.push(activeConv?.participantName || `{{${v}}}`);
+              else if (mapping.value === "phone") templateParams!.push(activeConv?.participantId || `{{${v}}}`);
+              else templateParams!.push(`{{${mapping.value}}}`);
+            } else {
+              templateParams!.push(mapping.value || `{{${v}}}`);
             }
-            return mapping.value || `{{${v}}}`;
           });
         }
       }
