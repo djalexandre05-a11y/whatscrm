@@ -161,9 +161,9 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             
             const parameters = variables.map(v => {
               const mapping = templateMappings[v];
-              if (!mapping) return { type: "text", text: "" };
+              if (!mapping) return { type: "text", text: `{{${v}}}` };
               if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
-              return { type: "text", text: mapping.value };
+              return { type: "text", text: mapping.value || `{{${v}}}` };
             });
 
             return [

@@ -223,16 +223,16 @@ function BroadcastsMetaUI({ account }: { account: any }) {
         }
         
         const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body");
-        if (bodyComp && Object.keys(templateMappings).length > 0) {
+        if (bodyComp) {
           const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
           const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
           
           if (variables.length > 0) {
             const parameters = variables.map(v => {
               const mapping = templateMappings[v];
-              if (!mapping) return { type: "text", text: "" };
+              if (!mapping) return { type: "text", text: `{{${v}}}` };
               if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
-              return { type: "text", text: mapping.value };
+              return { type: "text", text: mapping.value || `{{${v}}}` };
             });
             
             templateComponents = templateComponents || [];

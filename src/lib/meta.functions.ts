@@ -132,6 +132,17 @@ export const metaSendTemplate = createServerFn({ method: "POST" })
     }
 
     let logText = data.templateBody || `[Template] ${data.templateName}`;
+    if (data.templateBody && data.components) {
+      const bodyComp = data.components.find((c:any) => c.type === "body" || c.type === "BODY");
+      if (bodyComp?.parameters) {
+        bodyComp.parameters.forEach((p:any, idx:number) => {
+          if (p.type === "text" && p.text) {
+            logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, 'g'), p.text);
+          }
+        });
+      }
+    }
+
     if (tplMediaId) {
       logText = `[${tplMediaType}]|${tplMediaId}|${logText}`;
     }
@@ -390,8 +401,8 @@ export const metaBroadcast = createServerFn({ method: "POST" })
                 for (const param of comp.parameters) {
                   if (param.type === "text" && typeof param.text === "string") {
                     param.text = param.text
-                      .replace(/\\{\\{name\\}\\}/g, cData.name || "")
-                      .replace(/\\{\\{phone\\}\\}/g, cData.phone || "");
+                      .replace(/\{\{name\}\}/g, cData.name || "")
+                      .replace(/\{\{phone\}\}/g, cData.phone || "");
                   }
                 }
               }
@@ -422,6 +433,17 @@ export const metaBroadcast = createServerFn({ method: "POST" })
             else if (p.type === "document" && (p.document?.id || p.document?.link)) { tplMediaId = p.document.id || p.document.link; tplMediaType = "document"; }
           }
           let logText = data.templateBody || `[Template] ${data.templateName}`;
+          if (data.templateBody && resolvedComponents) {
+            const bodyComp = resolvedComponents.find((c:any) => c.type === "body" || c.type === "BODY");
+            if (bodyComp?.parameters) {
+              bodyComp.parameters.forEach((p:any, idx:number) => {
+                if (p.type === "text" && p.text) {
+                  logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, 'g'), p.text);
+                }
+              });
+            }
+          }
+          
           if (tplMediaId) {
             logText = `[${tplMediaType}]|${tplMediaId}|${logText}`;
           }
