@@ -871,6 +871,13 @@ function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string 
   if (!src && !error) return <div className="text-xs text-slate-500 mt-2">Carregando anexo...</div>;
 
   if (a.type === "image") {
+    if (error) {
+      return (
+        <div className="mt-2 text-[10px] text-red-400 break-all border border-red-500/20 p-2 rounded max-w-full">
+          Erro ao carregar: <a href={a.url} target="_blank" rel="noreferrer" className="underline">{a.url}</a>
+        </div>
+      );
+    }
     return <img src={src} alt="anexo" className="mt-2 max-h-64 rounded-lg object-contain" onError={() => setError(true)} />;
   }
   if (a.type === "audio") {
