@@ -84,8 +84,11 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
   const profilesQ = useQuery({ queryKey: ["z", "profiles", apiKey], queryFn: () => profilesFn({ data: { apiKey } }) });
   const accountsQ = useQuery({ queryKey: ["z", "accounts", apiKey], queryFn: () => accountsFn({ data: { apiKey } }) });
-  const profiles: Profile[] = (profilesQ.data as { profiles?: Profile[] } | undefined)?.profiles ?? [];
-  const accounts: Account[] = (accountsQ.data as { accounts?: Account[] } | undefined)?.accounts ?? [];
+  const _profilesData = profilesQ.data as any;
+  const profiles: Profile[] = Array.isArray(_profilesData) ? _profilesData : (_profilesData?.data || _profilesData?.profiles || []);
+
+  const _accountsData = accountsQ.data as any;
+  const accounts: Account[] = Array.isArray(_accountsData) ? _accountsData : (_accountsData?.data || _accountsData?.accounts || []);
 
   const [profileId, setProfileId] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -135,7 +138,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     enabled: !!selected,
     refetchInterval: 8000,
   });
-  const messages: ConvMessage[] = (msgsQ.data as { messages?: ConvMessage[] } | undefined)?.messages ?? [];
+  const _msgsData = msgsQ.data as any;
+  const messages: ConvMessage[] = Array.isArray(_msgsData) ? _msgsData : (_msgsData?.data || _msgsData?.messages || []);
 
   const sendMut = useMutation({
     mutationFn: () =>

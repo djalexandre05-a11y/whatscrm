@@ -87,7 +87,8 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     (async () => {
       try {
         const res: any = await _listAccounts({ data: { apiKey } });
-        const wa = (res?.accounts ?? []).filter((a: Account) => a.platform === "whatsapp");
+        const _acc = Array.isArray(res) ? res : (res?.data || res?.accounts || []);
+        const wa = _acc.filter((a: Account) => a.platform === "whatsapp");
         setAccounts(wa);
         if (wa[0]) setAccountId(wa[0]._id);
       } catch (e: any) {
@@ -101,7 +102,8 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     silent ? setSyncing(true) : setLoading(true);
     try {
       const res: any = await _listTpls({ data: { apiKey, accountId } });
-      setTemplates(res?.templates ?? []);
+      const _tpl = Array.isArray(res) ? res : (res?.data || res?.templates || []);
+      setTemplates(_tpl);
       if (silent) toast.success("Templates sincronizados");
     } catch (e: any) {
       toast.error(e?.message ?? "Falha ao listar templates");
