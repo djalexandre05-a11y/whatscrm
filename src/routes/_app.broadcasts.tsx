@@ -69,6 +69,7 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   const [includeFilteredTags, setIncludeFilteredTags] = useState(false);
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
+  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
   const [fallback, setFallback] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [interval, setInterval] = useState(2);
@@ -220,13 +221,37 @@ function BroadcastsMetaUI({ account }: { account: any }) {
             }];
           }
         }
+        
+        const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body");
+        if (bodyComp && Object.keys(templateMappings).length > 0) {
+          const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
+          const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+          
+          if (variables.length > 0) {
+            const parameters = variables.map(v => {
+              const mapping = templateMappings[v];
+              if (!mapping) return { type: "text", text: "" };
+              if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
+              return { type: "text", text: mapping.value };
+            });
+            
+            templateComponents = templateComponents || [];
+            templateComponents.push({
+              type: "body",
+              parameters
+            });
+          }
+        }
       }
+
+      const contactsData = contacts.map(c => ({ phone: c.phone, name: c.name }));
 
       return broadcastFn({
         data: {
           accessToken: account.accessToken!,
           phoneNumberId: account.phoneNumberId!,
           numbers: finalNumbers,
+          contactsData,
           templateName: templateName || undefined,
           language: templateLang,
           templateBody,
@@ -343,6 +368,66 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                   <p className="mt-2 text-xs text-blue-400">✓ {templates.length} templates sincronizados com sucesso</p>
                 )}
               </div>
+
+              {/* Template Variables Mapping UI */}
+              {(() => {
+                const selectedTpl = templates.find((x) => x.name === templateName);
+                const bodyText = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text;
+                if (!bodyText) return null;
+                
+                const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
+                const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+                
+                if (variables.length === 0) return null;
+
+                return (
+                  <div className="mt-6 space-y-4">
+                    <div className="rounded-xl bg-black/30 p-4 text-sm text-slate-300 whitespace-pre-wrap border border-white/5">
+                      {bodyText}
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {variables.map((v) => (
+                        <div key={v} className="flex items-start sm:items-center gap-3 flex-col sm:flex-row">
+                          <div className="w-12 text-sm text-slate-400 font-mono pt-2 sm:pt-0">
+                            {`{{${v}}}`}
+                          </div>
+                          <div className="flex-1 w-full flex gap-2">
+                            <Select 
+                              value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                              onValueChange={(val) => {
+                                if (val === "custom") {
+                                  setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                } else {
+                                  setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="border-white/10 bg-black/20 text-slate-200 w-full sm:w-[200px]">
+                                <SelectValue placeholder="Selecione o campo..." />
+                              </SelectTrigger>
+                              <SelectContent className="bg-[#0f1b1e] border-white/10 text-slate-200">
+                                <SelectItem value="name">Nome do Contato</SelectItem>
+                                <SelectItem value="phone">Telefone</SelectItem>
+                                <SelectItem value="custom">Texto Personalizado...</SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            {templateMappings[v]?.type === "custom" && (
+                              <Input 
+                                placeholder="Digite o valor..."
+                                value={templateMappings[v].value}
+                                onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                className="border-white/10 bg-black/20 text-slate-200 flex-1"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Media indicator for selected template */}
               {(() => {

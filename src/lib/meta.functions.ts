@@ -45,6 +45,7 @@ type BroadcastInput = {
   accessToken: string;
   phoneNumberId: string;
   numbers: string[];
+  contactsData?: { phone: string; name: string }[];
   templateName?: string;
   language?: string;
   components?: any[];
@@ -378,6 +379,25 @@ export const metaBroadcast = createServerFn({ method: "POST" })
       if (!to) continue;
       try {
         if (data.templateName) {
+          let resolvedComponents = data.components;
+          
+          if (resolvedComponents?.length) {
+            resolvedComponents = JSON.parse(JSON.stringify(resolvedComponents)); // Deep copy
+            const cData = data.contactsData?.find(c => c.phone.replace(/\\D/g, "") === to) || { name: to, phone: to };
+            
+            for (const comp of resolvedComponents!) {
+              if (comp.parameters) {
+                for (const param of comp.parameters) {
+                  if (param.type === "text" && typeof param.text === "string") {
+                    param.text = param.text
+                      .replace(/\\{\\{name\\}\\}/g, cData.name || "")
+                      .replace(/\\{\\{phone\\}\\}/g, cData.phone || "");
+                  }
+                }
+              }
+            }
+          }
+
           const res = await metaFetch(data.accessToken, `/${data.phoneNumberId}/messages`, {
             method: "POST",
             body: JSON.stringify({
@@ -387,7 +407,7 @@ export const metaBroadcast = createServerFn({ method: "POST" })
               template: { 
                 name: data.templateName, 
                 language: { code: data.language || "pt_BR" },
-                ...(data.components?.length ? { components: data.components } : {})
+                ...(resolvedComponents?.length ? { components: resolvedComponents } : {})
               },
             }),
           });

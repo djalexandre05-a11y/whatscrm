@@ -83,6 +83,7 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
   const [reply, setReply] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
+  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
   const [newOpen, setNewOpen] = useState(false);
   const [newPhone, setNewPhone] = useState("");
   const [newName, setNewName] = useState("");
@@ -554,6 +555,31 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
         }];
       }
 
+      const bodyComp = (t as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
+      if (bodyComp && Object.keys(templateMappings).length > 0) {
+        const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
+        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+        
+        if (variables.length > 0) {
+          const parameters = variables.map(v => {
+            const mapping = templateMappings[v];
+            if (!mapping) return { type: "text", text: "" };
+            if (mapping.type === "field") {
+              if (mapping.value === "name") return { type: "text", text: selected.name || "" };
+              if (mapping.value === "phone") return { type: "text", text: selected.id || "" };
+              return { type: "text", text: `{{${mapping.value}}}` };
+            }
+            return { type: "text", text: mapping.value };
+          });
+          
+          templateComponents = templateComponents || [];
+          templateComponents.push({
+            type: "body",
+            parameters
+          });
+        }
+      }
+
       const sendRes = await sendTplFn({ 
         data: { 
           accessToken, 
@@ -918,6 +944,67 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                         {tplMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar Chat"}
                       </Button>
                     </div>
+
+                    {/* Template Variables Mapping UI */}
+                    {(() => {
+                      const selectedTpl = templates.find((x) => x.name === tplPick);
+                      if (!selectedTpl) return null;
+                      const bodyText = selectedTpl.body;
+                      if (!bodyText) return null;
+                      
+                      const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
+                      const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+                      
+                      if (variables.length === 0) return null;
+
+                      return (
+                        <div className="space-y-4">
+                          <div className="rounded-xl bg-black/30 p-3 text-xs text-slate-300 whitespace-pre-wrap border border-white/5">
+                            {bodyText}
+                          </div>
+                          
+                          <div className="space-y-3">
+                            {variables.map((v) => (
+                              <div key={v} className="flex flex-col gap-2">
+                                <div className="text-xs text-slate-400 font-mono">
+                                  {`{{${v}}}`}
+                                </div>
+                                <div className="flex w-full gap-2">
+                                  <Select 
+                                    value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                                    onValueChange={(val) => {
+                                      if (val === "custom") {
+                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                      } else {
+                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                      }
+                                    }}
+                                  >
+                                    <SelectTrigger className="border-white/10 bg-black/20 text-slate-200 w-[140px]">
+                                      <SelectValue placeholder="Campo..." />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-[#0f1b1e] border-white/10 text-slate-200">
+                                      <SelectItem value="name">Nome (Contato)</SelectItem>
+                                      <SelectItem value="phone">Telefone (Contato)</SelectItem>
+                                      <SelectItem value="custom">Texto Livre...</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+
+                                  {templateMappings[v]?.type === "custom" && (
+                                    <Input 
+                                      placeholder="Digite o valor..."
+                                      value={templateMappings[v].value}
+                                      onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                      className="border-white/10 bg-black/20 text-slate-200 flex-1"
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                     {(() => {
                       const pickedTpl = templates.find(t => t.name === tplPick);
                       if (!pickedTpl || !['IMAGE', 'VIDEO', 'DOCUMENT'].includes(pickedTpl.headerFormat)) return null;
