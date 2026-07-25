@@ -77,7 +77,7 @@ function AppLayout() {
           <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
             <MessageCircle className="h-5 w-5 text-[#0b1416]" />
           </div>
-          <div className="text-lg font-bold tracking-tight">ZapFlow</div>
+          <div className="text-lg font-bold tracking-tight">ZapFlow <span className="ml-1 text-[11px] font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-1.5 py-0.5">v1.0</span></div>
         </div>
 
         <nav className="flex-1 space-y-0.5 px-2">
