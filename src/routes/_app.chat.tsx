@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { RefreshCw, Loader2, Send, CheckCheck, Search, MessageCircle, Paperclip, Wand2, Mic, Trash2 } from "lucide-react";
@@ -117,6 +117,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     [accounts, profileId],
   );
 
+  const queryClient = useQueryClient();
+
   const convsQ = useQuery({
     queryKey: ["z", "convs", profileId, accountId],
     queryFn: () =>
@@ -144,6 +146,23 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     const arr = Array.isArray(_msgsData) ? _msgsData : (_msgsData?.data || _msgsData?.messages || []);
     return [...arr].reverse();
   }, [_msgsData]);
+
+  // Mark as read when selected
+  useEffect(() => {
+    if (!selected) return;
+    const conv = conversations.find(c => c.id === selected.id);
+    if (conv && conv.unreadCount && conv.unreadCount > 0) {
+      // Optimistic update
+      queryClient.setQueryData(["z", "convs", profileId, accountId], (oldData: any) => {
+        if (!oldData) return oldData;
+        const list = Array.isArray(oldData) ? oldData : (oldData.data || []);
+        const newList = list.map((c: any) => c.id === selected.id ? { ...c, unreadCount: 0 } : c);
+        return Array.isArray(oldData) ? newList : { ...oldData, data: newList };
+      });
+      // API call
+      readFn({ data: { apiKey, conversationId: selected.id, accountId: selected.accountId } }).catch(console.error);
+    }
+  }, [selected, conversations, readFn, apiKey, queryClient, profileId, accountId]);
 
   const sendMut = useMutation({
     mutationFn: () =>
