@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Calendar } from "lucide-react";
 import { listAccounts, listProfiles, listWhatsAppTemplates, sendWhatsAppBroadcast, sendZernioDirectMessage } from "@/lib/zernio.functions";
+import { disparosStore } from "@/lib/disparos-store";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,12 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
   const [profileId, setProfileId] = useState("");
   const [accountId, setAccountId] = useState("");
-  const [jobState, setJobState] = useState<{ total: number; sent: number; failed: number; logs: string[] } | null>(null);
+  
+  const [jobState, setJobState] = useState(disparosStore.getState());
+  
+  useEffect(() => {
+    return disparosStore.subscribe(setJobState);
+  }, []);
 
   const [name, setName] = useState("");
   const [numbersText, setNumbersText] = useState("");
@@ -207,61 +213,66 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
         let sent = 0;
         let failed = 0;
         const logs: string[] = [];
-        setJobState({ total: finalNumbers.length, sent, failed, logs });
+        disparosStore.setState({ total: finalNumbers.length, sent, failed, logs, isSending: true });
 
-        for (const phone of finalNumbers) {
-          try {
-            const contact = contacts.find(c => normalize(c.phone) === phone);
-            const templateParams = (() => {
-              if (!mappings) return undefined;
-              const arr: string[] = [];
-              const len = Object.keys(mappings).length;
-              for (let i = 1; i <= len; i++) {
-                const m = mappings[String(i)];
-                if (!m) { arr.push(""); continue; }
-                if (m.field === 'name') arr.push(contact?.name || "");
-                else if (m.field === 'phone') arr.push(contact?.phone || "");
-                else arr.push(m.customValue || "");
-              }
-              return arr;
-            })();
+        // Run in background so component can unmount
+        (async () => {
+          for (const phone of finalNumbers) {
+            try {
+              const contact = contacts.find(c => normalize(c.phone) === phone);
+              const templateParams = (() => {
+                if (!mappings) return undefined;
+                const arr: string[] = [];
+                const len = Object.keys(mappings).length;
+                for (let i = 1; i <= len; i++) {
+                  const m = mappings[String(i)];
+                  if (!m) { arr.push(""); continue; }
+                  if (m.field === 'name') arr.push(contact?.name || "");
+                  else if (m.field === 'phone') arr.push(contact?.phone || "");
+                  else arr.push(m.customValue || "");
+                }
+                return arr;
+              })();
 
-            await directFn({
-              data: {
-                apiKey,
-                accountId,
-                participantId: phone,
-                templateName: templateName || undefined,
-                language: templateLang,
-                components: templateParams,
-                message: fallback || undefined,
-              }
-            });
-            sent++;
-            logs.unshift(`✅ ${phone} enviado com sucesso`);
-          } catch (e: any) {
-            failed++;
-            logs.unshift(`❌ ${phone} falhou: ${e.message}`);
+              await directFn({
+                data: {
+                  apiKey,
+                  accountId,
+                  participantId: phone,
+                  templateName: templateName || undefined,
+                  language: templateLang,
+                  components: templateParams,
+                  message: fallback || undefined,
+                }
+              });
+              sent++;
+              logs.unshift(`✅ ${phone} enviado com sucesso`);
+            } catch (e: any) {
+              failed++;
+              logs.unshift(`❌ ${phone} falhou: ${e.message}`);
+            }
+            disparosStore.setState({ total: finalNumbers.length, sent, failed, logs: [...logs], isSending: sent + failed < finalNumbers.length });
+            
+            if (interval > 0 && sent + failed < finalNumbers.length) {
+              await new Promise(r => setTimeout(r, interval * 1000));
+            }
           }
-          setJobState({ total: finalNumbers.length, sent, failed, logs: [...logs] });
-          if (interval > 0 && finalNumbers.indexOf(phone) < finalNumbers.length - 1) {
-            await new Promise(r => setTimeout(r, interval * 1000));
-          }
-        }
-        return { scheduled: false, sent, failed };
+        })();
+        
+        return { scheduled: false, sent: 0, failed: 0, background: true };
       }
     },
     onSuccess: (res: any, v) => {
       if (v.scheduled) {
         toast.success("Disparo agendado!");
       } else {
-        toast.success(`Disparo concluído! ${res.sent} enviados, ${res.failed} falhas.`);
+        toast.success("Disparo iniciado em segundo plano!");
       }
       setNumbersText(""); setSelectedTags([]);
     },
     onError: (e: Error) => {
       toast.error(e.message);
-      setJobState(null);
+      disparosStore.setState(null);
     },
   });
 
@@ -469,13 +480,13 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             <div className="mt-6 flex items-center justify-between">
               <div className="flex gap-2">
                 <Button onClick={() => mutation.mutate({ scheduled: false })}
-                  disabled={!canSend || mutation.isPending}
+                  disabled={!canSend || (jobState?.isSending) || mutation.isPending}
                   className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">
-                  {mutation.isPending && !jobState ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  <span className="ml-2">{mutation.isPending && jobState ? "Enviando..." : "Enviar Agora"}</span>
+                  {(mutation.isPending || jobState?.isSending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  <span className="ml-2">{(mutation.isPending || jobState?.isSending) ? "Enviando..." : "Enviar Agora"}</span>
                 </Button>
                 <Button onClick={() => mutation.mutate({ scheduled: true })}
-                  disabled={!canSend || !scheduledAt || mutation.isPending}
+                  disabled={!canSend || !scheduledAt || mutation.isPending || jobState?.isSending}
                   variant="ghost" className="text-emerald-400 hover:bg-white/5">
                   <Calendar className="h-4 w-4" /><span className="ml-2">Agendar</span>
                 </Button>
@@ -484,9 +495,14 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             </div>
 
             {jobState && (
-              <div className="mt-8 rounded-xl border border-white/5 bg-[#0b1416] p-6 shadow-xl">
+              <div className="mt-8 rounded-xl border border-white/5 bg-[#0b1416] p-6 shadow-xl relative">
+                {!jobState.isSending && (
+                  <Button variant="ghost" size="sm" onClick={() => disparosStore.setState(null)} className="absolute top-4 right-4 text-slate-400 hover:text-white">
+                    Fechar
+                  </Button>
+                )}
                 <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-400">
-                  Progresso do Disparo
+                  Progresso do Disparo {jobState.isSending ? "(Em andamento)" : "(Concluído)"}
                 </h3>
                 <div className="mb-6 flex gap-4">
                   <div className="flex-1 rounded border border-emerald-500/20 bg-emerald-500/10 p-4 text-center">
