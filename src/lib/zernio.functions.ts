@@ -82,7 +82,8 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     participantId: string;
     templateName?: string;
     language?: string;
-    components?: any[];
+    components?: string[];
+    headerMedia?: { type: string; link: string };
     message?: string;
   }>) => {
     assertKey(d.apiKey);
@@ -96,13 +97,13 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     };
     
     if (data.templateName) {
-      body.template = {
-        name: data.templateName,
-        language: data.language || "pt_BR",
-        ...(data.components?.length ? { components: data.components } : {})
-      };
-    } else if (data.message?.trim()) {
-      body.message = { text: data.message };
+      body.templateName = data.templateName;
+      if (data.language) body.templateLanguage = data.language;
+      if (data.components?.length) body.templateParams = data.components;
+      if (data.headerMedia) body.headerMedia = data.headerMedia;
+    }
+    if (data.message?.trim()) {
+      body.message = data.message;
     }
     
     return zfetch(data.apiKey, `/inbox/conversations`, {
@@ -222,35 +223,33 @@ export const sendConversationMessage = createServerFn({ method: "POST" })
   });
 
 export const sendConversationTemplate = createServerFn({ method: "POST" })
-    .inputValidator((d: WithKey<{
-      accountId: string;
-      participantId: string;
-      templateName: string;
-      language: string;
-      components?: any[];
-    }>) => {
+  .inputValidator((d: WithKey<{
+    accountId: string;
+    participantId: string;
+    templateName: string;
+    language: string;
+    templateParams?: string[];
+    headerMedia?: { type: string; link: string };
+  }>) => {
     assertKey(d.apiKey);
     if (!d.participantId) throw new Error("participantId obrigatório");
     if (!d.accountId) throw new Error("accountId obrigatório");
     if (!d.templateName) throw new Error("Template obrigatório");
     return d;
   })
-    .handler(async ({ data }) => {
-      const body: any = {
+  .handler(async ({ data }) => {
+    return zfetch(data.apiKey, `/inbox/conversations`, {
+      method: "POST",
+      body: JSON.stringify({
         accountId: data.accountId,
         participantId: data.participantId,
-        template: {
-          name: data.templateName,
-          language: data.language || "pt_BR",
-          ...(data.components?.length ? { components: data.components } : {})
-        }
-      };
-      
-      return zfetch(data.apiKey, `/inbox/conversations`, {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
+        templateName: data.templateName,
+        templateLanguage: data.language,
+        ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
+        ...(data.headerMedia ? { headerMedia: data.headerMedia } : {}),
+      }),
     });
+  });
 
 export const markConversationRead = createServerFn({ method: "POST" })
   .inputValidator((d: WithKey<{ conversationId: string; accountId: string }>) => {
