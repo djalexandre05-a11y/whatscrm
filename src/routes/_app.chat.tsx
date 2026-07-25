@@ -867,34 +867,11 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
 }
 
 function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string }) {
-  const [src, setSrc] = useState<string>("");
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let objectUrl = "";
-    
-    // Attempt to fetch with apiKey in case it's a protected endpoint (Zernio or Zenvia proxy)
-    fetch(a.url, {
-      headers: { Authorization: `Bearer ${apiKey}` }
-    })
-      .then(res => {
-        if (!res.ok) throw new Error("Auth failed");
-        return res.blob();
-      })
-      .then(blob => {
-        objectUrl = URL.createObjectURL(blob);
-        setSrc(objectUrl);
-      })
-      .catch((e) => {
-        // Fallback to normal URL if it doesn't support Auth header (e.g. public AWS S3 url)
-        console.warn("Failed to fetch with auth, falling back to direct URL:", e);
-        setSrc(a.url);
-      });
-
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [a.url, apiKey]);
+  // Use our backend proxy to avoid CORS and auth header issues in the browser
+  const proxyUrl = `/api/media/proxy?url=${encodeURIComponent(a.url)}&apiKey=${encodeURIComponent(apiKey)}`;
+  const src = proxyUrl;
 
   if (!src && !error) return <div className="text-xs text-slate-500 mt-2">Carregando anexo...</div>;
 
