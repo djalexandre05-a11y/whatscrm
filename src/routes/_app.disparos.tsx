@@ -73,7 +73,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const [jobState, setJobState] = useState(disparosStore.getState());
   
   useEffect(() => {
-    return disparosStore.subscribe(setJobState);
+    const unsubscribe = disparosStore.subscribe(setJobState);
+    return () => { unsubscribe(); };
   }, []);
 
   const [name, setName] = useState("");
