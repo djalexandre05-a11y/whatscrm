@@ -405,7 +405,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
       const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-        const mediaUrl = t.defaultMediaUrl || t.headerHandle;
+        const mediaUrl = t.defaultMediaUrl || t.headerHandle || headerComp.example?.header_handle?.[0] || headerComp.example?.header_url?.[0];
         if (mediaUrl) {
           headerMedia = {
             type: headerComp.format.toLowerCase(),

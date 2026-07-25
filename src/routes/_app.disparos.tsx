@@ -239,7 +239,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               let headerMedia: { type: string; link: string } | undefined = undefined;
               const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
               if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-                const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle;
+                const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle || headerComp.example?.header_handle?.[0] || headerComp.example?.header_url?.[0];
                 if (mediaUrl) {
                   headerMedia = {
                     type: headerComp.format.toLowerCase(),
