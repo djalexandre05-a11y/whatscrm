@@ -100,7 +100,6 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
         templateName?: string;
         language?: string;
         templateParams?: string[];
-        headerMedia?: { type: string; link: string };
         message?: string;
       }>,
     ) => {
@@ -120,7 +119,6 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
       body.templateName = data.templateName;
       if (data.language) body.templateLanguage = data.language;
       if (data.templateParams?.length) body.templateParams = data.templateParams;
-      if (data.headerMedia) body.headerMedia = data.headerMedia;
     }
     if (data.message?.trim()) {
       body.message = data.message;
@@ -269,7 +267,6 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         templateName: string;
         language: string;
         templateParams?: string[];
-        headerMedia?: { type: string; link: string };
       }>,
     ) => {
       assertKey(d.apiKey);
@@ -288,7 +285,6 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         templateName: data.templateName,
         templateLanguage: data.language,
         ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
-        ...(data.headerMedia ? { headerMedia: data.headerMedia } : {}),
       }),
     });
   });
