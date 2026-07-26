@@ -18,7 +18,6 @@ import {
   File as FileIcon,
   X,
   Camera,
-  AudioLines,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 
@@ -34,7 +33,6 @@ import {
 } from "@/lib/meta.functions";
 import { fetchIncomingMessages, deleteIncomingConversation } from "@/lib/incoming.functions";
 import { generateDraft } from "@/lib/ai.functions";
-import { generateElevenLabsAudio, getElevenLabsVoices } from "@/lib/elevenlabs.functions";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
 import { Input } from "@/components/ui/input";
@@ -116,29 +114,6 @@ export function ChatMeta({
 
   const profilePicRef = useRef<HTMLInputElement>(null);
 
-  const elAudioFn = useServerFn(generateElevenLabsAudio);
-
-  const { data: elKey } = useQuery({
-    queryKey: ["elevenlabs-key"],
-    queryFn: () => {
-      if (typeof window !== "undefined") {
-        try {
-          const elSettings = JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}");
-          return elSettings.apiKey || "";
-        } catch {
-          return "";
-        }
-      }
-      return "";
-    },
-  });
-
-  const elVoicesQ = useQuery({
-    queryKey: ["elevenlabs-voices", elKey],
-    queryFn: () => getElevenLabsVoices({ data: elKey! }),
-    enabled: !!elKey,
-  });
-
   const profileQ = useQuery({
     queryKey: ["meta-business-profile", phoneNumberId],
     queryFn: () => getProfileFn({ data: { accessToken, phoneNumberId } }),
@@ -149,7 +124,6 @@ export function ChatMeta({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [reply, setReply] = useState("");
-  const [selectedElVoice, setSelectedElVoice] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
   const [templateMappings, setTemplateMappings] = useState<
@@ -529,29 +503,6 @@ export function ChatMeta({
       }));
     },
     onSuccess: () => toast.success("Arquivo enviado"),
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const elAudioMut = useMutation({
-    mutationFn: async () => {
-      if (!elKey) throw new Error("Configure a API Key da ElevenLabs nas Configurações");
-      if (!selected) throw new Error("Selecione uma conversa");
-      if (!reply.trim()) throw new Error("Digite o texto do áudio");
-      if (!selectedElVoice) throw new Error("Selecione uma voz");
-      
-      const audioRes = await elAudioFn({ data: { apiKey: elKey, texto: reply, vozId: selectedElVoice } });
-      
-      // Convert base64 to blob
-      const res = await fetch(`data:audio/mpeg;base64,${audioRes.base64}`);
-      const blob = await res.blob();
-      const file = new File([blob], "voice_note.mp3", { type: "audio/mpeg" });
-      
-      return mediaMut.mutateAsync(file);
-    },
-    onSuccess: () => {
-      toast.success("Áudio gerado e enviado!");
-      setReply("");
-    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -1474,35 +1425,6 @@ export function ChatMeta({
                             }
                           }}
                         />
-                        {reply.trim() && (
-                          <div className="flex flex-col gap-1 justify-end shrink-0">
-                            <Select value={selectedElVoice} onValueChange={setSelectedElVoice} disabled={!elVoicesQ.data || elVoicesQ.isPending}>
-                              <SelectTrigger className="h-6 text-[10px] bg-indigo-500/10 border-indigo-500/30 text-indigo-300 w-[100px] px-2 py-0">
-                                <SelectValue placeholder={!elKey ? "Sem API Key" : elVoicesQ.isPending ? "Carregando..." : elVoicesQ.isError ? "Erro!" : "Voz IA..."} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {elVoicesQ.data?.map((v: any) => (
-                                  <SelectItem key={v.id} value={v.id} className="text-xs">
-                                    {v.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <Button
-                              onClick={() => elAudioMut.mutate()}
-                              disabled={elAudioMut.isPending || !selectedElVoice}
-                              className="h-6 w-[100px] bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 text-[10px]"
-                              title="Enviar como Áudio Realista (ElevenLabs)"
-                            >
-                              {elAudioMut.isPending ? (
-                                <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                              ) : (
-                                <AudioLines className="h-3 w-3 mr-1" />
-                              )}
-                              Gerar Voz
-                            </Button>
-                          </div>
-                        )}
                         {reply.trim() ? (
                           <Button
                             onClick={() => sendMut.mutate()}

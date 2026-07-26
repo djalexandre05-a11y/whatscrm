@@ -62,18 +62,12 @@ function ConfigPage() {
   const [aiKey, setAiKey] = useState("");
   const [aiPrompt, setAiPrompt] = useState("");
 
-  // ElevenLabs Config State
-  const [elKey, setElKey] = useState("");
-
   useEffect(() => {
     setAccounts(loadAccounts());
     try {
       const aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
       if (aiSettings.openaiKey) setAiKey(aiSettings.openaiKey);
       if (aiSettings.prompt) setAiPrompt(aiSettings.prompt);
-
-      const elSettings = JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}");
-      if (elSettings.apiKey) setElKey(elSettings.apiKey);
     } catch (e) {
       /* ignore */
     }
@@ -90,17 +84,6 @@ function ConfigPage() {
       JSON.stringify({ openaiKey: aiKey.trim(), prompt: aiPrompt.trim() }),
     );
     toast.success("Configurações de IA salvas!");
-  };
-
-  const saveElSettings = () => {
-    localStorage.setItem("zapflow.el_settings", JSON.stringify({ apiKey: elKey.trim() }));
-    toast.success("Configurações do ElevenLabs salvas!");
-  };
-
-  const clearElSettings = () => {
-    setElKey("");
-    localStorage.removeItem("zapflow.el_settings");
-    toast.success("Chave do ElevenLabs removida!");
   };
 
   const addAccount = async () => {
@@ -294,87 +277,6 @@ function ConfigPage() {
                   <Wand2 className="mr-2 h-4 w-4" />
                   Salvar Copiloto
                 </Button>
-              </div>
-            </div>
-          </Card>
-
-          <Card title="ElevenLabs (Áudios Realistas)">
-            <p className="mb-4 text-sm text-slate-400">
-              Configure sua chave da ElevenLabs para transformar textos em Áudios nativos no Chat.
-            </p>
-            <div className="space-y-4">
-              <div>
-                <Label className="text-xs uppercase tracking-wide text-slate-400">
-                  ElevenLabs API Key
-                </Label>
-                <Input
-                  type="password"
-                  id="el-key"
-                  value={elKey}
-                  placeholder="sk_..."
-                  className="mt-1 bg-white/5"
-                  onChange={(e) => setElKey(e.target.value)}
-                />
-              </div>
-              <div className="flex justify-end pt-1 gap-2">
-                <Button
-                  onClick={clearElSettings}
-                  variant="outline"
-                  className="border-red-500/20 text-red-500 hover:bg-red-500/10 hover:text-red-400"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Apagar
-                </Button>
-                <Button
-                  onClick={saveElSettings}
-                  className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
-                >
-                  <Check className="mr-2 h-4 w-4" />
-                  Salvar
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          <Card title="Gerenciador de Ligações (WA Calls)">
-            <p className="mb-4 text-sm text-slate-400">
-              Se você habilitou chamadas no número (na API da Meta), o ZapFlow pode rejeitá-las automaticamente.
-            </p>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2.5">
-                <Label className="text-sm text-slate-200">Rejeitar e enviar mensagem automática</Label>
-                <Switch
-                  id="wa-calls-reject"
-                  defaultChecked={
-                    typeof window !== "undefined"
-                      ? JSON.parse(localStorage.getItem("zapflow.calls_settings") || "{}").autoReject || false
-                      : false
-                  }
-                  onCheckedChange={(checked) => {
-                    const saved = JSON.parse(localStorage.getItem("zapflow.calls_settings") || "{}");
-                    saved.autoReject = checked;
-                    localStorage.setItem("zapflow.calls_settings", JSON.stringify(saved));
-                  }}
-                />
-              </div>
-              <div>
-                <Label className="text-xs uppercase tracking-wide text-slate-400">
-                  Mensagem de Recusa Automática
-                </Label>
-                <textarea
-                  id="wa-calls-message"
-                  defaultValue={
-                    typeof window !== "undefined"
-                      ? JSON.parse(localStorage.getItem("zapflow.calls_settings") || "{}").rejectMessage || "Olá! No momento não recebemos chamadas de voz ou vídeo por este número. Por favor, digite a sua mensagem aqui no chat e iremos te atender o mais rápido possível."
-                      : ""
-                  }
-                  onChange={(e) => {
-                    const saved = JSON.parse(localStorage.getItem("zapflow.calls_settings") || "{}");
-                    saved.rejectMessage = e.target.value;
-                    localStorage.setItem("zapflow.calls_settings", JSON.stringify(saved));
-                  }}
-                  className="mt-1 w-full min-h-[80px] rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 text-slate-100"
-                />
               </div>
             </div>
           </Card>
