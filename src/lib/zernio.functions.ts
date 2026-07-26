@@ -269,6 +269,7 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         templateName: string;
         language: string;
         templateParams?: string[];
+        headerMedia?: { type: string; link?: string; id?: string };
       }>,
     ) => {
       assertKey(d.apiKey);

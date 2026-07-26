@@ -538,7 +538,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           accountId: selected.accountId,
           participantId: activeConv?.participantId || "",
           templateName: tplPick,
-          templateLanguage: t.language || "pt_BR",
+          language: t.language || "pt_BR",
           templateParams,
           headerMedia,
         },
