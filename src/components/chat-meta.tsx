@@ -123,6 +123,7 @@ export function ChatMeta({
   const [convs, setConvs] = useState<Conv[]>(() => loadConvs(phoneNumberId));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "unread">("all");
   const [reply, setReply] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
@@ -319,6 +320,13 @@ export function ChatMeta({
   const openConv = (id: string) => {
     setSelectedId(id);
     updateConv(id, (c) => ({ ...c, unread: 0 }));
+  };
+
+  const clearAllConvs = () => {
+    if (confirm("Tem certeza que deseja apagar TODAS as conversas do histórico local? Essa ação não pode ser desfeita.")) {
+      setConvs([]);
+      setSelectedId(null);
+    }
   };
 
   const createConv = () => {
@@ -789,6 +797,7 @@ export function ChatMeta({
 
   const filtered = convs
     .filter((c) => {
+      if (filter === "unread" && c.unread === 0) return false;
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return c.name.toLowerCase().includes(q) || c.id.includes(q);
@@ -1013,7 +1022,29 @@ export function ChatMeta({
               </Select>
             )}
 
-            <div className="text-[11px] text-slate-500">{filtered.length} conversa(s) ativa(s)</div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setFilter("all")}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "all" ? "bg-emerald-500/20 text-emerald-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
+              >
+                Todas
+              </button>
+              <button
+                onClick={() => setFilter("unread")}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "unread" ? "bg-emerald-500/20 text-emerald-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
+              >
+                Não lidas
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between mt-2">
+              <div className="text-[11px] text-slate-500">{filtered.length} conversa(s) ativa(s)</div>
+              {convs.length > 0 && (
+                <button onClick={clearAllConvs} className="text-[10px] text-rose-500 hover:text-rose-400 hover:underline transition-colors" title="Apagar todas as conversas locais">
+                  Apagar tudo
+                </button>
+              )}
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {filtered.length === 0 ? (
