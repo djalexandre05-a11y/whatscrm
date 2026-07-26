@@ -549,7 +549,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
               parameters: [
                 {
                   type: headerComp.format.toLowerCase(),
-                  [headerComp.format.toLowerCase()]: mediaUrl.startsWith("http") ? { link: mediaUrl } : { id: mediaUrl },
+                  [headerComp.format.toLowerCase()]: zernioUrl.startsWith("http") ? { link: zernioUrl } : { id: zernioUrl },
                 },
               ],
             },
