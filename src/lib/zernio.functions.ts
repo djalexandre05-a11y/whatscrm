@@ -102,6 +102,7 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
         templateParams?: string[];
         headerMedia?: { type: string; link?: string; id?: string };
         message?: string;
+        template?: any;
       }>,
     ) => {
       assertKey(d.apiKey);
@@ -124,6 +125,9 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     }
     if (data.message?.trim()) {
       body.message = data.message;
+    }
+    if (data.template) {
+      body.template = data.template;
     }
 
     return zfetch(data.apiKey, `/inbox/conversations`, {

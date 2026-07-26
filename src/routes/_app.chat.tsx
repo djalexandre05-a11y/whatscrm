@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
+import imageCompression from "browser-image-compression";
 import {
   RefreshCw,
   Loader2,
@@ -262,10 +263,37 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   });
 
   const mediaMut = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (fileToUpload: File) => {
       if (!selected) throw new Error("Selecione uma conversa");
 
+      let file = fileToUpload;
       const isVoice = file.type.includes("audio");
+
+      if (file.type.startsWith("image/")) {
+        if (file.size > 4 * 1024 * 1024) {
+          toast.info("Comprimindo imagem pesada...");
+          try {
+            const options = {
+              maxSizeMB: 3.5, // Ficar abaixo do limite da Vercel (4.5MB)
+              maxWidthOrHeight: 1920,
+              useWebWorker: true,
+            };
+            const compressedBlob = await imageCompression(file, options);
+            file = new File([compressedBlob], file.name, {
+              type: compressedBlob.type,
+            });
+          } catch (error) {
+            console.error("Erro ao comprimir imagem", error);
+          }
+        }
+      }
+
+      // Limite do Vercel Payload
+      if (file.size > 4.2 * 1024 * 1024) {
+        throw new Error(
+          "O arquivo é maior que o limite suportado (4MB) e não pode ser enviado. Envie um arquivo menor.",
+        );
+      }
 
       // 1. Faz o upload pro Zernio
       const form = new FormData();
@@ -396,10 +424,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 16 * 1024 * 1024) {
-        toast.error("O tamanho máximo de arquivo é 16MB.");
-        return;
-      }
       mediaMut.mutate(file);
     }
     if (fileRef.current) fileRef.current.value = "";
