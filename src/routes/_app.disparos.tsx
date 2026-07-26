@@ -275,25 +275,9 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
           for (const phone of finalNumbers) {
             try {
               const contact = contacts.find((c) => normalize(c.phone) === phone);
-              const templateParams = (() => {
-                const arr: string[] = [];
-                if (mappings) {
-                  const len = Object.keys(mappings).length;
-                  for (let i = 1; i <= len; i++) {
-                    const m = mappings[String(i)];
-                    if (!m) {
-                      arr.push("");
-                      continue;
-                    }
-                    if (m.field === "name") arr.push(contact?.name || "");
-                    else if (m.field === "phone") arr.push(contact?.phone || "");
-                    else arr.push(m.customValue || "");
-                  }
-                }
-                return arr.length > 0 ? arr : undefined;
-              })();
 
-              let headerMedia: { type: string; link?: string; id?: string } | undefined = undefined;
+              let templateComponents: any[] | undefined = undefined;
+
               const headerComp = (selectedTpl as any)?.components?.find(
                 (c: any) => c.type === "HEADER" || c.type === "header",
               );
@@ -307,14 +291,43 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   headerComp.example?.header_handle?.[0] ||
                   headerComp.example?.header_url?.[0];
                 if (mediaUrl) {
-                  headerMedia = {
-                    type: headerComp.format.toLowerCase(),
-                  };
-                  if (mediaUrl.startsWith("http")) {
-                    headerMedia.link = mediaUrl;
-                  } else {
-                    headerMedia.id = mediaUrl;
-                  }
+                  templateComponents = [
+                    {
+                      type: "header",
+                      parameters: [
+                        {
+                          type: headerComp.format.toLowerCase(),
+                          [headerComp.format.toLowerCase()]: mediaUrl.startsWith("http") ? { link: mediaUrl } : { id: mediaUrl },
+                        },
+                      ],
+                    },
+                  ];
+                }
+              }
+
+              const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
+                text: (selectedTpl as any)?.body,
+              };
+              if (bodyComp && bodyComp.text) {
+                const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
+                const variables = Array.from(
+                  new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+                ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
+                if (variables.length > 0) {
+                  const parameters = variables.map((v) => {
+                    const m = mappings ? mappings[v] : undefined;
+                    if (!m) return { type: "text", text: `{{${v}}}` };
+                    if (m.field === "name") return { type: "text", text: contact?.name || `{{${v}}}` };
+                    if (m.field === "phone") return { type: "text", text: contact?.phone || `{{${v}}}` };
+                    return { type: "text", text: m.customValue || `{{${v}}}` };
+                  });
+
+                  templateComponents = templateComponents || [];
+                  templateComponents.push({
+                    type: "body",
+                    parameters,
+                  });
                 }
               }
 
@@ -325,8 +338,13 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   participantId: phone,
                   templateName: templateName || undefined,
                   language: templateLang,
-                  templateParams,
-                  headerMedia,
+                  template: templateComponents ? {
+                    elements: [{
+                      name: templateName,
+                      language: templateLang,
+                      components: templateComponents
+                    }]
+                  } : undefined,
                   message: fallback || undefined,
                 },
               });

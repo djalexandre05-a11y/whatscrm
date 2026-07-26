@@ -234,12 +234,13 @@ export const sendConversationMessage = createServerFn({ method: "POST" })
         attachmentUrl?: string;
         attachmentType?: "image" | "video" | "audio" | "file";
         voiceNote?: boolean;
+        template?: any;
       }>,
     ) => {
       assertKey(d.apiKey);
       if (!d.conversationId) throw new Error("conversationId obrigatório");
       if (!d.accountId) throw new Error("accountId obrigatório");
-      if (!d.message?.trim() && !d.attachmentUrl) throw new Error("Mensagem vazia");
+      if (!d.message?.trim() && !d.attachmentUrl && !d.template) throw new Error("Mensagem vazia");
       return d;
     },
   )
@@ -255,6 +256,7 @@ export const sendConversationMessage = createServerFn({ method: "POST" })
           attachmentUrl: data.attachmentUrl || undefined,
           attachmentType: data.attachmentType || undefined,
           voiceNote: data.voiceNote || undefined,
+          template: data.template || undefined,
         }),
       },
     );
@@ -270,6 +272,7 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         language: string;
         templateParams?: string[];
         headerMedia?: { type: string; link?: string; id?: string };
+        template?: any;
       }>,
     ) => {
       assertKey(d.apiKey);
@@ -289,6 +292,7 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         templateLanguage: data.language,
         ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
         ...(data.headerMedia ? { headerMedia: data.headerMedia } : {}),
+        ...(data.template ? { template: data.template } : {}),
       }),
     });
   });
