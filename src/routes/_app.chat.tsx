@@ -572,11 +572,9 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           templateName: tplPick,
           language: t.language || "pt_BR",
           template: templateComponents ? {
-            elements: [{
-              name: tplPick,
-              language: t.language || "pt_BR",
-              components: templateComponents
-            }]
+            name: tplPick,
+            language: t.language || "pt_BR",
+            components: templateComponents
           } : undefined,
           headerMedia
         },

@@ -344,11 +344,9 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   templateName: templateName || undefined,
                   language: templateLang,
                   template: templateComponents ? {
-                    elements: [{
-                      name: templateName,
-                      language: templateLang,
-                      components: templateComponents
-                    }]
+                    name: templateName,
+                    language: templateLang,
+                    components: templateComponents
                   } : undefined,
                   headerMedia,
                   message: fallback || undefined,
