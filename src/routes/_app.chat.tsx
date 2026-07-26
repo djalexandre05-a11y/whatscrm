@@ -505,6 +505,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
       let templateComponents: any[] | undefined = undefined;
+      let headerMedia: { type: string; link?: string; id?: string } | undefined = undefined;
 
       const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
@@ -514,6 +515,10 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           headerComp.example?.header_handle?.[0] ||
           headerComp.example?.header_url?.[0];
         if (mediaUrl) {
+          headerMedia = { type: headerComp.format.toLowerCase() };
+          if (mediaUrl.startsWith("http")) headerMedia.link = mediaUrl;
+          else headerMedia.id = mediaUrl;
+
           templateComponents = [
             {
               type: "header",
@@ -572,7 +577,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
               language: t.language || "pt_BR",
               components: templateComponents
             }]
-          } : undefined
+          } : undefined,
+          headerMedia
         },
       });
     },

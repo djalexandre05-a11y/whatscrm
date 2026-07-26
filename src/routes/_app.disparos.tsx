@@ -277,6 +277,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               const contact = contacts.find((c) => normalize(c.phone) === phone);
 
               let templateComponents: any[] | undefined = undefined;
+              let headerMedia: { type: string; link?: string; id?: string } | undefined = undefined;
 
               const headerComp = (selectedTpl as any)?.components?.find(
                 (c: any) => c.type === "HEADER" || c.type === "header",
@@ -291,6 +292,10 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   headerComp.example?.header_handle?.[0] ||
                   headerComp.example?.header_url?.[0];
                 if (mediaUrl) {
+                  headerMedia = { type: headerComp.format.toLowerCase() };
+                  if (mediaUrl.startsWith("http")) headerMedia.link = mediaUrl;
+                  else headerMedia.id = mediaUrl;
+
                   templateComponents = [
                     {
                       type: "header",
@@ -345,6 +350,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                       components: templateComponents
                     }]
                   } : undefined,
+                  headerMedia,
                   message: fallback || undefined,
                 },
               });
