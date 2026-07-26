@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("user_sessions")
         .select("session_token")
         .eq("user_id", currentUser.id)
-        .single();
+        .maybeSingle();
       if (data && data.session_token !== localToken) {
         toast.error("Sua conta foi acessada em outro dispositivo. Você foi desconectado.");
         await supabase.auth.signOut();

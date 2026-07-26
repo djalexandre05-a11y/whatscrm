@@ -517,15 +517,30 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           headerComp.example?.header_handle?.[0] ||
           headerComp.example?.header_url?.[0];
         if (mediaUrl) {
-          const proxiedUrl = mediaUrl.startsWith("http")
-            ? `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`
-            : mediaUrl;
+          let zernioUrl = mediaUrl;
+          if (mediaUrl.startsWith("http") && !mediaUrl.includes("zernio.com") && !mediaUrl.includes("z-api")) {
+            try {
+              const proxiedUrl = `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`;
+              const response = await fetch(proxiedUrl);
+              if (response.ok) {
+                const blob = await response.blob();
+                const form = new FormData();
+                form.append("apiKey", apiKey);
+                form.append("file", blob, "template-media");
+                form.append("contentType", blob.type || "application/octet-stream");
+                const res = await uploadFn({ data: form });
+                if (res && res.url) zernioUrl = res.url;
+              }
+            } catch (err) {
+              console.error("Erro ao fazer upload da mídia do template para o Zernio:", err);
+            }
+          }
             
-          attachmentUrl = proxiedUrl;
+          attachmentUrl = zernioUrl;
           attachmentType = headerComp.format.toLowerCase();
 
           headerMedia = { type: headerComp.format.toLowerCase() };
-          if (mediaUrl.startsWith("http")) headerMedia.link = proxiedUrl;
+          if (mediaUrl.startsWith("http")) headerMedia.link = zernioUrl;
           else headerMedia.id = mediaUrl;
 
           templateComponents = [

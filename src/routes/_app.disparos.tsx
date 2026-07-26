@@ -10,6 +10,7 @@ import {
   listWhatsAppTemplates,
   sendWhatsAppBroadcast,
   sendZernioDirectMessage,
+  uploadMediaDirect,
 } from "@/lib/zernio.functions";
 import { disparosStore } from "@/lib/disparos-store";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const tplsFn = useServerFn(listWhatsAppTemplates);
   const sendFn = useServerFn(sendWhatsAppBroadcast);
   const directFn = useServerFn(sendZernioDirectMessage);
+  const uploadFn = useServerFn(uploadMediaDirect);
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
@@ -272,6 +274,40 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
         // Run in background so component can unmount
         (async () => {
+          let globalZernioMediaUrl: string | undefined = undefined;
+          
+          const headerComp = (selectedTpl as any)?.components?.find(
+            (c: any) => c.type === "HEADER" || c.type === "header",
+          );
+          if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
+            const mediaUrl =
+              (selectedTpl as any)?.defaultMediaUrl ||
+              (selectedTpl as any)?.headerHandle ||
+              headerComp.example?.header_handle?.[0] ||
+              headerComp.example?.header_url?.[0];
+            
+            if (mediaUrl) {
+              globalZernioMediaUrl = mediaUrl;
+              if (mediaUrl.startsWith("http") && !mediaUrl.includes("zernio.com") && !mediaUrl.includes("z-api")) {
+                try {
+                  const proxiedUrl = `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`;
+                  const response = await fetch(proxiedUrl);
+                  if (response.ok) {
+                    const blob = await response.blob();
+                    const form = new FormData();
+                    form.append("apiKey", apiKey);
+                    form.append("file", blob, "template-media");
+                    form.append("contentType", blob.type || "application/octet-stream");
+                    const res = await uploadFn({ data: form });
+                    if (res && res.url) globalZernioMediaUrl = res.url;
+                  }
+                } catch (err) {
+                  console.error("Erro ao fazer upload da mídia do template em lote:", err);
+                }
+              }
+            }
+          }
+
           for (const phone of finalNumbers) {
             try {
               const contact = contacts.find((c) => normalize(c.phone) === phone);
@@ -281,29 +317,17 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               let attachmentUrl: string | undefined = undefined;
               let attachmentType: string | undefined = undefined;
 
-              const headerComp = (selectedTpl as any)?.components?.find(
-                (c: any) => c.type === "HEADER" || c.type === "header",
-              );
               if (
                 headerComp &&
                 ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())
               ) {
-                const mediaUrl =
-                  (selectedTpl as any)?.defaultMediaUrl ||
-                  (selectedTpl as any)?.headerHandle ||
-                  headerComp.example?.header_handle?.[0] ||
-                  headerComp.example?.header_url?.[0];
-                if (mediaUrl) {
-                  const proxiedUrl = mediaUrl.startsWith("http")
-                    ? `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`
-                    : mediaUrl;
-                    
-                  attachmentUrl = proxiedUrl;
+                if (globalZernioMediaUrl) {
+                  attachmentUrl = globalZernioMediaUrl;
                   attachmentType = headerComp.format.toLowerCase();
 
                   headerMedia = { type: headerComp.format.toLowerCase() };
-                  if (mediaUrl.startsWith("http")) headerMedia.link = proxiedUrl;
-                  else headerMedia.id = mediaUrl;
+                  if (globalZernioMediaUrl.startsWith("http")) headerMedia.link = globalZernioMediaUrl;
+                  else headerMedia.id = globalZernioMediaUrl;
 
                   templateComponents = [
                     {
