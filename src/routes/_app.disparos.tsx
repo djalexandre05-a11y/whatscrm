@@ -293,6 +293,31 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 return arr.length > 0 ? arr : undefined;
               })();
 
+              let headerMedia: { type: string; link?: string; id?: string } | undefined = undefined;
+              const headerComp = (selectedTpl as any)?.components?.find(
+                (c: any) => c.type === "HEADER" || c.type === "header",
+              );
+              if (
+                headerComp &&
+                ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())
+              ) {
+                const mediaUrl =
+                  (selectedTpl as any)?.defaultMediaUrl ||
+                  (selectedTpl as any)?.headerHandle ||
+                  headerComp.example?.header_handle?.[0] ||
+                  headerComp.example?.header_url?.[0];
+                if (mediaUrl) {
+                  headerMedia = {
+                    type: headerComp.format.toLowerCase(),
+                  };
+                  if (mediaUrl.startsWith("http")) {
+                    headerMedia.link = mediaUrl;
+                  } else {
+                    headerMedia.id = mediaUrl;
+                  }
+                }
+              }
+
               await directFn({
                 data: {
                   apiKey,
@@ -301,6 +326,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   templateName: templateName || undefined,
                   language: templateLang,
                   templateParams,
+                  headerMedia,
                   message: fallback || undefined,
                 },
               });

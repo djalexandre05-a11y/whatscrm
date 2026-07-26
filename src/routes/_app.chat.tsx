@@ -481,6 +481,26 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
       let templateParams: string[] | undefined = undefined;
+      let headerMedia: { type: string; link?: string; id?: string } | undefined = undefined;
+
+      const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
+      if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
+        const mediaUrl =
+          t.defaultMediaUrl ||
+          t.headerHandle ||
+          headerComp.example?.header_handle?.[0] ||
+          headerComp.example?.header_url?.[0];
+        if (mediaUrl) {
+          headerMedia = {
+            type: headerComp.format.toLowerCase(),
+          };
+          if (mediaUrl.startsWith("http")) {
+            headerMedia.link = mediaUrl;
+          } else {
+            headerMedia.id = mediaUrl;
+          }
+        }
+      }
 
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
         text: t.body,
@@ -518,8 +538,9 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           accountId: selected.accountId,
           participantId: activeConv?.participantId || "",
           templateName: tplPick,
-          language: t.language || "pt_BR",
+          templateLanguage: t.language || "pt_BR",
           templateParams,
+          headerMedia,
         },
       });
     },
