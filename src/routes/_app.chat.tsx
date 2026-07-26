@@ -500,7 +500,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   }, [templateMappings, tplPick, selected?.accountId]);
 
   const tplMut = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const t = templates.find((x) => x.name === tplPick);
       if (!t || !selected) throw new Error("Template ou conversa inválida");
 
