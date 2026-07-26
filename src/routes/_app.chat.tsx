@@ -3,7 +3,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { RefreshCw, Loader2, Send, CheckCheck, Search, MessageCircle, Paperclip, Wand2, Mic, Trash2 } from "lucide-react";
+import {
+  RefreshCw,
+  Loader2,
+  Send,
+  CheckCheck,
+  Search,
+  MessageCircle,
+  Paperclip,
+  Wand2,
+  Mic,
+  Trash2,
+} from "lucide-react";
 
 import {
   listAccounts,
@@ -20,13 +31,18 @@ import { generateDraft } from "@/lib/ai.functions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/app-ui";
 import { ApiGate } from "@/components/api-gate";
 import { ChatMeta } from "@/components/chat-meta";
 import { useActiveAccount, useAccounts } from "@/lib/account";
-
 
 export const Route = createFileRoute("/_app/chat")({
   component: ChatRoute,
@@ -35,9 +51,11 @@ export const Route = createFileRoute("/_app/chat")({
 function ChatRoute() {
   const { accounts } = useAccounts();
   const [activeId, setActiveId] = useState<string | null>(null);
-  
-  const account = activeId ? accounts.find(a => a.id === activeId) : (accounts.find(a => a.active) || accounts[0] || null);
-  const metaAccounts = accounts.filter(a => a.provider === "meta");
+
+  const account = activeId
+    ? accounts.find((a) => a.id === activeId)
+    : accounts.find((a) => a.active) || accounts[0] || null;
+  const metaAccounts = accounts.filter((a) => a.provider === "meta");
 
   if (account?.provider === "meta") {
     return <ChatMeta account={account} allAccounts={metaAccounts} onSwitchAccount={setActiveId} />;
@@ -46,7 +64,13 @@ function ChatRoute() {
 }
 
 type Profile = { _id: string; name: string };
-type Account = { _id: string; profileId: string; platform: string; username?: string; displayName?: string };
+type Account = {
+  _id: string;
+  profileId: string;
+  platform: string;
+  username?: string;
+  displayName?: string;
+};
 type Conversation = {
   id: string;
   platform?: string;
@@ -66,8 +90,17 @@ type ConvMessage = {
   direction?: "incoming" | "outgoing";
   attachments?: Array<{ id: string; type: string; url: string }>;
 };
-type WATemplate = { id?: string; name: string; language: string; status?: string; category?: string; components?: any[]; body?: string; defaultMediaUrl?: string; headerHandle?: string };
-
+type WATemplate = {
+  id?: string;
+  name: string;
+  language: string;
+  status?: string;
+  category?: string;
+  components?: any[];
+  body?: string;
+  defaultMediaUrl?: string;
+  headerHandle?: string;
+};
 
 function ChatPage({ apiKey }: { apiKey: string }) {
   const profilesFn = useServerFn(listProfiles);
@@ -81,14 +114,23 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
 
-
-  const profilesQ = useQuery({ queryKey: ["z", "profiles", apiKey], queryFn: () => profilesFn({ data: { apiKey } }) });
-  const accountsQ = useQuery({ queryKey: ["z", "accounts", apiKey], queryFn: () => accountsFn({ data: { apiKey } }) });
+  const profilesQ = useQuery({
+    queryKey: ["z", "profiles", apiKey],
+    queryFn: () => profilesFn({ data: { apiKey } }),
+  });
+  const accountsQ = useQuery({
+    queryKey: ["z", "accounts", apiKey],
+    queryFn: () => accountsFn({ data: { apiKey } }),
+  });
   const _profilesData = profilesQ.data as any;
-  const profiles: Profile[] = Array.isArray(_profilesData) ? _profilesData : (_profilesData?.data || _profilesData?.profiles || []);
+  const profiles: Profile[] = Array.isArray(_profilesData)
+    ? _profilesData
+    : _profilesData?.data || _profilesData?.profiles || [];
 
   const _accountsData = accountsQ.data as any;
-  const accounts: Account[] = Array.isArray(_accountsData) ? _accountsData : (_accountsData?.data || _accountsData?.accounts || []);
+  const accounts: Account[] = Array.isArray(_accountsData)
+    ? _accountsData
+    : _accountsData?.data || _accountsData?.accounts || [];
 
   const [profileId, setProfileId] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -123,7 +165,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     queryKey: ["z", "convs", profileId, accountId],
     queryFn: () =>
       listConvsFn({
-        data: { apiKey,
+        data: {
+          apiKey,
           profileId: profileId || undefined,
           accountId: accountId || undefined,
           sortOrder: "desc",
@@ -133,40 +176,53 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     enabled: !!profileId,
     refetchInterval: 15000,
   });
-  const conversations: Conversation[] = (convsQ.data as { data?: Conversation[] } | undefined)?.data ?? [];
+  const conversations: Conversation[] =
+    (convsQ.data as { data?: Conversation[] } | undefined)?.data ?? [];
 
   const msgsQ = useQuery({
     queryKey: ["z", "msgs", selected?.id, selected?.accountId],
-    queryFn: () => listMsgsFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId } }),
+    queryFn: () =>
+      listMsgsFn({
+        data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId },
+      }),
     enabled: !!selected,
     refetchInterval: 8000,
   });
   const _msgsData = msgsQ.data as any;
   const messages: ConvMessage[] = useMemo(() => {
-    const arr = Array.isArray(_msgsData) ? _msgsData : (_msgsData?.data || _msgsData?.messages || []);
+    const arr = Array.isArray(_msgsData) ? _msgsData : _msgsData?.data || _msgsData?.messages || [];
     return [...arr].reverse();
   }, [_msgsData]);
 
   // Mark as read when selected
   useEffect(() => {
     if (!selected) return;
-    const conv = conversations.find(c => c.id === selected.id);
+    const conv = conversations.find((c) => c.id === selected.id);
     if (conv && conv.unreadCount && conv.unreadCount > 0) {
       // Optimistic update
       queryClient.setQueryData(["z", "convs", profileId, accountId], (oldData: any) => {
         if (!oldData) return oldData;
-        const list = Array.isArray(oldData) ? oldData : (oldData.data || []);
-        const newList = list.map((c: any) => c.id === selected.id ? { ...c, unreadCount: 0 } : c);
+        const list = Array.isArray(oldData) ? oldData : oldData.data || [];
+        const newList = list.map((c: any) => (c.id === selected.id ? { ...c, unreadCount: 0 } : c));
         return Array.isArray(oldData) ? newList : { ...oldData, data: newList };
       });
       // API call
-      readFn({ data: { apiKey, conversationId: selected.id, accountId: selected.accountId } }).catch(console.error);
+      readFn({
+        data: { apiKey, conversationId: selected.id, accountId: selected.accountId },
+      }).catch(console.error);
     }
   }, [selected, conversations, readFn, apiKey, queryClient, profileId, accountId]);
 
   const sendMut = useMutation({
     mutationFn: () =>
-      sendMsgFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId, message: reply } }),
+      sendMsgFn({
+        data: {
+          apiKey,
+          conversationId: selected!.id,
+          accountId: selected!.accountId,
+          message: reply,
+        },
+      }),
     onSuccess: () => {
       setReply("");
       msgsQ.refetch();
@@ -179,18 +235,22 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     mutationFn: async () => {
       if (!selected) throw new Error("Selecione uma conversa");
       let aiSettings;
-      try { aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}"); } catch {}
-      
+      try {
+        aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
+      } catch {}
+
       if (!aiSettings?.openaiKey) {
         throw new Error("Chave da OpenAI não configurada. Acesse Configurações.");
       }
 
-      const history = messages.slice(-10).map(m => ({
+      const history = messages.slice(-10).map((m) => ({
         role: m.direction || "incoming",
-        content: m.message || ""
+        content: m.message || "",
       }));
 
-      return aiDraftFn({ data: { apiKey: aiSettings.openaiKey, systemPrompt: aiSettings.prompt || "", history } });
+      return aiDraftFn({
+        data: { apiKey: aiSettings.openaiKey, systemPrompt: aiSettings.prompt || "", history },
+      });
     },
     onSuccess: (res: any) => {
       setReply(res?.text || "");
@@ -202,7 +262,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const mediaMut = useMutation({
     mutationFn: async (file: File) => {
       if (!selected) throw new Error("Selecione uma conversa");
-      
+
       const isVoice = file.type.includes("audio");
 
       // 1. Faz o upload pro Zernio
@@ -211,13 +271,19 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       form.append("file", file);
       form.append("filename", file.name);
       form.append("contentType", file.type);
-      
+
       const res = await uploadFn({
-        data: form
+        data: form,
       });
       const data = res;
-      
-      const attachType = file.type.includes("image") ? "image" : file.type.includes("video") ? "video" : file.type.includes("audio") ? "audio" : "file";
+
+      const attachType = file.type.includes("image")
+        ? "image"
+        : file.type.includes("video")
+          ? "video"
+          : file.type.includes("audio")
+            ? "audio"
+            : "file";
 
       // 2. Envia a mensagem referenciando o anexo
       await sendMsgFn({
@@ -228,7 +294,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           attachmentUrl: data.url,
           attachmentType: attachType,
           voiceNote: isVoice,
-        }
+        },
       });
     },
     onSuccess: () => {
@@ -240,7 +306,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   });
 
   const readMut = useMutation({
-    mutationFn: () => readFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId } }),
+    mutationFn: () =>
+      readFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId } }),
     onSuccess: () => convsQ.refetch(),
     onError: (e: Error) => toast.error(e.message),
   });
@@ -255,7 +322,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     if (!newPhone.trim()) return;
     const cleanPhone = newPhone.replace(/\D/g, "");
     if (!cleanPhone) return;
-    const actId = accountId || (profileAccounts.length > 0 ? profileAccounts[0]._id : accounts[0]?._id);
+    const actId =
+      accountId || (profileAccounts.length > 0 ? profileAccounts[0]._id : accounts[0]?._id);
     if (!actId) {
       toast.error("Selecione uma conta WhatsApp primeiro");
       return;
@@ -278,8 +346,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
       mediaRecorder.onstop = () => {
         if (audioChunksRef.current.length > 0) {
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/mp4' });
-          const file = new File([audioBlob], 'audio.mp4', { type: 'audio/mp4' });
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp4" });
+          const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
@@ -289,7 +357,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
-      
+
       timerRef.current = window.setInterval(() => {
         setRecordingTime((prev) => prev + 1);
       }, 1000);
@@ -346,15 +414,18 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   });
   const templates: WATemplate[] = useMemo(() => {
     const raw: any = tplQ.data;
-    const list: any[] = raw?.data ?? raw?.templates ?? raw?.items ?? (Array.isArray(raw) ? raw : []);
+    const list: any[] =
+      raw?.data ?? raw?.templates ?? raw?.items ?? (Array.isArray(raw) ? raw : []);
     return list
       .map((t) => {
-        const bodyComp = (t.components || []).find((c: any) => c.type === "BODY" || c.type === "body");
-        return { 
-          id: t.id ?? t._id, 
-          name: t.name, 
-          language: t.language ?? t.languageCode ?? "pt_BR", 
-          status: t.status, 
+        const bodyComp = (t.components || []).find(
+          (c: any) => c.type === "BODY" || c.type === "body",
+        );
+        return {
+          id: t.id ?? t._id,
+          name: t.name,
+          language: t.language ?? t.languageCode ?? "pt_BR",
+          status: t.status,
           category: t.category,
           components: t.components,
           body: bodyComp?.text || "",
@@ -371,10 +442,14 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     }
     return null;
   }, [messages]);
-  const outOfWindow = isWhatsApp && (!lastIncoming || (Date.now() - new Date(lastIncoming.createdAt!).getTime()) > 24 * 3600 * 1000);
+  const outOfWindow =
+    isWhatsApp &&
+    (!lastIncoming || Date.now() - new Date(lastIncoming.createdAt!).getTime() > 24 * 3600 * 1000);
 
   const [tplPick, setTplPick] = useState("");
-  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
+  const [templateMappings, setTemplateMappings] = useState<
+    Record<string, { type: "field" | "custom"; value: string }>
+  >({});
 
   useEffect(() => {
     if (!tplPick || !selected) {
@@ -392,7 +467,10 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
   useEffect(() => {
     if (!tplPick || !selected) return;
-    localStorage.setItem(`zapflow.tplMap.${selected.accountId}.${tplPick}`, JSON.stringify(templateMappings));
+    localStorage.setItem(
+      `zapflow.tplMap.${selected.accountId}.${tplPick}`,
+      JSON.stringify(templateMappings),
+    );
   }, [templateMappings, tplPick, selected?.accountId]);
 
   const tplMut = useMutation({
@@ -405,7 +483,11 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
       const headerComp = t.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-        const mediaUrl = t.defaultMediaUrl || t.headerHandle || headerComp.example?.header_handle?.[0] || headerComp.example?.header_url?.[0];
+        const mediaUrl =
+          t.defaultMediaUrl ||
+          t.headerHandle ||
+          headerComp.example?.header_handle?.[0] ||
+          headerComp.example?.header_url?.[0];
         if (mediaUrl) {
           headerMedia = {
             type: headerComp.format.toLowerCase(),
@@ -414,19 +496,28 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         }
       }
 
-      const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
+      const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
+        text: t.body,
+      };
       if (bodyComp && bodyComp.text) {
         const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
-        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-        
+        const variables = Array.from(
+          new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+        ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
         if (variables.length > 0) {
           templateParams = templateParams || [];
-          variables.forEach(v => {
+          variables.forEach((v) => {
             const mapping = templateMappings[v];
-            if (!mapping) { templateParams!.push(`{{${v}}}`); return; }
+            if (!mapping) {
+              templateParams!.push(`{{${v}}}`);
+              return;
+            }
             if (mapping.type === "field") {
-              if (mapping.value === "name") templateParams!.push(activeConv?.participantName || `{{${v}}}`);
-              else if (mapping.value === "phone") templateParams!.push(activeConv?.participantId || `{{${v}}}`);
+              if (mapping.value === "name")
+                templateParams!.push(activeConv?.participantName || `{{${v}}}`);
+              else if (mapping.value === "phone")
+                templateParams!.push(activeConv?.participantId || `{{${v}}}`);
               else templateParams!.push(`{{${mapping.value}}}`);
             } else {
               templateParams!.push(mapping.value || `{{${v}}}`);
@@ -456,8 +547,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
-
-
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader
@@ -466,20 +555,44 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         right={
           <div className="flex items-center gap-2">
             <div className="w-44">
-              <Select value={profileId} onValueChange={(v) => { setProfileId(v); setAccountId(""); setSelected(null); }}>
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]"><SelectValue placeholder="Perfil" /></SelectTrigger>
+              <Select
+                value={profileId}
+                onValueChange={(v) => {
+                  setProfileId(v);
+                  setAccountId("");
+                  setSelected(null);
+                }}
+              >
+                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                  <SelectValue placeholder="Perfil" />
+                </SelectTrigger>
                 <SelectContent>
-                  {profiles.map((p) => <SelectItem key={p._id} value={p._id}>{p.name}</SelectItem>)}
+                  {profiles.map((p) => (
+                    <SelectItem key={p._id} value={p._id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="w-52">
-              <Select value={accountId || "all"} onValueChange={(v) => { setAccountId(v === "all" ? "" : v); setSelected(null); }} disabled={!profileId}>
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]"><SelectValue placeholder="Todas as contas" /></SelectTrigger>
+              <Select
+                value={accountId || "all"}
+                onValueChange={(v) => {
+                  setAccountId(v === "all" ? "" : v);
+                  setSelected(null);
+                }}
+                disabled={!profileId}
+              >
+                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                  <SelectValue placeholder="Todas as contas" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as contas</SelectItem>
                   {profileAccounts.map((a) => (
-                    <SelectItem key={a._id} value={a._id}>{a.platform} · {a.displayName || a.username || a._id}</SelectItem>
+                    <SelectItem key={a._id} value={a._id}>
+                      {a.platform} · {a.displayName || a.username || a._id}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -502,11 +615,14 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                   if (e.key === "Enter") createConv();
                 }}
               />
-              <Button onClick={() => createConv()} className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400">
+              <Button
+                onClick={() => createConv()}
+                className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400"
+              >
                 Abrir
               </Button>
             </div>
-            
+
             <div className="relative mt-2">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <Input
@@ -516,19 +632,26 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 className="h-9 border-white/10 bg-[#0b1416] pl-8 text-sm"
               />
             </div>
-            
+
             <div className="flex items-center justify-between text-xs mt-2">
-              <span className="text-slate-400">{convsQ.data ? `${conversations.length} conversas` : ""}</span>
+              <span className="text-slate-400">
+                {convsQ.data ? `${conversations.length} conversas` : ""}
+              </span>
               <div className="flex items-center gap-1.5">
                 <Select value={sort} onValueChange={(v) => setSort(v as typeof sort)}>
-                  <SelectTrigger className="h-7 border-white/10 bg-[#0b1416] px-2 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-7 border-white/10 bg-[#0b1416] px-2 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="newest">Recentes</SelectItem>
                     <SelectItem value="oldest">Antigas</SelectItem>
                     <SelectItem value="unread">Não lidas</SelectItem>
                   </SelectContent>
                 </Select>
-                <button onClick={() => convsQ.refetch()} className="rounded p-1 text-slate-400 hover:bg-white/5">
+                <button
+                  onClick={() => convsQ.refetch()}
+                  className="rounded p-1 text-slate-400 hover:bg-white/5"
+                >
                   <RefreshCw className={`h-3.5 w-3.5 ${convsQ.isFetching ? "animate-spin" : ""}`} />
                 </button>
               </div>
@@ -538,68 +661,88 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {convsQ.isLoading ? (
               <div className="p-4 text-sm text-slate-500">Carregando…</div>
-            ) : (() => {
-              const filtered = conversations
-                .filter((c) => {
-                  if (!search.trim()) return true;
-                  const q = search.toLowerCase();
+            ) : (
+              (() => {
+                const filtered = conversations
+                  .filter((c) => {
+                    if (!search.trim()) return true;
+                    const q = search.toLowerCase();
+                    return (
+                      (c.participantName || "").toLowerCase().includes(q) ||
+                      (c.participantId || "").toLowerCase().includes(q) ||
+                      (c.lastMessage || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .sort((a, b) => {
+                    if (sort === "unread") return (b.unreadCount || 0) - (a.unreadCount || 0);
+                    const ta = new Date(a.updatedTime || 0).getTime();
+                    const tb = new Date(b.updatedTime || 0).getTime();
+                    return sort === "newest" ? tb - ta : ta - tb;
+                  });
+                if (filtered.length === 0)
+                  return <div className="p-4 text-sm text-slate-500">Nenhuma conversa.</div>;
+                return filtered.map((c) => {
+                  const label = c.participantName || c.participantId || "(sem nome)";
+                  const active = selected?.id === c.id;
+                  const initial = label.trim().charAt(0).toUpperCase() || "?";
+                  const via =
+                    c.accountUsername || accounts.find((a) => a._id === c.accountId)?.username;
                   return (
-                    (c.participantName || "").toLowerCase().includes(q) ||
-                    (c.participantId || "").toLowerCase().includes(q) ||
-                    (c.lastMessage || "").toLowerCase().includes(q)
-                  );
-                })
-                .sort((a, b) => {
-                  if (sort === "unread") return (b.unreadCount || 0) - (a.unreadCount || 0);
-                  const ta = new Date(a.updatedTime || 0).getTime();
-                  const tb = new Date(b.updatedTime || 0).getTime();
-                  return sort === "newest" ? tb - ta : ta - tb;
-                });
-              if (filtered.length === 0) return <div className="p-4 text-sm text-slate-500">Nenhuma conversa.</div>;
-              return filtered.map((c) => {
-                const label = c.participantName || c.participantId || "(sem nome)";
-                const active = selected?.id === c.id;
-                const initial = label.trim().charAt(0).toUpperCase() || "?";
-                const via = c.accountUsername || accounts.find((a) => a._id === c.accountId)?.username;
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => setSelected({ id: c.id, accountId: c.accountId })}
-                    className={`flex w-full items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${
-                      active ? "bg-emerald-500/10" : "hover:bg-white/5"
-                    }`}
-                  >
-                    <div className="relative shrink-0">
-                      {c.participantPicture ? (
-                        <img src={c.participantPicture} alt="" className="h-10 w-10 rounded-full object-cover" />
-                      ) : (
-                        <div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
-                          {initial}
+                    <button
+                      key={c.id}
+                      onClick={() => setSelected({ id: c.id, accountId: c.accountId })}
+                      className={`flex w-full items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${
+                        active ? "bg-emerald-500/10" : "hover:bg-white/5"
+                      }`}
+                    >
+                      <div className="relative shrink-0">
+                        {c.participantPicture ? (
+                          <img
+                            src={c.participantPicture}
+                            alt=""
+                            className="h-10 w-10 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
+                            {initial}
+                          </div>
+                        )}
+                        {c.platform && (
+                          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-[#0f1b1e] bg-emerald-400 text-[8px] font-bold uppercase text-[#0b1416]">
+                            {c.platform.charAt(0)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <div className="truncate text-sm font-semibold text-slate-100">
+                            {label}
+                          </div>
+                          {via && (
+                            <span className="shrink-0 truncate text-[11px] text-slate-500">
+                              · via {via}
+                            </span>
+                          )}
+                          <span className="ml-auto shrink-0 text-[10px] text-slate-500">
+                            {c.updatedTime ? relTime(c.updatedTime) : ""}
+                          </span>
                         </div>
-                      )}
-                      {c.platform && (
-                        <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-[#0f1b1e] bg-emerald-400 text-[8px] font-bold uppercase text-[#0b1416]">
-                          {c.platform.charAt(0)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <div className="truncate text-sm font-semibold text-slate-100">{label}</div>
-                        {via && <span className="shrink-0 truncate text-[11px] text-slate-500">· via {via}</span>}
-                        <span className="ml-auto shrink-0 text-[10px] text-slate-500">{c.updatedTime ? relTime(c.updatedTime) : ""}</span>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <div className="truncate text-xs text-slate-400">
+                            {c.lastMessage || "—"}
+                          </div>
+                          {c.unreadCount ? (
+                            <Badge className="ml-auto shrink-0 bg-emerald-500 px-1.5 py-0 text-[10px] text-[#0b1416] hover:bg-emerald-500">
+                              {c.unreadCount}
+                            </Badge>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2">
-                        <div className="truncate text-xs text-slate-400">{c.lastMessage || "—"}</div>
-                        {c.unreadCount ? (
-                          <Badge className="ml-auto shrink-0 bg-emerald-500 px-1.5 py-0 text-[10px] text-[#0b1416] hover:bg-emerald-500">{c.unreadCount}</Badge>
-                        ) : null}
-                      </div>
-                    </div>
-                  </button>
-                );
-              });
-            })()}
+                    </button>
+                  );
+                });
+              })()
+            )}
           </div>
         </div>
 
@@ -622,7 +765,9 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     {(activeConv?.participantName || "?").charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-100">{activeConv?.participantName || "Conversa"}</div>
+                    <div className="text-sm font-semibold text-slate-100">
+                      {activeConv?.participantName || "Conversa"}
+                    </div>
                     <div className="text-xs text-slate-500">{activeConv?.participantId || ""}</div>
                   </div>
                 </div>
@@ -649,30 +794,41 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                   <div className="text-sm text-slate-500">Carregando mensagens…</div>
                 ) : messages.length === 0 ? (
                   <div className="text-sm text-slate-500">Sem mensagens ainda.</div>
-                ) : messages.map((m) => {
-                  const mine = m.direction === "outgoing";
-                  return (
-                    <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}>
-                        {m.message ? (
-                          <div className="whitespace-pre-wrap break-words"><FormatMessage text={m.message} onWaClick={handleWaClick} /></div>
-                        ) : m.attachments?.length ? null : (
-                          <div className="whitespace-pre-wrap break-words italic opacity-80 text-xs">
-                            [Template/Other: {JSON.stringify(m)}]
-                          </div>
-                        )}
-                        {m.attachments?.map((a) => (
-                          <AuthMedia key={a.id} attachment={a} apiKey={apiKey} />
-                        ))}
-                        {m.createdAt && (
-                          <div className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}>
-                            {new Date(m.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                          </div>
-                        )}
+                ) : (
+                  messages.map((m) => {
+                    const mine = m.direction === "outgoing";
+                    return (
+                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
+                        >
+                          {m.message ? (
+                            <div className="whitespace-pre-wrap break-words">
+                              <FormatMessage text={m.message} onWaClick={handleWaClick} />
+                            </div>
+                          ) : m.attachments?.length ? null : (
+                            <div className="whitespace-pre-wrap break-words italic opacity-80 text-xs">
+                              [Template/Other: {JSON.stringify(m)}]
+                            </div>
+                          )}
+                          {m.attachments?.map((a) => (
+                            <AuthMedia key={a.id} attachment={a} apiKey={apiKey} />
+                          ))}
+                          {m.createdAt && (
+                            <div
+                              className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}
+                            >
+                              {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
 
               <div className="border-t border-white/5 bg-[#0f1b1e] p-3">
@@ -682,7 +838,15 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                       <div className="flex-1">
                         <Select value={tplPick} onValueChange={setTplPick}>
                           <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
-                            <SelectValue placeholder={tplQ.isLoading ? "Carregando templates…" : templates.length ? "-- template --" : "Nenhum template aprovado"} />
+                            <SelectValue
+                              placeholder={
+                                tplQ.isLoading
+                                  ? "Carregando templates…"
+                                  : templates.length
+                                    ? "-- template --"
+                                    : "Nenhum template aprovado"
+                              }
+                            />
                           </SelectTrigger>
                           <SelectContent>
                             {templates.map((t) => (
@@ -706,12 +870,18 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     {(() => {
                       const selectedTpl = templates.find((x) => x.name === tplPick);
                       if (!selectedTpl) return null;
-                      const bodyText = selectedTpl.body || selectedTpl.components?.find((c: any) => c.type === "BODY" || c.type === "body")?.text;
+                      const bodyText =
+                        selectedTpl.body ||
+                        selectedTpl.components?.find(
+                          (c: any) => c.type === "BODY" || c.type === "body",
+                        )?.text;
                       if (!bodyText) return null;
-                      
+
                       const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
-                      const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-                      
+                      const variables = Array.from(
+                        new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+                      ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
                       if (variables.length === 0) return null;
 
                       return (
@@ -719,21 +889,31 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           <div className="rounded-xl bg-black/30 p-3 text-xs text-slate-300 whitespace-pre-wrap border border-white/5">
                             {bodyText}
                           </div>
-                          
+
                           <div className="space-y-3">
                             {variables.map((v) => (
                               <div key={v} className="flex flex-col gap-2">
-                                <div className="text-xs text-slate-400 font-mono">
-                                  {`{{${v}}}`}
-                                </div>
+                                <div className="text-xs text-slate-400 font-mono">{`{{${v}}}`}</div>
                                 <div className="flex w-full gap-2">
-                                  <Select 
-                                    value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                                  <Select
+                                    value={
+                                      templateMappings[v]?.type === "field"
+                                        ? templateMappings[v].value
+                                        : templateMappings[v]?.type === "custom"
+                                          ? "custom"
+                                          : ""
+                                    }
                                     onValueChange={(val) => {
                                       if (val === "custom") {
-                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "custom", value: "" },
+                                        }));
                                       } else {
-                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "field", value: val },
+                                        }));
                                       }
                                     }}
                                   >
@@ -748,10 +928,15 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                                   </Select>
 
                                   {templateMappings[v]?.type === "custom" && (
-                                    <Input 
+                                    <Input
                                       placeholder="Digite o valor..."
                                       value={templateMappings[v].value}
-                                      onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                      onChange={(e) =>
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "custom", value: e.target.value },
+                                        }))
+                                      }
                                       className="border-white/10 bg-black/20 text-slate-200 flex-1"
                                     />
                                   )}
@@ -767,7 +952,11 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                   <>
                     {isRecording ? (
                       <div className="flex w-full items-center gap-2">
-                        <Button onClick={cancelRecording} variant="ghost" className="h-[52px] border border-white/10 px-4 text-rose-500 hover:bg-rose-500/10 hover:text-rose-400">
+                        <Button
+                          onClick={cancelRecording}
+                          variant="ghost"
+                          className="h-[52px] border border-white/10 px-4 text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                        >
                           <Trash2 className="h-5 w-5" />
                         </Button>
                         <div className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-md border border-white/10 bg-[#0b1416] text-emerald-500">
@@ -777,14 +966,26 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           </span>
                           <span className="font-mono text-sm">{formatTime(recordingTime)}</span>
                         </div>
-                        <Button onClick={stopRecording} className="h-[52px] bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400">
+                        <Button
+                          onClick={stopRecording}
+                          className="h-[52px] bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                        >
                           <Send className="h-5 w-5" />
                         </Button>
                       </div>
                     ) : (
                       <div className="flex gap-2">
-                        <Button onClick={() => draftMut.mutate()} disabled={draftMut.isPending || !selected} className="border border-indigo-500/30 bg-indigo-500/10 px-3 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300" title="Rascunho Mágico com IA">
-                          {draftMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                        <Button
+                          onClick={() => draftMut.mutate()}
+                          disabled={draftMut.isPending || !selected}
+                          className="border border-indigo-500/30 bg-indigo-500/10 px-3 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300"
+                          title="Rascunho Mágico com IA"
+                        >
+                          {draftMut.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="h-4 w-4" />
+                          )}
                         </Button>
                         <input
                           type="file"
@@ -793,8 +994,17 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           onChange={handleFileChange}
                           accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mp3,.pdf,.doc,.docx,.xls,.xlsx,.txt"
                         />
-                        <Button onClick={() => fileRef.current?.click()} disabled={mediaMut.isPending} className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white" title="Anexar arquivo">
-                          {mediaMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+                        <Button
+                          onClick={() => fileRef.current?.click()}
+                          disabled={mediaMut.isPending}
+                          className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white"
+                          title="Anexar arquivo"
+                        >
+                          {mediaMut.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Paperclip className="h-4 w-4" />
+                          )}
                         </Button>
                         <Textarea
                           rows={2}
@@ -815,20 +1025,30 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                             disabled={sendMut.isPending}
                             className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
                           >
-                            {sendMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                            {sendMut.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Send className="h-4 w-4" />
+                            )}
                           </Button>
                         ) : (
-                          <Button onClick={startRecording} className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400">
+                          <Button
+                            onClick={startRecording}
+                            className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
+                          >
                             <Mic className="h-5 w-5" />
                           </Button>
                         )}
                       </div>
                     )}
-                    {!isRecording && <div className="mt-1 text-[10px] text-slate-500">Enter para enviar, Shift + Enter para quebrar linha</div>}
+                    {!isRecording && (
+                      <div className="mt-1 text-[10px] text-slate-500">
+                        Enter para enviar, Shift + Enter para quebrar linha
+                      </div>
+                    )}
                   </>
                 )}
               </div>
-
             </>
           )}
         </div>
@@ -861,14 +1081,25 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
             const phone = part.split("wa.me/")[1].replace(/\D/g, "");
             if (phone) {
               return (
-                <span key={i} onClick={() => onWaClick(phone)} className="cursor-pointer underline text-blue-400 hover:text-blue-300" title="Abrir conversa">
+                <span
+                  key={i}
+                  onClick={() => onWaClick(phone)}
+                  className="cursor-pointer underline text-blue-400 hover:text-blue-300"
+                  title="Abrir conversa"
+                >
                   {part}
                 </span>
               );
             }
           }
           return (
-            <a key={i} href={part} target="_blank" rel="noreferrer" className="underline hover:opacity-80">
+            <a
+              key={i}
+              href={part}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:opacity-80"
+            >
               {part}
             </a>
           );
@@ -879,7 +1110,7 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
   );
 }
 
-function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string }) {
+function AuthMedia({ attachment: a, apiKey }: { attachment: any; apiKey: string }) {
   const [error, setError] = useState(false);
 
   // Zernio sometimes sends relative URLs like /api/v1/whatsapp/media/...
@@ -898,11 +1129,21 @@ function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string 
     if (error) {
       return (
         <div className="mt-2 text-[10px] text-red-400 break-all border border-red-500/20 p-2 rounded max-w-full">
-          Erro ao carregar: <a href={a.url} target="_blank" rel="noreferrer" className="underline">{a.url}</a>
+          Erro ao carregar:{" "}
+          <a href={a.url} target="_blank" rel="noreferrer" className="underline">
+            {a.url}
+          </a>
         </div>
       );
     }
-    return <img src={src} alt="anexo" className="mt-2 max-h-64 rounded-lg object-contain" onError={() => setError(true)} />;
+    return (
+      <img
+        src={src}
+        alt="anexo"
+        className="mt-2 max-h-64 rounded-lg object-contain"
+        onError={() => setError(true)}
+      />
+    );
   }
   if (a.type === "audio") {
     return <audio src={src} controls className="mt-2 h-10 w-full max-w-[240px]" />;
@@ -911,7 +1152,12 @@ function AuthMedia({ attachment: a, apiKey }: { attachment: any, apiKey: string 
     return <video src={src} controls className="mt-2 max-h-64 rounded-lg object-contain" />;
   }
   return (
-    <a href={src} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-1 text-sm underline opacity-80 hover:opacity-100">
+    <a
+      href={src}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-2 flex items-center gap-1 text-sm underline opacity-80 hover:opacity-100"
+    >
       <Paperclip className="h-3.5 w-3.5" />
       Baixar anexo ({a.type})
     </a>

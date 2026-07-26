@@ -20,16 +20,27 @@ function GruposPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try { setItems(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch { setItems([]); }
+    try {
+      setItems(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    } catch {
+      setItems([]);
+    }
   }, []);
 
-  const persist = (next: Group[]) => { setItems(next); localStorage.setItem(KEY, JSON.stringify(next)); };
+  const persist = (next: Group[]) => {
+    setItems(next);
+    localStorage.setItem(KEY, JSON.stringify(next));
+  };
 
   const add = () => {
-    const nums = numbers.split(/[\s,;\n]+/).map((n) => n.trim()).filter(Boolean);
+    const nums = numbers
+      .split(/[\s,;\n]+/)
+      .map((n) => n.trim())
+      .filter(Boolean);
     if (!name.trim() || nums.length === 0) return;
     persist([{ id: crypto.randomUUID(), name, numbers: nums }, ...items]);
-    setName(""); setNumbers("");
+    setName("");
+    setNumbers("");
     toast.success("Grupo criado");
   };
 
@@ -42,19 +53,39 @@ function GruposPage() {
             <div className="space-y-3">
               <div>
                 <Label className="text-xs uppercase text-slate-400">Nome</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Clientes VIP" className="mt-1 border-white/10 bg-[#0b1416]" />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex: Clientes VIP"
+                  className="mt-1 border-white/10 bg-[#0b1416]"
+                />
               </div>
               <div>
                 <Label className="text-xs uppercase text-slate-400">Números (um por linha)</Label>
-                <Textarea value={numbers} onChange={(e) => setNumbers(e.target.value)} rows={7} placeholder="5511999999999" className="mt-1 border-white/10 bg-[#0b1416]" />
+                <Textarea
+                  value={numbers}
+                  onChange={(e) => setNumbers(e.target.value)}
+                  rows={7}
+                  placeholder="5511999999999"
+                  className="mt-1 border-white/10 bg-[#0b1416]"
+                />
               </div>
-              <Button onClick={add} className="w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"><Plus className="mr-2 h-4 w-4" /> Criar grupo</Button>
+              <Button
+                onClick={add}
+                className="w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+              >
+                <Plus className="mr-2 h-4 w-4" /> Criar grupo
+              </Button>
             </div>
           </Card>
 
           <Card title={`Meus grupos (${items.length})`}>
             {items.length === 0 ? (
-              <EmptyState icon={<UsersRound className="h-6 w-6" />} title="Sem grupos" description="Crie grupos para disparar mensagens em massa para listas segmentadas." />
+              <EmptyState
+                icon={<UsersRound className="h-6 w-6" />}
+                title="Sem grupos"
+                description="Crie grupos para disparar mensagens em massa para listas segmentadas."
+              />
             ) : (
               <ul className="space-y-2">
                 {items.map((g) => (
@@ -64,7 +95,12 @@ function GruposPage() {
                         <div className="text-sm font-semibold text-slate-100">{g.name}</div>
                         <div className="text-xs text-slate-500">{g.numbers.length} contato(s)</div>
                       </div>
-                      <button onClick={() => persist(items.filter((x) => x.id !== g.id))} className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
+                      <button
+                        onClick={() => persist(items.filter((x) => x.id !== g.id))}
+                        className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </li>
                 ))}

@@ -86,16 +86,12 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
       }
 
       case "send_buttons": {
-        const buttons = Array.isArray(
-          (cfg as { buttons?: unknown }).buttons,
-        )
-          ? ((cfg as { buttons: Array<Record<string, unknown>> }).buttons)
+        const buttons = Array.isArray((cfg as { buttons?: unknown }).buttons)
+          ? (cfg as { buttons: Array<Record<string, unknown>> }).buttons
           : [];
         for (const btn of buttons) {
-          const replyId =
-            typeof btn.reply_id === "string" ? btn.reply_id : null;
-          const next =
-            typeof btn.next_node_key === "string" ? btn.next_node_key : null;
+          const replyId = typeof btn.reply_id === "string" ? btn.reply_id : null;
+          const next = typeof btn.next_node_key === "string" ? btn.next_node_key : null;
           const title = typeof btn.title === "string" ? btn.title : null;
           if (!replyId || !next || !knownKeys.has(next)) continue;
           edges.push({
@@ -110,20 +106,16 @@ export function deriveCanvasEdges(nodes: BuilderNode[]): CanvasEdge[] {
       }
 
       case "send_list": {
-        const sections = Array.isArray(
-          (cfg as { sections?: unknown }).sections,
-        )
-          ? ((cfg as { sections: Array<Record<string, unknown>> }).sections)
+        const sections = Array.isArray((cfg as { sections?: unknown }).sections)
+          ? (cfg as { sections: Array<Record<string, unknown>> }).sections
           : [];
         for (const section of sections) {
           const rows = Array.isArray(section.rows)
             ? (section.rows as Array<Record<string, unknown>>)
             : [];
           for (const row of rows) {
-            const replyId =
-              typeof row.reply_id === "string" ? row.reply_id : null;
-            const next =
-              typeof row.next_node_key === "string" ? row.next_node_key : null;
+            const replyId = typeof row.reply_id === "string" ? row.reply_id : null;
+            const next = typeof row.next_node_key === "string" ? row.next_node_key : null;
             const title = typeof row.title === "string" ? row.title : null;
             if (!replyId || !next || !knownKeys.has(next)) continue;
             edges.push({
@@ -189,7 +181,7 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
 
     case "send_buttons": {
       const buttons = Array.isArray((cfg as { buttons?: unknown }).buttons)
-        ? ((cfg as { buttons: Array<Record<string, unknown>> }).buttons)
+        ? (cfg as { buttons: Array<Record<string, unknown>> }).buttons
         : [];
       return buttons
         .filter((b) => typeof b.reply_id === "string" && b.reply_id)
@@ -205,7 +197,7 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
 
     case "send_list": {
       const sections = Array.isArray((cfg as { sections?: unknown }).sections)
-        ? ((cfg as { sections: Array<Record<string, unknown>> }).sections)
+        ? (cfg as { sections: Array<Record<string, unknown>> }).sections
         : [];
       const slots: OutgoingSlot[] = [];
       for (const section of sections) {
@@ -213,8 +205,7 @@ export function outgoingSlots(node: BuilderNode): OutgoingSlot[] {
           ? (section.rows as Array<Record<string, unknown>>)
           : [];
         for (const row of rows) {
-          const replyId =
-            typeof row.reply_id === "string" ? row.reply_id : null;
+          const replyId = typeof row.reply_id === "string" ? row.reply_id : null;
           if (!replyId) continue;
           const title = typeof row.title === "string" ? row.title : null;
           slots.push({
@@ -264,12 +255,12 @@ export function applyEdgeConnection(
     case "send_buttons": {
       if (!sourceHandle.startsWith("button:")) return null;
       const replyId = sourceHandle.slice("button:".length);
-      const buttons = Array.isArray(
-        (node.config as { buttons?: unknown }).buttons,
-      )
-        ? (node.config as {
-            buttons: Array<Record<string, unknown>>;
-          }).buttons
+      const buttons = Array.isArray((node.config as { buttons?: unknown }).buttons)
+        ? (
+            node.config as {
+              buttons: Array<Record<string, unknown>>;
+            }
+          ).buttons
         : [];
       // No matching button → no-op (caller should have surfaced a
       // missing slot before letting the user drag).
@@ -284,18 +275,16 @@ export function applyEdgeConnection(
     case "send_list": {
       if (!sourceHandle.startsWith("row:")) return null;
       const replyId = sourceHandle.slice("row:".length);
-      const sections = Array.isArray(
-        (node.config as { sections?: unknown }).sections,
-      )
-        ? (node.config as {
-            sections: Array<Record<string, unknown>>;
-          }).sections
+      const sections = Array.isArray((node.config as { sections?: unknown }).sections)
+        ? (
+            node.config as {
+              sections: Array<Record<string, unknown>>;
+            }
+          ).sections
         : [];
       let matched = false;
       const next = sections.map((s) => {
-        const rows = Array.isArray(s.rows)
-          ? (s.rows as Array<Record<string, unknown>>)
-          : [];
+        const rows = Array.isArray(s.rows) ? (s.rows as Array<Record<string, unknown>>) : [];
         return {
           ...s,
           rows: rows.map((r) => {
@@ -326,10 +315,7 @@ export function applyEdgeConnection(
  * without any matching reference pass through by identity to avoid
  * needless re-renders downstream.
  */
-export function unlinkNodeReferences(
-  nodes: BuilderNode[],
-  deletedKey: string,
-): BuilderNode[] {
+export function unlinkNodeReferences(nodes: BuilderNode[], deletedKey: string): BuilderNode[] {
   return nodes.map((n) => {
     const patched = patchedConfigWithoutKey(n, deletedKey);
     return patched ? { ...n, config: patched } : n;
@@ -366,9 +352,11 @@ function patchedConfigWithoutKey(
 
     case "send_buttons": {
       const buttons = Array.isArray((cfg as { buttons?: unknown }).buttons)
-        ? (cfg as {
-            buttons: Array<Record<string, unknown>>;
-          }).buttons
+        ? (
+            cfg as {
+              buttons: Array<Record<string, unknown>>;
+            }
+          ).buttons
         : [];
       if (!buttons.some((b) => b.next_node_key === deletedKey)) return null;
       return {
@@ -381,15 +369,15 @@ function patchedConfigWithoutKey(
 
     case "send_list": {
       const sections = Array.isArray((cfg as { sections?: unknown }).sections)
-        ? (cfg as {
-            sections: Array<Record<string, unknown>>;
-          }).sections
+        ? (
+            cfg as {
+              sections: Array<Record<string, unknown>>;
+            }
+          ).sections
         : [];
       let dirty = false;
       const next = sections.map((s) => {
-        const rows = Array.isArray(s.rows)
-          ? (s.rows as Array<Record<string, unknown>>)
-          : [];
+        const rows = Array.isArray(s.rows) ? (s.rows as Array<Record<string, unknown>>) : [];
         return {
           ...s,
           rows: rows.map((r) => {
@@ -409,4 +397,3 @@ function patchedConfigWithoutKey(
       return null;
   }
 }
-

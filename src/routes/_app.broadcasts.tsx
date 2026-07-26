@@ -3,7 +3,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Send, Megaphone, Users, MessageSquareText, Settings2, Paperclip, X } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  Megaphone,
+  Users,
+  MessageSquareText,
+  Settings2,
+  Paperclip,
+  X,
+} from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { metaListTemplates, metaBroadcast, metaUploadMedia } from "@/lib/meta.functions";
 import { Input } from "@/components/ui/input";
@@ -11,7 +20,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useActiveAccount } from "@/lib/account";
 
 export const Route = createFileRoute("/_app/broadcasts")({
@@ -31,7 +46,9 @@ function BroadcastsRoute() {
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-100">Meta Broadcasts</h1>
-              <p className="text-sm text-slate-400">Envio em massa oficial via WhatsApp Cloud API</p>
+              <p className="text-sm text-slate-400">
+                Envio em massa oficial via WhatsApp Cloud API
+              </p>
             </div>
           </div>
         </div>
@@ -43,7 +60,8 @@ function BroadcastsRoute() {
             <h2 className="mb-2 text-2xl font-bold text-slate-100">Conexão Meta Necessária</h2>
             <p className="text-slate-400">
               Esta tela é exclusiva para envios em massa oficiais utilizando a Cloud API da Meta.
-              Conecte seu WABA na tela "Conectar WhatsApp" e selecione a conta no menu global para continuar.
+              Conecte seu WABA na tela "Conectar WhatsApp" e selecione a conta no menu global para
+              continuar.
             </p>
           </div>
         </div>
@@ -55,7 +73,14 @@ function BroadcastsRoute() {
 }
 
 type Contact = { id: string; name: string; phone: string; tags: string[] };
-type Tpl = { name: string; language: string; status?: string; headerFormat?: string; defaultMediaUrl?: string; headerHandle?: string };
+type Tpl = {
+  name: string;
+  language: string;
+  status?: string;
+  headerFormat?: string;
+  defaultMediaUrl?: string;
+  headerHandle?: string;
+};
 const CONTACTS_KEY = "zapflow.contacts";
 const normalize = (n: string) => n.replace(/\D/g, "");
 
@@ -69,8 +94,10 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   const [includeFilteredTags, setIncludeFilteredTags] = useState(false);
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
-  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
-  
+  const [templateMappings, setTemplateMappings] = useState<
+    Record<string, { type: "field" | "custom"; value: string }>
+  >({});
+
   useEffect(() => {
     if (!templateName) {
       setTemplateMappings({});
@@ -87,7 +114,10 @@ function BroadcastsMetaUI({ account }: { account: any }) {
 
   useEffect(() => {
     if (!templateName) return;
-    localStorage.setItem(`zapflow.tplMap.${account.phoneNumberId}.${templateName}`, JSON.stringify(templateMappings));
+    localStorage.setItem(
+      `zapflow.tplMap.${account.phoneNumberId}.${templateName}`,
+      JSON.stringify(templateMappings),
+    );
   }, [templateMappings, templateName, account.phoneNumberId]);
 
   const [fallback, setFallback] = useState("");
@@ -97,7 +127,11 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   const [contacts, setContacts] = useState<Contact[]>([]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try { setContacts(JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]")); } catch { /* noop */ }
+    try {
+      setContacts(JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]"));
+    } catch {
+      /* noop */
+    }
   }, []);
 
   const allTags = useMemo(() => {
@@ -108,14 +142,16 @@ function BroadcastsMetaUI({ account }: { account: any }) {
 
   const tplQ = useQuery({
     queryKey: ["meta-broadcast-tpl", account.wabaId],
-    queryFn: () => listTplFn({ data: { accessToken: account.accessToken!, wabaId: account.wabaId! } }),
+    queryFn: () =>
+      listTplFn({ data: { accessToken: account.accessToken!, wabaId: account.wabaId! } }),
     enabled: !!account.wabaId && !!account.accessToken,
     staleTime: 0,
   });
   const templates: Tpl[] = useMemo(() => {
     const raw: any = tplQ.data;
     const list: any[] = raw?.data ?? [];
-    return list.filter((t) => String(t.status || "").toUpperCase() === "APPROVED")
+    return list
+      .filter((t) => String(t.status || "").toUpperCase() === "APPROVED")
       .map((t) => {
         const headerComponent = t.components?.find((c: any) => c.type === "HEADER");
         // header_handle é o media ID já salvo na Meta quando o template foi criado
@@ -134,7 +170,10 @@ function BroadcastsMetaUI({ account }: { account: any }) {
 
   const finalNumbers = useMemo(() => {
     const set = new Set<string>();
-    numbersText.split(/[\s,;]+/).forEach((n) => { const d = normalize(n); if (d) set.add(d); });
+    numbersText.split(/[\s,;]+/).forEach((n) => {
+      const d = normalize(n);
+      if (d) set.add(d);
+    });
     if (includeFilteredTags && selectedTags.length) {
       contacts.forEach((c) => {
         if (c.tags.some((t) => selectedTags.includes(t))) set.add(normalize(c.phone));
@@ -146,14 +185,16 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   const mut = useMutation({
     mutationFn: async () => {
       const selectedTpl = templates.find((x) => x.name === templateName);
-      
+
       let mediaId: string | undefined;
       let mediaType: string | undefined;
 
       if (file) {
         let uploadFile = file;
-        const ext = uploadFile.name.split('.').pop()?.toLowerCase() || '';
-        const isImage = uploadFile.type.startsWith("image/") || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+        const ext = uploadFile.name.split(".").pop()?.toLowerCase() || "";
+        const isImage =
+          uploadFile.type.startsWith("image/") ||
+          ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
 
         if (isImage) {
           mediaType = "image";
@@ -163,16 +204,18 @@ function BroadcastsMetaUI({ account }: { account: any }) {
               const compressedBlob = await imageCompression(uploadFile, {
                 maxSizeMB: 3.5,
                 maxWidthOrHeight: 1920,
-                useWebWorker: true
+                useWebWorker: true,
               });
-              uploadFile = new File([compressedBlob], uploadFile.name, { type: compressedBlob.type });
+              uploadFile = new File([compressedBlob], uploadFile.name, {
+                type: compressedBlob.type,
+              });
             } catch (err) {
               console.error("Erro na compressão:", err);
             }
           }
-        } else if (uploadFile.type.startsWith("video/") || ['mp4', 'webm', 'mov'].includes(ext)) {
+        } else if (uploadFile.type.startsWith("video/") || ["mp4", "webm", "mov"].includes(ext)) {
           mediaType = "video";
-        } else if (uploadFile.type.startsWith("audio/") || ['mp3', 'ogg', 'wav'].includes(ext)) {
+        } else if (uploadFile.type.startsWith("audio/") || ["mp3", "ogg", "wav"].includes(ext)) {
           mediaType = "audio";
         } else {
           mediaType = "document";
@@ -186,14 +229,20 @@ function BroadcastsMetaUI({ account }: { account: any }) {
           formData.append("messaging_product", "whatsapp");
           formData.append("file", uploadFile, uploadFile.name);
 
-          const uploadRes = await fetch(`https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${account.accessToken}` },
-            body: formData,
-          });
+          const uploadRes = await fetch(
+            `https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${account.accessToken}` },
+              body: formData,
+            },
+          );
 
           const uploadBody = await uploadRes.json();
-          if (!uploadRes.ok) throw new Error(`Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
+          if (!uploadRes.ok)
+            throw new Error(
+              `Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`,
+            );
           mediaId = uploadBody.id;
         } else {
           // Arquivos pequenos (fotos e documentos): Upload pelo backend confiável
@@ -201,7 +250,7 @@ function BroadcastsMetaUI({ account }: { account: any }) {
           formData.append("accessToken", account.accessToken!);
           formData.append("phoneNumberId", account.phoneNumberId!);
           formData.append("file", uploadFile);
-          
+
           const uploadRes = await uploadFn({ data: formData });
           mediaId = uploadRes.mediaId;
         }
@@ -211,9 +260,13 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       let templateBody: string | undefined = undefined;
 
       if (templateName) {
-        templateBody = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text || `[Template] ${templateName}`;
-        const headerComponent = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER");
-        if (headerComponent && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(headerComponent.format)) {
+        templateBody =
+          (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text ||
+          `[Template] ${templateName}`;
+        const headerComponent = (selectedTpl as any)?.components?.find(
+          (c: any) => c.type === "HEADER",
+        );
+        if (headerComponent && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComponent.format)) {
           const defaultUrl = selectedTpl?.defaultMediaUrl as string | null | undefined;
           const headerHandle = selectedTpl?.headerHandle as string | null | undefined; // URL da mídia salva na Meta
 
@@ -223,48 +276,58 @@ function BroadcastsMetaUI({ account }: { account: any }) {
             if (headerHandle) {
               headerUrl = headerHandle; // usa URL salva no template da Meta
             } else if (defaultUrl) {
-              headerUrl = defaultUrl;   // usa URL vinculada manualmente
+              headerUrl = defaultUrl; // usa URL vinculada manualmente
             } else {
-              throw new Error(`O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`);
+              throw new Error(
+                `O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`,
+              );
             }
           }
 
           if (mediaId || headerUrl) {
-            templateComponents = [{
-              type: "header",
-              parameters: [
-                {
-                  type: headerComponent.format.toLowerCase(),
-                  [headerComponent.format.toLowerCase()]: mediaId ? { id: mediaId } : { link: headerUrl }
-                }
-              ]
-            }];
+            templateComponents = [
+              {
+                type: "header",
+                parameters: [
+                  {
+                    type: headerComponent.format.toLowerCase(),
+                    [headerComponent.format.toLowerCase()]: mediaId
+                      ? { id: mediaId }
+                      : { link: headerUrl },
+                  },
+                ],
+              },
+            ];
           }
         }
-        
-        const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body");
+
+        const bodyComp = (selectedTpl as any)?.components?.find(
+          (c: any) => c.type === "BODY" || c.type === "body",
+        );
         if (bodyComp) {
           const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-          const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-          
+          const variables = Array.from(
+            new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+          ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
           if (variables.length > 0) {
-            const parameters = variables.map(v => {
+            const parameters = variables.map((v) => {
               const mapping = templateMappings[v];
               if (!mapping) return { type: "text", text: `{{${v}}}` };
               if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
               return { type: "text", text: mapping.value || `{{${v}}}` };
             });
-            
+
             templateComponents = templateComponents || [];
             templateComponents.push({
               type: "body",
-              parameters
+              parameters,
             });
           }
         }
       }
 
-      const contactsData = contacts.map(c => ({ phone: c.phone, name: c.name }));
+      const contactsData = contacts.map((c) => ({ phone: c.phone, name: c.name }));
 
       return broadcastFn({
         data: {
@@ -314,7 +377,6 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-8">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 xl:grid-cols-12">
-          
           {/* Left Column: Audience */}
           <div className="xl:col-span-5 space-y-6">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-xl backdrop-blur-md">
@@ -322,33 +384,48 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                 <Users className="h-5 w-5 text-blue-400" />
                 <h2 className="text-lg font-semibold text-white">Audiência</h2>
               </div>
-              
+
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-slate-400">Inserção Manual</Label>
-                <Textarea 
-                  value={numbersText} 
-                  onChange={(e) => setNumbersText(e.target.value)} 
+                <Label className="text-xs uppercase tracking-wider text-slate-400">
+                  Inserção Manual
+                </Label>
+                <Textarea
+                  value={numbersText}
+                  onChange={(e) => setNumbersText(e.target.value)}
                   rows={8}
                   placeholder="Cole aqui os números (um por linha)&#10;Ex: 5511999999999"
-                  className="resize-none border-white/10 bg-black/20 font-mono text-sm text-slate-300 placeholder:text-slate-600 focus-visible:ring-blue-500/50" 
+                  className="resize-none border-white/10 bg-black/20 font-mono text-sm text-slate-300 placeholder:text-slate-600 focus-visible:ring-blue-500/50"
                 />
               </div>
 
               <div className="mt-6 space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-slate-400">Filtro por Tags (Contatos Salvos)</Label>
-                <select multiple value={selectedTags}
-                  onChange={(e) => setSelectedTags(Array.from(e.target.selectedOptions).map((o) => o.value))}
-                  className="h-32 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-slate-300 focus:border-blue-500/50 focus:outline-none">
+                <Label className="text-xs uppercase tracking-wider text-slate-400">
+                  Filtro por Tags (Contatos Salvos)
+                </Label>
+                <select
+                  multiple
+                  value={selectedTags}
+                  onChange={(e) =>
+                    setSelectedTags(Array.from(e.target.selectedOptions).map((o) => o.value))
+                  }
+                  className="h-32 w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-slate-300 focus:border-blue-500/50 focus:outline-none"
+                >
                   {allTags.length === 0 && <option disabled>Nenhuma tag salva</option>}
-                  {allTags.map((t) => <option key={t} value={t}>{t}</option>)}
+                  {allTags.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
                 </select>
                 <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-lg border border-white/5 bg-white/5 p-3 hover:bg-white/10 transition-colors">
-                  <Checkbox 
-                    checked={includeFilteredTags} 
-                    onCheckedChange={(v) => setIncludeFilteredTags(!!v)} 
+                  <Checkbox
+                    checked={includeFilteredTags}
+                    onCheckedChange={(v) => setIncludeFilteredTags(!!v)}
                     className="border-white/20 data-[state=checked]:bg-blue-500 data-[state=checked]:text-white"
                   />
-                  <span className="text-sm font-medium text-slate-300">Incluir contatos selecionados por tag</span>
+                  <span className="text-sm font-medium text-slate-300">
+                    Incluir contatos selecionados por tag
+                  </span>
                 </label>
               </div>
             </div>
@@ -363,41 +440,61 @@ function BroadcastsMetaUI({ account }: { account: any }) {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-slate-400">Template Oficial (Meta)</Label>
-                <Select value={templateName || "none"} onValueChange={(v) => {
-                  if (v === "none") { setTemplateName(""); return; }
-                  setTemplateName(v);
-                  const t = templates.find((x) => x.name === v);
-                  if (t?.language) setTemplateLang(t.language);
-                }}>
+                <Label className="text-xs uppercase tracking-wider text-slate-400">
+                  Template Oficial (Meta)
+                </Label>
+                <Select
+                  value={templateName || "none"}
+                  onValueChange={(v) => {
+                    if (v === "none") {
+                      setTemplateName("");
+                      return;
+                    }
+                    setTemplateName(v);
+                    const t = templates.find((x) => x.name === v);
+                    if (t?.language) setTemplateLang(t.language);
+                  }}
+                >
                   <SelectTrigger className="h-12 rounded-xl border-white/10 bg-black/20 text-slate-200">
-                    <SelectValue placeholder={
-                      tplQ.isFetching ? "Carregando templates da Meta..."
-                      : templates.length === 0 ? "Nenhum template aprovado encontrado"
-                      : "Selecione um template aprovado"
-                    } />
+                    <SelectValue
+                      placeholder={
+                        tplQ.isFetching
+                          ? "Carregando templates da Meta..."
+                          : templates.length === 0
+                            ? "Nenhum template aprovado encontrado"
+                            : "Selecione um template aprovado"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent className="border-white/10 bg-[#0f1b1e] text-slate-200">
                     <SelectItem value="none">Apenas mensagem livre / arquivo</SelectItem>
                     {templates.map((t) => (
-                      <SelectItem key={`${t.name}-${t.language}`} value={t.name}>{t.name} ({t.language})</SelectItem>
+                      <SelectItem key={`${t.name}-${t.language}`} value={t.name}>
+                        {t.name} ({t.language})
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {templates.length > 0 && (
-                  <p className="mt-2 text-xs text-blue-400">✓ {templates.length} templates sincronizados com sucesso</p>
+                  <p className="mt-2 text-xs text-blue-400">
+                    ✓ {templates.length} templates sincronizados com sucesso
+                  </p>
                 )}
               </div>
 
               {/* Template Variables Mapping UI */}
               {(() => {
                 const selectedTpl = templates.find((x) => x.name === templateName);
-                const bodyText = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text;
+                const bodyText = (selectedTpl as any)?.components?.find(
+                  (c: any) => c.type === "BODY",
+                )?.text;
                 if (!bodyText) return null;
-                
+
                 const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
-                const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-                
+                const variables = Array.from(
+                  new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+                ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
                 if (variables.length === 0) return null;
 
                 return (
@@ -405,21 +502,36 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                     <div className="rounded-xl bg-black/30 p-4 text-sm text-slate-300 whitespace-pre-wrap border border-white/5">
                       {bodyText}
                     </div>
-                    
+
                     <div className="space-y-3">
                       {variables.map((v) => (
-                        <div key={v} className="flex items-start sm:items-center gap-3 flex-col sm:flex-row">
+                        <div
+                          key={v}
+                          className="flex items-start sm:items-center gap-3 flex-col sm:flex-row"
+                        >
                           <div className="w-12 text-sm text-slate-400 font-mono pt-2 sm:pt-0">
                             {`{{${v}}}`}
                           </div>
                           <div className="flex-1 w-full flex gap-2">
-                            <Select 
-                              value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                            <Select
+                              value={
+                                templateMappings[v]?.type === "field"
+                                  ? templateMappings[v].value
+                                  : templateMappings[v]?.type === "custom"
+                                    ? "custom"
+                                    : ""
+                              }
                               onValueChange={(val) => {
                                 if (val === "custom") {
-                                  setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                  setTemplateMappings((prev) => ({
+                                    ...prev,
+                                    [v]: { type: "custom", value: "" },
+                                  }));
                                 } else {
-                                  setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                  setTemplateMappings((prev) => ({
+                                    ...prev,
+                                    [v]: { type: "field", value: val },
+                                  }));
                                 }
                               }}
                             >
@@ -434,10 +546,15 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                             </Select>
 
                             {templateMappings[v]?.type === "custom" && (
-                              <Input 
+                              <Input
                                 placeholder="Digite o valor..."
                                 value={templateMappings[v].value}
-                                onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                onChange={(e) =>
+                                  setTemplateMappings((prev) => ({
+                                    ...prev,
+                                    [v]: { type: "custom", value: e.target.value },
+                                  }))
+                                }
                                 className="border-white/10 bg-black/20 text-slate-200 flex-1"
                               />
                             )}
@@ -451,21 +568,42 @@ function BroadcastsMetaUI({ account }: { account: any }) {
 
               {/* Media indicator for selected template */}
               {(() => {
-                const pickedTpl = templates.find(t => t.name === templateName);
-                if (!pickedTpl || !['IMAGE', 'VIDEO', 'DOCUMENT'].includes(pickedTpl.headerFormat || '')) return null;
+                const pickedTpl = templates.find((t) => t.name === templateName);
+                if (
+                  !pickedTpl ||
+                  !["IMAGE", "VIDEO", "DOCUMENT"].includes(pickedTpl.headerFormat || "")
+                )
+                  return null;
                 const hasHandle = !!pickedTpl.headerHandle;
                 const hasDefault = !!pickedTpl.defaultMediaUrl;
-                
+
                 // Se já tem mídia salva no template da Meta → vai direto!
-                if (hasHandle && !file) return (
-                  <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3">
-                    <span className="text-xs text-emerald-400">✓ Mídia já salva no template da Meta — o disparo vai direto sem precisar anexar nada.</span>
-                    <input type="file" id="broadcastTplFile" className="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-                    <button onClick={() => document.getElementById("broadcastTplFile")?.click()} className="ml-auto shrink-0 text-xs text-slate-500 hover:text-slate-300 underline">substituir</button>
-                  </div>
-                );
+                if (hasHandle && !file)
+                  return (
+                    <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3">
+                      <span className="text-xs text-emerald-400">
+                        ✓ Mídia já salva no template da Meta — o disparo vai direto sem precisar
+                        anexar nada.
+                      </span>
+                      <input
+                        type="file"
+                        id="broadcastTplFile"
+                        className="hidden"
+                        accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx"
+                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                      />
+                      <button
+                        onClick={() => document.getElementById("broadcastTplFile")?.click()}
+                        className="ml-auto shrink-0 text-xs text-slate-500 hover:text-slate-300 underline"
+                      >
+                        substituir
+                      </button>
+                    </div>
+                  );
                 return (
-                  <div className={`mt-4 flex items-center gap-3 rounded-xl p-3 border ${hasDefault ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
+                  <div
+                    className={`mt-4 flex items-center gap-3 rounded-xl p-3 border ${hasDefault ? "bg-emerald-500/5 border-emerald-500/20" : "bg-amber-500/5 border-amber-500/20"}`}
+                  >
                     <input
                       type="file"
                       id="broadcastTplFile"
@@ -480,20 +618,28 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                       onClick={() => document.getElementById("broadcastTplFile")?.click()}
                     >
                       <Paperclip className="mr-2 h-4 w-4" />
-                      {hasDefault ? 'Trocar Mídia' : 'Anexar Mídia'}
+                      {hasDefault ? "Trocar Mídia" : "Anexar Mídia"}
                     </Button>
                     <div className="flex-1 min-w-0">
                       {file ? (
                         <div className="flex items-center gap-2">
                           <span className="text-sm text-slate-300 truncate">{file.name}</span>
-                          <button type="button" onClick={() => setFile(null)} className="shrink-0 text-slate-400 hover:text-white p-1 rounded">
+                          <button
+                            type="button"
+                            onClick={() => setFile(null)}
+                            className="shrink-0 text-slate-400 hover:text-white p-1 rounded"
+                          >
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ) : hasDefault ? (
-                        <span className="text-xs text-emerald-400">✓ Mídia já vinculada. Clique para substituir (opcional).</span>
+                        <span className="text-xs text-emerald-400">
+                          ✓ Mídia já vinculada. Clique para substituir (opcional).
+                        </span>
                       ) : (
-                        <span className="text-xs text-amber-400">Este template exige uma mídia ({pickedTpl.headerFormat}) para ser enviado.</span>
+                        <span className="text-xs text-amber-400">
+                          Este template exige uma mídia ({pickedTpl.headerFormat}) para ser enviado.
+                        </span>
                       )}
                     </div>
                   </div>
@@ -503,16 +649,18 @@ function BroadcastsMetaUI({ account }: { account: any }) {
               <div className="mt-6 space-y-2">
                 <Label className="flex items-center justify-between text-xs uppercase tracking-wider text-slate-400">
                   <span>Mensagem Livre / Arquivo</span>
-                  <span className="text-yellow-500/80 normal-case">(Válido apenas na janela de 24h)</span>
+                  <span className="text-yellow-500/80 normal-case">
+                    (Válido apenas na janela de 24h)
+                  </span>
                 </Label>
-                <Textarea 
-                  value={fallback} 
-                  onChange={(e) => setFallback(e.target.value)} 
+                <Textarea
+                  value={fallback}
+                  onChange={(e) => setFallback(e.target.value)}
                   rows={4}
-                  placeholder="Escreva sua mensagem aqui caso não queira usar um template..." 
-                  className="resize-none rounded-xl border-white/10 bg-black/20 text-slate-300 placeholder:text-slate-600 focus-visible:ring-blue-500/50" 
+                  placeholder="Escreva sua mensagem aqui caso não queira usar um template..."
+                  className="resize-none rounded-xl border-white/10 bg-black/20 text-slate-300 placeholder:text-slate-600 focus-visible:ring-blue-500/50"
                 />
-                
+
                 <div className="mt-3 flex items-center gap-3">
                   <input
                     type="file"
@@ -533,7 +681,11 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                   {file && (
                     <div className="flex items-center gap-2 rounded-lg bg-blue-500/20 px-3 py-1.5 text-sm text-blue-200">
                       <span className="max-w-[200px] truncate">{file.name}</span>
-                      <button type="button" onClick={() => setFile(null)} className="hover:text-white hover:bg-blue-500/30 rounded p-1 transition-colors">
+                      <button
+                        type="button"
+                        onClick={() => setFile(null)}
+                        className="hover:text-white hover:bg-blue-500/30 rounded p-1 transition-colors"
+                      >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
@@ -548,29 +700,35 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                 <Label className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
                   <Settings2 className="h-3 w-3" /> Intervalo (segundos)
                 </Label>
-                <Input 
-                  type="number" min={0} value={interval}
+                <Input
+                  type="number"
+                  min={0}
+                  value={interval}
                   onChange={(e) => setInterval(Math.max(0, Number(e.target.value) || 0))}
-                  className="h-12 w-full sm:w-32 rounded-xl border-white/10 bg-black/20 text-center text-lg text-slate-200" 
+                  className="h-12 w-full sm:w-32 rounded-xl border-white/10 bg-black/20 text-center text-lg text-slate-200"
                 />
               </div>
 
               <div className="flex flex-col items-center sm:items-end w-full sm:w-auto">
                 <p className="mb-3 text-sm font-medium text-slate-300">
-                  <span className="text-blue-400 text-lg font-bold">{finalNumbers.length}</span> contatos selecionados
+                  <span className="text-blue-400 text-lg font-bold">{finalNumbers.length}</span>{" "}
+                  contatos selecionados
                 </p>
-                <Button 
-                  onClick={() => mut.mutate()} 
+                <Button
+                  onClick={() => mut.mutate()}
                   disabled={!canSend || mut.isPending}
                   size="lg"
                   className="w-full sm:w-auto gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-8 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-blue-400 focus:ring-2 focus:ring-blue-500/50 disabled:opacity-50"
                 >
-                  {mut.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+                  {mut.isPending ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <Send className="h-5 w-5" />
+                  )}
                   <span>Iniciar Disparo</span>
                 </Button>
               </div>
             </div>
-
           </div>
         </div>
       </div>

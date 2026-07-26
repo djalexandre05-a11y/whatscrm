@@ -32,53 +32,31 @@ describe("validateFlowForActivation — happy path", () => {
 
 describe("validateFlowForActivation — flow-level", () => {
   it("flags empty name", () => {
-    expect(
-      validateFlowForActivation({ ...validFlow, name: "" }, validNodes),
-    ).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ scope: "flow", field: "name" }),
-      ]),
+    expect(validateFlowForActivation({ ...validFlow, name: "" }, validNodes)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ scope: "flow", field: "name" })]),
     );
   });
 
   it("flags whitespace-only name", () => {
-    const issues = validateFlowForActivation(
-      { ...validFlow, name: "   " },
-      validNodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, name: "   " }, validNodes);
     expect(issues.some((i) => i.field === "name")).toBe(true);
   });
 
   it("flags missing entry_node_id", () => {
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: null },
-      validNodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: null }, validNodes);
     expect(issues.some((i) => i.field === "entry_node_id")).toBe(true);
   });
 
   it("flags entry_node_id that doesn't exist in nodes", () => {
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "ghost" },
-      validNodes,
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "ghost" }, validNodes);
+    expect(issues.some((i) => i.field === "entry_node_id" && i.message.includes('"ghost"'))).toBe(
+      true,
     );
-    expect(
-      issues.some(
-        (i) =>
-          i.field === "entry_node_id" &&
-          i.message.includes('"ghost"'),
-      ),
-    ).toBe(true);
   });
 
   it("flags empty node list", () => {
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: null },
-      [],
-    );
-    expect(
-      issues.some((i) => i.message.includes("at least one node")),
-    ).toBe(true);
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: null }, []);
+    expect(issues.some((i) => i.message.includes("at least one node"))).toBe(true);
   });
 
   it("flags duplicate node_key", () => {
@@ -87,17 +65,10 @@ describe("validateFlowForActivation — flow-level", () => {
       { node_key: "a", node_type: "end", config: {} },
       { node_key: "b", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "a" },
-      dupes,
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "a" }, dupes);
+    expect(issues.some((i) => i.message.includes("Duplicate node_key") && i.node_key === "a")).toBe(
+      true,
     );
-    expect(
-      issues.some(
-        (i) =>
-          i.message.includes("Duplicate node_key") &&
-          i.node_key === "a",
-      ),
-    ).toBe(true);
   });
 });
 
@@ -111,19 +82,12 @@ describe("validateFlowForActivation — trigger", () => {
       validNodes,
     );
     expect(
-      issues.some(
-        (i) =>
-          i.scope === "trigger" &&
-          i.message.includes("at least one keyword"),
-      ),
+      issues.some((i) => i.scope === "trigger" && i.message.includes("at least one keyword")),
     ).toBe(true);
   });
 
   it("flags keyword trigger missing keywords field entirely", () => {
-    const issues = validateFlowForActivation(
-      { ...validFlow, trigger_config: {} },
-      validNodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, trigger_config: {} }, validNodes);
     expect(issues.some((i) => i.scope === "trigger")).toBe(true);
   });
 
@@ -137,10 +101,7 @@ describe("validateFlowForActivation — trigger", () => {
     );
     expect(
       issues.some(
-        (i) =>
-          i.scope === "trigger" &&
-          i.severity === "warning" &&
-          i.message.includes("blank"),
+        (i) => i.scope === "trigger" && i.severity === "warning" && i.message.includes("blank"),
       ),
     ).toBe(true);
   });
@@ -171,13 +132,8 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
-    expect(
-      issues.some((i) => i.node_key === "b" && i.field === "text"),
-    ).toBe(true);
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
+    expect(issues.some((i) => i.node_key === "b" && i.field === "text")).toBe(true);
   });
 
   it("flags send_buttons with zero buttons", () => {
@@ -190,16 +146,10 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
       issues.some(
-        (i) =>
-          i.node_key === "b" &&
-          i.field === "buttons" &&
-          i.message.includes("at least one"),
+        (i) => i.node_key === "b" && i.field === "buttons" && i.message.includes("at least one"),
       ),
     ).toBe(true);
   });
@@ -222,16 +172,10 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
       issues.some(
-        (i) =>
-          i.node_key === "b" &&
-          i.field === "buttons" &&
-          i.message.includes("at most 3"),
+        (i) => i.node_key === "b" && i.field === "buttons" && i.message.includes("at most 3"),
       ),
     ).toBe(true);
   });
@@ -245,23 +189,15 @@ describe("validateFlowForActivation — nodes", () => {
         node_type: "send_buttons",
         config: {
           text: "Hi",
-          buttons: [
-            { reply_id: "1", title: longTitle, next_node_key: "h" },
-          ],
+          buttons: [{ reply_id: "1", title: longTitle, next_node_key: "h" }],
         },
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
       issues.some(
-        (i) =>
-          i.node_key === "b" &&
-          i.field === "buttons.0.title" &&
-          i.message.includes("over 20"),
+        (i) => i.node_key === "b" && i.field === "buttons.0.title" && i.message.includes("over 20"),
       ),
     ).toBe(true);
   });
@@ -274,22 +210,13 @@ describe("validateFlowForActivation — nodes", () => {
         node_type: "send_buttons",
         config: {
           text: "Hi",
-          buttons: [
-            { reply_id: "1", title: "Go", next_node_key: "ghost" },
-          ],
+          buttons: [{ reply_id: "1", title: "Go", next_node_key: "ghost" }],
         },
       },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
-      issues.some(
-        (i) =>
-          i.field === "buttons.0.next_node_key" &&
-          i.message.includes("ghost"),
-      ),
+      issues.some((i) => i.field === "buttons.0.next_node_key" && i.message.includes("ghost")),
     ).toBe(true);
   });
 
@@ -309,13 +236,8 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
-    expect(
-      issues.some((i) => i.message.includes("Duplicate button reply id")),
-    ).toBe(true);
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
+    expect(issues.some((i) => i.message.includes("Duplicate button reply id"))).toBe(true);
   });
 
   it("flags send_list with more than 10 rows total", () => {
@@ -337,16 +259,10 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
       issues.some(
-        (i) =>
-          i.node_key === "l" &&
-          i.field === "sections" &&
-          i.message.includes("at most 10"),
+        (i) => i.node_key === "l" && i.field === "sections" && i.message.includes("at most 10"),
       ),
     ).toBe(true);
   });
@@ -376,13 +292,8 @@ describe("validateFlowForActivation — nodes", () => {
       },
       { node_key: "h", node_type: "handoff", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
-    expect(
-      issues.some((i) => i.message.includes("exceeds 24 chars")),
-    ).toBe(true);
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
+    expect(issues.some((i) => i.message.includes("exceeds 24 chars"))).toBe(true);
   });
 
   it("warns about unreachable nodes", () => {
@@ -392,31 +303,19 @@ describe("validateFlowForActivation — nodes", () => {
       // Orphaned — nothing points at it.
       { node_key: "orphan", node_type: "end", config: {} },
     ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
     expect(
       issues.some(
         (i) =>
-          i.node_key === "orphan" &&
-          i.severity === "warning" &&
-          i.message.includes("unreachable"),
+          i.node_key === "orphan" && i.severity === "warning" && i.message.includes("unreachable"),
       ),
     ).toBe(true);
   });
 
   it("doesn't crash on unknown node_type — flags it", () => {
-    const nodes = [
-      { node_key: "s", node_type: "wibble", config: {} },
-    ];
-    const issues = validateFlowForActivation(
-      { ...validFlow, entry_node_id: "s" },
-      nodes,
-    );
-    expect(
-      issues.some((i) => i.message.includes("Unknown node type")),
-    ).toBe(true);
+    const nodes = [{ node_key: "s", node_type: "wibble", config: {} }];
+    const issues = validateFlowForActivation({ ...validFlow, entry_node_id: "s" }, nodes);
+    expect(issues.some((i) => i.message.includes("Unknown node type"))).toBe(true);
   });
 });
 
@@ -451,9 +350,7 @@ describe("validateFlowForActivation — send_media", () => {
         next_node_key: "h",
       }),
     );
-    expect(
-      issues.some((i) => i.node_key === "m" && i.field === "media_url"),
-    ).toBe(true);
+    expect(issues.some((i) => i.node_key === "m" && i.field === "media_url")).toBe(true);
   });
 
   it("flags missing media_type", () => {
@@ -464,9 +361,7 @@ describe("validateFlowForActivation — send_media", () => {
         next_node_key: "h",
       }),
     );
-    expect(
-      issues.some((i) => i.node_key === "m" && i.field === "media_type"),
-    ).toBe(true);
+    expect(issues.some((i) => i.node_key === "m" && i.field === "media_type")).toBe(true);
   });
 
   it("flags next_node_key pointing at a non-existent node", () => {
@@ -480,10 +375,7 @@ describe("validateFlowForActivation — send_media", () => {
     );
     expect(
       issues.some(
-        (i) =>
-          i.node_key === "m" &&
-          i.field === "next_node_key" &&
-          i.message.includes("ghost"),
+        (i) => i.node_key === "m" && i.field === "next_node_key" && i.message.includes("ghost"),
       ),
     ).toBe(true);
   });
@@ -498,9 +390,7 @@ describe("validateFlowForActivation — send_media", () => {
         next_node_key: "h",
       }),
     );
-    expect(
-      issues.some((i) => i.node_key === "m" && i.field === "caption"),
-    ).toBe(true);
+    expect(issues.some((i) => i.node_key === "m" && i.field === "caption")).toBe(true);
   });
 
   it("contributes its next_node_key to reachability", () => {

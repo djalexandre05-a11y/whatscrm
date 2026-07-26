@@ -11,10 +11,7 @@
  * older flow row (or a partial JSONB blob) doesn't crash the runner.
  */
 
-import {
-  DEFAULT_FALLBACK_POLICY,
-  type FlowFallbackPolicy,
-} from "./types";
+import { DEFAULT_FALLBACK_POLICY, type FlowFallbackPolicy } from "./types";
 
 export type FallbackAction =
   /** Re-send the same prompt and wait again. */
@@ -32,9 +29,7 @@ export type FallbackAction =
  * shape, but rows authored before this default landed, or rows
  * manually edited to a subset, would otherwise crash the runner.
  */
-export function resolveFallbackPolicy(
-  raw: unknown,
-): FlowFallbackPolicy {
+export function resolveFallbackPolicy(raw: unknown): FlowFallbackPolicy {
   if (!raw || typeof raw !== "object") return DEFAULT_FALLBACK_POLICY;
   const r = raw as Partial<FlowFallbackPolicy>;
   return {
@@ -85,7 +80,5 @@ export function decideFallback(args: {
   if (reprompt_count <= policy.max_reprompts) {
     return { type: "reprompt" };
   }
-  return policy.on_exhaust === "end"
-    ? { type: "end" }
-    : { type: "handoff" };
+  return policy.on_exhaust === "end" ? { type: "end" } : { type: "handoff" };
 }

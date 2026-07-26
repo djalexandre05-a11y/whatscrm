@@ -28,7 +28,7 @@ function RespostasPage() {
         .from("user_quick_replies")
         .select("*")
         .order("created_at", { ascending: false });
-      
+
       if (!error && data) {
         setItems(data.map((d) => ({ id: d.id, trigger: d.trigger, response: d.message })));
       }
@@ -39,7 +39,7 @@ function RespostasPage() {
 
   const add = async () => {
     if (!trigger.trim() || !response.trim() || !user) return;
-    
+
     const { data, error } = await supabase
       .from("user_quick_replies")
       .insert([{ user_id: user.id, trigger, message: response }])
@@ -52,7 +52,8 @@ function RespostasPage() {
     }
 
     setItems([{ id: data.id, trigger: data.trigger, response: data.message }, ...items]);
-    setTrigger(""); setResponse("");
+    setTrigger("");
+    setResponse("");
     toast.success("Resposta rápida salva");
   };
 
@@ -75,13 +76,29 @@ function RespostasPage() {
             <div className="space-y-3">
               <div>
                 <Label className="text-xs uppercase text-slate-400">Atalho (ex: /ola)</Label>
-                <Input value={trigger} onChange={(e) => setTrigger(e.target.value)} placeholder="/ola" className="mt-1 border-white/10 bg-[#0b1416]" />
+                <Input
+                  value={trigger}
+                  onChange={(e) => setTrigger(e.target.value)}
+                  placeholder="/ola"
+                  className="mt-1 border-white/10 bg-[#0b1416]"
+                />
               </div>
               <div>
                 <Label className="text-xs uppercase text-slate-400">Resposta</Label>
-                <Textarea value={response} onChange={(e) => setResponse(e.target.value)} rows={5} placeholder="Olá! Como posso ajudar?" className="mt-1 border-white/10 bg-[#0b1416]" />
+                <Textarea
+                  value={response}
+                  onChange={(e) => setResponse(e.target.value)}
+                  rows={5}
+                  placeholder="Olá! Como posso ajudar?"
+                  className="mt-1 border-white/10 bg-[#0b1416]"
+                />
               </div>
-              <Button onClick={add} className="w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"><Plus className="mr-2 h-4 w-4" /> Adicionar</Button>
+              <Button
+                onClick={add}
+                className="w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+              >
+                <Plus className="mr-2 h-4 w-4" /> Adicionar
+              </Button>
             </div>
           </Card>
           <Card title={`Atalhos (${items.length})`}>
@@ -91,7 +108,11 @@ function RespostasPage() {
                 Carregando...
               </div>
             ) : items.length === 0 ? (
-              <EmptyState icon={<Zap className="h-6 w-6" />} title="Nenhuma resposta" description="Crie atalhos como /ola, /obrigado, /precos para responder mais rápido." />
+              <EmptyState
+                icon={<Zap className="h-6 w-6" />}
+                title="Nenhuma resposta"
+                description="Crie atalhos como /ola, /obrigado, /precos para responder mais rápido."
+              />
             ) : (
               <ul className="space-y-2">
                 {items.map((r) => (
@@ -99,9 +120,16 @@ function RespostasPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-emerald-400">{r.trigger}</div>
-                        <div className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-400">{r.response}</div>
+                        <div className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-400">
+                          {r.response}
+                        </div>
                       </div>
-                      <button onClick={() => remove(r.id)} className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-rose-400"><Trash2 className="h-4 w-4" /></button>
+                      <button
+                        onClick={() => remove(r.id)}
+                        className="rounded p-1.5 text-slate-400 hover:bg-white/5 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </li>
                 ))}

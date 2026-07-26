@@ -75,9 +75,7 @@ export function shouldAutoLayout(
   nodes: Array<{ position_x?: number | null; position_y?: number | null }>,
 ): boolean {
   if (nodes.length === 0) return false;
-  return nodes.every(
-    (n) => (n.position_x ?? 0) === 0 && (n.position_y ?? 0) === 0,
-  );
+  return nodes.every((n) => (n.position_x ?? 0) === 0 && (n.position_y ?? 0) === 0);
 }
 
 /**

@@ -16,12 +16,7 @@ describe("shouldAutoLayout", () => {
   });
 
   it("treats null / undefined positions as 0,0", () => {
-    expect(
-      shouldAutoLayout([
-        { position_x: null, position_y: null },
-        {},
-      ]),
-    ).toBe(true);
+    expect(shouldAutoLayout([{ position_x: null, position_y: null }, {}])).toBe(true);
   });
 
   it("returns false if any node has a non-zero position (mid-edit guard)", () => {
@@ -37,11 +32,7 @@ describe("shouldAutoLayout", () => {
 describe("autoLayout", () => {
   it("returns a position for every input node", () => {
     const positions = autoLayout(
-      [
-        { id: "a" },
-        { id: "b" },
-        { id: "c" },
-      ],
+      [{ id: "a" }, { id: "b" }, { id: "c" }],
       [
         { source: "a", target: "b" },
         { source: "b", target: "c" },
@@ -55,11 +46,7 @@ describe("autoLayout", () => {
 
   it("lays a linear chain top-to-bottom by default", () => {
     const positions = autoLayout(
-      [
-        { id: "a" },
-        { id: "b" },
-        { id: "c" },
-      ],
+      [{ id: "a" }, { id: "b" }, { id: "c" }],
       [
         { source: "a", target: "b" },
         { source: "b", target: "c" },
@@ -75,11 +62,7 @@ describe("autoLayout", () => {
 
   it("spreads branch targets horizontally on the same rank", () => {
     const positions = autoLayout(
-      [
-        { id: "root" },
-        { id: "left" },
-        { id: "right" },
-      ],
+      [{ id: "root" }, { id: "left" }, { id: "right" }],
       [
         { source: "root", target: "left" },
         { source: "root", target: "right" },

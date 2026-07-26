@@ -53,11 +53,7 @@ export function TextRow({
           className="bg-muted"
         />
       ) : (
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="bg-muted"
-        />
+        <Input value={value} onChange={(e) => onChange(e.target.value)} className="bg-muted" />
       )}
     </div>
   );
@@ -122,9 +118,7 @@ export function NodeKeySelect({
           return (
             <SelectItem key={n.node_key} value={n.node_key}>
               <span className="inline-flex items-center gap-1.5">
-                <Icon
-                  className={cn("h-3 w-3", NODE_META[n.node_type].color)}
-                />
+                <Icon className={cn("h-3 w-3", NODE_META[n.node_type].color)} />
                 {n.node_key}
               </span>
             </SelectItem>
@@ -134,5 +128,3 @@ export function NodeKeySelect({
     </Select>
   );
 }
-
-

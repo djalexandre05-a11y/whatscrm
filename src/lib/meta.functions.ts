@@ -12,7 +12,15 @@ export async function metaFetch(token: string, path: string, init: RequestInit =
     },
   });
   const text = await res.text();
-  const body = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
+  const body = text
+    ? (() => {
+        try {
+          return JSON.parse(text);
+        } catch {
+          return text;
+        }
+      })()
+    : null;
   if (!res.ok) {
     const msg = typeof body === "string" ? body : body?.error?.message || `HTTP ${res.status}`;
     throw new Error(`Meta: ${msg}`);
@@ -56,7 +64,12 @@ type BroadcastInput = {
   templateBody?: string;
 };
 
-export async function logOutgoing(phone_number_id: string, from_number: string, message_text: string, res: any) {
+export async function logOutgoing(
+  phone_number_id: string,
+  from_number: string,
+  message_text: string,
+  res: any,
+) {
   try {
     const wa_message_id = res?.messages?.[0]?.id || `local-${Date.now()}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -110,34 +123,43 @@ export const metaSendTemplate = createServerFn({ method: "POST" })
     if (data.components?.length) {
       template.components = data.components;
     } else if (data.bodyParams?.length) {
-      template.components = [{
-        type: "body",
-        parameters: data.bodyParams.map((t) => ({ type: "text", text: t })),
-      }];
+      template.components = [
+        {
+          type: "body",
+          parameters: data.bodyParams.map((t) => ({ type: "text", text: t })),
+        },
+      ];
     }
     const res = await metaFetch(data.accessToken, `/${data.phoneNumberId}/messages`, {
       method: "POST",
       body: JSON.stringify({ messaging_product: "whatsapp", to, type: "template", template }),
     });
-    
+
     // Check if components has a media header
     let tplMediaId = "";
     let tplMediaType = "";
     const header = data.components?.find((c: any) => c.type === "header");
     if (header && header.parameters?.[0]) {
       const p = header.parameters[0];
-      if (p.type === "image" && (p.image?.id || p.image?.link)) { tplMediaId = p.image.id || p.image.link; tplMediaType = "image"; }
-      else if (p.type === "video" && (p.video?.id || p.video?.link)) { tplMediaId = p.video.id || p.video.link; tplMediaType = "video"; }
-      else if (p.type === "document" && (p.document?.id || p.document?.link)) { tplMediaId = p.document.id || p.document.link; tplMediaType = "document"; }
+      if (p.type === "image" && (p.image?.id || p.image?.link)) {
+        tplMediaId = p.image.id || p.image.link;
+        tplMediaType = "image";
+      } else if (p.type === "video" && (p.video?.id || p.video?.link)) {
+        tplMediaId = p.video.id || p.video.link;
+        tplMediaType = "video";
+      } else if (p.type === "document" && (p.document?.id || p.document?.link)) {
+        tplMediaId = p.document.id || p.document.link;
+        tplMediaType = "document";
+      }
     }
 
     let logText = data.templateBody || `[Template] ${data.templateName}`;
     if (data.templateBody && data.components) {
-      const bodyComp = data.components.find((c:any) => c.type === "body" || c.type === "BODY");
+      const bodyComp = data.components.find((c: any) => c.type === "body" || c.type === "BODY");
       if (bodyComp?.parameters) {
-        bodyComp.parameters.forEach((p:any, idx:number) => {
+        bodyComp.parameters.forEach((p: any, idx: number) => {
           if (p.type === "text" && p.text) {
-            logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, 'g'), p.text);
+            logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, "g"), p.text);
           }
         });
       }
@@ -151,16 +173,17 @@ export const metaSendTemplate = createServerFn({ method: "POST" })
     return res;
   });
 
-export const metaSendMedia = createServerFn({ method: "POST" })
-  .handler(async ({ data }: { data: any }) => {
+export const metaSendMedia = createServerFn({ method: "POST" }).handler(
+  async ({ data }: { data: any }) => {
     // TanStack Start unwraps FormData automatically in some versions, but let's check
     const isForm = data instanceof FormData;
-    const accessToken = isForm ? data.get("accessToken") as string : data.accessToken;
-    const phoneNumberId = isForm ? data.get("phoneNumberId") as string : data.phoneNumberId;
-    const to = isForm ? data.get("to") as string : data.to;
+    const accessToken = isForm ? (data.get("accessToken") as string) : data.accessToken;
+    const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
+    const to = isForm ? (data.get("to") as string) : data.to;
     const file = (isForm ? data.get("file") : data.file) as File;
 
-    if (!accessToken || !phoneNumberId || !to || !file) throw new Error("Dados incompletos ou arquivo ausente");
+    if (!accessToken || !phoneNumberId || !to || !file)
+      throw new Error("Dados incompletos ou arquivo ausente");
 
     const dest = to.replace(/\D/g, "");
 
@@ -176,7 +199,7 @@ export const metaSendMedia = createServerFn({ method: "POST" })
       },
       body: formData as any,
     });
-    
+
     const uploadBody = await uploadRes.json();
     if (!uploadRes.ok) {
       throw new Error(`Meta Media Upload: ${uploadBody.error?.message || "Erro desconhecido"}`);
@@ -205,13 +228,24 @@ export const metaSendMedia = createServerFn({ method: "POST" })
     });
     await logOutgoing(phoneNumberId, dest, `[Media] ${type}`, sendRes);
     return { ...sendRes, _mediaId: mediaId, _type: type };
-  });
+  },
+);
 
 export const metaSendMediaById = createServerFn({ method: "POST" })
-  .inputValidator((d: { accessToken: string; phoneNumberId: string; to: string; mediaId: string; type: string; filename?: string }) => {
-    if (!d.accessToken || !d.phoneNumberId || !d.to || !d.mediaId || !d.type) throw new Error("Dados incompletos");
-    return d;
-  })
+  .inputValidator(
+    (d: {
+      accessToken: string;
+      phoneNumberId: string;
+      to: string;
+      mediaId: string;
+      type: string;
+      filename?: string;
+    }) => {
+      if (!d.accessToken || !d.phoneNumberId || !d.to || !d.mediaId || !d.type)
+        throw new Error("Dados incompletos");
+      return d;
+    },
+  )
   .handler(async ({ data }) => {
     const dest = data.to.replace(/\D/g, "");
 
@@ -242,26 +276,30 @@ export const metaListTemplates = createServerFn({ method: "POST" })
       data.accessToken,
       `/${data.wabaId}/message_templates?fields=name,language,status,category,components&limit=200`,
     );
-    
+
     if (res.data && data.phoneNumberId) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: defaults } = await (supabaseAdmin as any)
         .from("template_media_defaults")
         .select("template_name, media_url, media_type")
         .eq("phone_number_id", data.phoneNumberId);
-        
+
       if (defaults && defaults.length > 0) {
         const defMap = new Map(defaults.map((d: any) => [d.template_name, d]));
         res.data = res.data.map((tpl: any) => {
           const d = defMap.get(tpl.name);
           if (d) {
-            return { ...tpl, defaultMediaUrl: (d as any).media_url, defaultMediaType: (d as any).media_type };
+            return {
+              ...tpl,
+              defaultMediaUrl: (d as any).media_url,
+              defaultMediaType: (d as any).media_type,
+            };
           }
           return tpl;
         });
       }
     }
-    
+
     return res;
   });
 
@@ -288,8 +326,8 @@ export const metaUploadMedia = createServerFn({ method: "POST" })
   .inputValidator((d: any) => d)
   .handler(async ({ data }: { data: any }) => {
     const isForm = data instanceof FormData;
-    const accessToken = isForm ? data.get("accessToken") as string : data.accessToken;
-    const phoneNumberId = isForm ? data.get("phoneNumberId") as string : data.phoneNumberId;
+    const accessToken = isForm ? (data.get("accessToken") as string) : data.accessToken;
+    const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const file = (isForm ? data.get("file") : data.file) as File;
 
     if (!accessToken || !phoneNumberId || !file) throw new Error("Dados incompletos para upload");
@@ -303,10 +341,11 @@ export const metaUploadMedia = createServerFn({ method: "POST" })
       headers: { Authorization: `Bearer ${accessToken}` },
       body: formData as any,
     });
-    
+
     const uploadBody = await uploadRes.json();
-    if (!uploadRes.ok) throw new Error(`Meta Media Upload: ${uploadBody.error?.message || "Erro desconhecido"}`);
-    
+    if (!uploadRes.ok)
+      throw new Error(`Meta Media Upload: ${uploadBody.error?.message || "Erro desconhecido"}`);
+
     return { mediaId: uploadBody.id };
   });
 
@@ -314,11 +353,12 @@ export const saveTemplateDefaultMedia = createServerFn({ method: "POST" })
   .inputValidator((d: any) => d)
   .handler(async ({ data }: { data: any }) => {
     const isForm = data instanceof FormData;
-    const phoneNumberId = isForm ? data.get("phoneNumberId") as string : data.phoneNumberId;
-    const templateName = isForm ? data.get("templateName") as string : data.templateName;
+    const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
+    const templateName = isForm ? (data.get("templateName") as string) : data.templateName;
     const file = (isForm ? data.get("file") : data.file) as File;
 
-    if (!phoneNumberId || !templateName || !file) throw new Error("Dados incompletos para salvar mídia padrão");
+    if (!phoneNumberId || !templateName || !file)
+      throw new Error("Dados incompletos para salvar mídia padrão");
 
     let type = "document";
     if (file.type.startsWith("image/")) type = "image";
@@ -327,40 +367,38 @@ export const saveTemplateDefaultMedia = createServerFn({ method: "POST" })
 
     // Upload file to Supabase Storage
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    
+
     // Generate unique filename
-    const ext = file.name.split('.').pop();
+    const ext = file.name.split(".").pop();
     const filename = `${phoneNumberId}/${templateName}_${Date.now()}.${ext}`;
-    
-    const { data: uploadData, error: uploadError } = await supabaseAdmin
-      .storage
+
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("zapflow_media")
       .upload(filename, file, { contentType: file.type, upsert: true });
-      
+
     if (uploadError) throw new Error(`Erro ao fazer upload da mídia: ${uploadError.message}`);
-    
-    const { data: publicUrlData } = supabaseAdmin
-      .storage
+
+    const { data: publicUrlData } = supabaseAdmin.storage
       .from("zapflow_media")
       .getPublicUrl(filename);
-      
+
     const mediaUrl = publicUrlData.publicUrl;
 
     // Save to database
-    const { error: dbError } = await (supabaseAdmin as any)
-      .from("template_media_defaults")
-      .upsert({
+    const { error: dbError } = await (supabaseAdmin as any).from("template_media_defaults").upsert(
+      {
         phone_number_id: phoneNumberId,
         template_name: templateName,
         media_url: mediaUrl,
-        media_type: type
-      }, { onConflict: "phone_number_id, template_name" });
-      
+        media_type: type,
+      },
+      { onConflict: "phone_number_id, template_name" },
+    );
+
     if (dbError) throw new Error(`Erro ao salvar no banco: ${dbError.message}`);
-    
+
     return { success: true, mediaUrl, type };
   });
-
 
 export const metaDeleteTemplate = createServerFn({ method: "POST" })
   .inputValidator((d: DeleteTplInput) => {
@@ -379,7 +417,8 @@ export const metaBroadcast = createServerFn({ method: "POST" })
   .inputValidator((d: BroadcastInput) => {
     if (!d.accessToken || !d.phoneNumberId) throw new Error("Credenciais Meta ausentes");
     if (!d.numbers?.length) throw new Error("Lista de destinatários vazia");
-    if (!d.templateName && !d.message && !d.mediaId) throw new Error("Informe um template, mensagem ou mídia");
+    if (!d.templateName && !d.message && !d.mediaId)
+      throw new Error("Informe um template, mensagem ou mídia");
     return d;
   })
   .handler(async ({ data }) => {
@@ -391,11 +430,14 @@ export const metaBroadcast = createServerFn({ method: "POST" })
       try {
         if (data.templateName) {
           let resolvedComponents = data.components;
-          
+
           if (resolvedComponents?.length) {
             resolvedComponents = JSON.parse(JSON.stringify(resolvedComponents)); // Deep copy
-            const cData = data.contactsData?.find(c => c.phone.replace(/\\D/g, "") === to) || { name: to, phone: to };
-            
+            const cData = data.contactsData?.find((c) => c.phone.replace(/\\D/g, "") === to) || {
+              name: to,
+              phone: to,
+            };
+
             for (const comp of resolvedComponents!) {
               if (comp.parameters) {
                 for (const param of comp.parameters) {
@@ -415,39 +457,48 @@ export const metaBroadcast = createServerFn({ method: "POST" })
               messaging_product: "whatsapp",
               to,
               type: "template",
-              template: { 
-                name: data.templateName, 
+              template: {
+                name: data.templateName,
                 language: { code: data.language || "pt_BR" },
-                ...(resolvedComponents?.length ? { components: resolvedComponents } : {})
+                ...(resolvedComponents?.length ? { components: resolvedComponents } : {}),
               },
             }),
           });
-          
+
           let tplMediaId: string | undefined;
           let tplMediaType: string | undefined;
           const header = data.components?.find((c: any) => c.type === "header");
           if (header?.parameters?.[0]) {
             const p = header.parameters[0];
-            if (p.type === "image" && (p.image?.id || p.image?.link)) { tplMediaId = p.image.id || p.image.link; tplMediaType = "image"; }
-            else if (p.type === "video" && (p.video?.id || p.video?.link)) { tplMediaId = p.video.id || p.video.link; tplMediaType = "video"; }
-            else if (p.type === "document" && (p.document?.id || p.document?.link)) { tplMediaId = p.document.id || p.document.link; tplMediaType = "document"; }
+            if (p.type === "image" && (p.image?.id || p.image?.link)) {
+              tplMediaId = p.image.id || p.image.link;
+              tplMediaType = "image";
+            } else if (p.type === "video" && (p.video?.id || p.video?.link)) {
+              tplMediaId = p.video.id || p.video.link;
+              tplMediaType = "video";
+            } else if (p.type === "document" && (p.document?.id || p.document?.link)) {
+              tplMediaId = p.document.id || p.document.link;
+              tplMediaType = "document";
+            }
           }
           let logText = data.templateBody || `[Template] ${data.templateName}`;
           if (data.templateBody && resolvedComponents) {
-            const bodyComp = resolvedComponents.find((c:any) => c.type === "body" || c.type === "BODY");
+            const bodyComp = resolvedComponents.find(
+              (c: any) => c.type === "body" || c.type === "BODY",
+            );
             if (bodyComp?.parameters) {
-              bodyComp.parameters.forEach((p:any, idx:number) => {
+              bodyComp.parameters.forEach((p: any, idx: number) => {
                 if (p.type === "text" && p.text) {
-                  logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, 'g'), p.text);
+                  logText = logText.replace(new RegExp(`\\{\\{${idx + 1}\\}\\}`, "g"), p.text);
                 }
               });
             }
           }
-          
+
           if (tplMediaId) {
             logText = `[${tplMediaType}]|${tplMediaId}|${logText}`;
           }
-          
+
           await logOutgoing(data.phoneNumberId, to, logText, res);
         } else if (data.mediaId && data.mediaType) {
           const res = await metaFetch(data.accessToken, `/${data.phoneNumberId}/messages`, {
@@ -459,7 +510,12 @@ export const metaBroadcast = createServerFn({ method: "POST" })
               [data.mediaType]: { id: data.mediaId, caption: data.message || "" },
             }),
           });
-          await logOutgoing(data.phoneNumberId, to, `[${data.mediaType}]|${data.mediaId}|${data.message || ""}`, res);
+          await logOutgoing(
+            data.phoneNumberId,
+            to,
+            `[${data.mediaType}]|${data.mediaId}|${data.message || ""}`,
+            res,
+          );
         } else {
           const res = await metaFetch(data.accessToken, `/${data.phoneNumberId}/messages`, {
             method: "POST",
@@ -480,7 +536,11 @@ export const metaBroadcast = createServerFn({ method: "POST" })
         await new Promise((r) => setTimeout(r, interval * 1000));
       }
     }
-    return { results, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length };
+    return {
+      results,
+      sent: results.filter((r) => r.ok).length,
+      failed: results.filter((r) => !r.ok).length,
+    };
   });
 
 export const metaGetBusinessProfile = createServerFn({ method: "GET" })
@@ -488,7 +548,7 @@ export const metaGetBusinessProfile = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const res = await fetch(
       `https://graph.facebook.com/v21.0/${data.phoneNumberId}/whatsapp_business_profile?fields=profile_picture_url,about,description,vertical`,
-      { headers: { Authorization: `Bearer ${data.accessToken}` } }
+      { headers: { Authorization: `Bearer ${data.accessToken}` } },
     );
     const body = await res.json();
     if (!res.ok) throw new Error(body?.error?.message || "Erro ao buscar perfil");
@@ -519,7 +579,8 @@ export const metaUpdateProfilePicture = createServerFn({ method: "POST" })
     });
     const appBody = await appRes.json();
     const appId: string = appBody?.id;
-    if (!appId) throw new Error("Não foi possível obter o App ID do token. Verifique as permissões.");
+    if (!appId)
+      throw new Error("Não foi possível obter o App ID do token. Verifique as permissões.");
 
     // 2. Criar sessão de upload (Resumable Upload API)
     const sessionRes = await fetch(
@@ -527,10 +588,13 @@ export const metaUpdateProfilePicture = createServerFn({ method: "POST" })
       {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
-      }
+      },
     );
     const sessionBody = await sessionRes.json();
-    if (!sessionRes.ok) throw new Error(`Sessão de upload falhou: ${sessionBody.error?.message || "Erro desconhecido"}`);
+    if (!sessionRes.ok)
+      throw new Error(
+        `Sessão de upload falhou: ${sessionBody.error?.message || "Erro desconhecido"}`,
+      );
     const uploadSessionId = sessionBody.id;
 
     // 3. Fazer upload dos bytes do arquivo
@@ -538,28 +602,35 @@ export const metaUpdateProfilePicture = createServerFn({ method: "POST" })
       method: "POST",
       headers: {
         Authorization: `OAuth ${accessToken}`,
-        "file_offset": "0",
+        file_offset: "0",
         "Content-Type": fileType,
       },
       body: fileBuffer,
     });
     const uploadBody = await uploadRes.json();
-    if (!uploadRes.ok) throw new Error(`Upload falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
+    if (!uploadRes.ok)
+      throw new Error(`Upload falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
     const handle = uploadBody.h; // handle no formato "2:abc..."
 
     // 4. Atualizar foto de perfil do número com o handle
-    const profileRes = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/whatsapp_business_profile`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
+    const profileRes = await fetch(
+      `https://graph.facebook.com/v21.0/${phoneNumberId}/whatsapp_business_profile`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          profile_picture_handle: handle,
+        }),
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        profile_picture_handle: handle,
-      }),
-    });
+    );
     const profileBody = await profileRes.json();
-    if (!profileRes.ok) throw new Error(`Erro ao atualizar perfil: ${profileBody.error?.message || "Erro desconhecido"}`);
+    if (!profileRes.ok)
+      throw new Error(
+        `Erro ao atualizar perfil: ${profileBody.error?.message || "Erro desconhecido"}`,
+      );
     return { success: true };
   });

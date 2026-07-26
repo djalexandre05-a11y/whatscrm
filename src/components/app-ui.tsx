@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+export function PageHeader({
+  title,
+  subtitle,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+}) {
   return (
     <header className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-6 py-4">
       <div>
@@ -19,7 +27,17 @@ const ACCENTS: Record<string, string> = {
   amber: "text-amber-400 bg-amber-500/10",
 };
 
-export function StatCard({ label, value, icon, accent = "emerald" }: { label: string; value: ReactNode; icon: ReactNode; accent?: keyof typeof ACCENTS | string }) {
+export function StatCard({
+  label,
+  value,
+  icon,
+  accent = "emerald",
+}: {
+  label: string;
+  value: ReactNode;
+  icon: ReactNode;
+  accent?: keyof typeof ACCENTS | string;
+}) {
   const a = ACCENTS[accent] ?? ACCENTS.emerald;
   return (
     <div className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
@@ -32,7 +50,15 @@ export function StatCard({ label, value, icon, accent = "emerald" }: { label: st
   );
 }
 
-export function Card({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
+export function Card({
+  title,
+  children,
+  action,
+}: {
+  title?: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <section className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
       {(title || action) && (
@@ -46,7 +72,15 @@ export function Card({ title, children, action }: { title?: string; children: Re
   );
 }
 
-export function EmptyState({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
   return (
     <div className="grid flex-1 place-items-center p-10 text-center">
       <div>

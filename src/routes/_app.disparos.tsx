@@ -4,14 +4,26 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Calendar } from "lucide-react";
-import { listAccounts, listProfiles, listWhatsAppTemplates, sendWhatsAppBroadcast, sendZernioDirectMessage } from "@/lib/zernio.functions";
+import {
+  listAccounts,
+  listProfiles,
+  listWhatsAppTemplates,
+  sendWhatsAppBroadcast,
+  sendZernioDirectMessage,
+} from "@/lib/zernio.functions";
 import { disparosStore } from "@/lib/disparos-store";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PageHeader, Card } from "@/components/app-ui";
 import { ApiGate } from "@/components/api-gate";
 import { useActiveAccount } from "@/lib/account";
@@ -30,7 +42,8 @@ function DisparosRoute() {
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-6 shadow-xl text-emerald-200">
             <h2 className="text-lg font-semibold mb-2">Conta Meta Selecionada</h2>
             <p className="text-emerald-200/80">
-              Esta tela é exclusiva para disparos via ZapFlow. Para fazer envios pela Meta, acesse a aba <b>Broadcasts</b> no menu lateral.
+              Esta tela é exclusiva para disparos via ZapFlow. Para fazer envios pela Meta, acesse a
+              aba <b>Broadcasts</b> no menu lateral.
             </p>
           </div>
         </div>
@@ -49,11 +62,22 @@ type Account = {
   displayName?: string;
 };
 type Contact = { id: string; name: string; phone: string; tags: string[] };
-type Tpl = { id?: string; _id?: string; name: string; language?: string; status?: string; components?: any[]; defaultMediaUrl?: string; headerHandle?: string };
+type Tpl = {
+  id?: string;
+  _id?: string;
+  name: string;
+  language?: string;
+  status?: string;
+  components?: any[];
+  defaultMediaUrl?: string;
+  headerHandle?: string;
+};
 
 const CONTACTS_KEY = "zapflow.contacts";
 
-function normalize(n: string) { return n.replace(/\D/g, ""); }
+function normalize(n: string) {
+  return n.replace(/\D/g, "");
+}
 
 function DisparosPage({ apiKey }: { apiKey: string }) {
   const profilesFn = useServerFn(listProfiles);
@@ -62,19 +86,29 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const sendFn = useServerFn(sendWhatsAppBroadcast);
   const directFn = useServerFn(sendZernioDirectMessage);
 
-  const profilesQ = useQuery({ queryKey: ["z", "profiles", apiKey], queryFn: () => profilesFn({ data: { apiKey } }) });
-  const accountsQ = useQuery({ queryKey: ["z", "accounts", apiKey], queryFn: () => accountsFn({ data: { apiKey } }) });
-  const profiles: Profile[] = (profilesQ.data as { profiles?: Profile[] } | undefined)?.profiles ?? [];
-  const accounts: Account[] = (accountsQ.data as { accounts?: Account[] } | undefined)?.accounts ?? [];
+  const profilesQ = useQuery({
+    queryKey: ["z", "profiles", apiKey],
+    queryFn: () => profilesFn({ data: { apiKey } }),
+  });
+  const accountsQ = useQuery({
+    queryKey: ["z", "accounts", apiKey],
+    queryFn: () => accountsFn({ data: { apiKey } }),
+  });
+  const profiles: Profile[] =
+    (profilesQ.data as { profiles?: Profile[] } | undefined)?.profiles ?? [];
+  const accounts: Account[] =
+    (accountsQ.data as { accounts?: Account[] } | undefined)?.accounts ?? [];
 
   const [profileId, setProfileId] = useState("");
   const [accountId, setAccountId] = useState("");
-  
+
   const [jobState, setJobState] = useState(disparosStore.getState());
-  
+
   useEffect(() => {
     const unsubscribe = disparosStore.subscribe(setJobState);
-    return () => { unsubscribe(); };
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
   const [name, setName] = useState("");
@@ -84,8 +118,10 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const [groupId, setGroupId] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
-  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
-  
+  const [templateMappings, setTemplateMappings] = useState<
+    Record<string, { type: "field" | "custom"; value: string }>
+  >({});
+
   useEffect(() => {
     if (!templateName || !accountId) {
       setTemplateMappings({});
@@ -102,7 +138,10 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
   useEffect(() => {
     if (!templateName || !accountId) return;
-    localStorage.setItem(`zapflow.tplMap.${accountId}.${templateName}`, JSON.stringify(templateMappings));
+    localStorage.setItem(
+      `zapflow.tplMap.${accountId}.${templateName}`,
+      JSON.stringify(templateMappings),
+    );
   }, [templateMappings, templateName, accountId]);
 
   const [fallback, setFallback] = useState("");
@@ -110,17 +149,22 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const [scheduledAt, setScheduledAt] = useState("");
 
   const waAccounts = useMemo(
-    () => accounts.filter((a) => {
-      const linkedProfileId = typeof a.profileId === "string" ? a.profileId : a.profileId?._id;
-      return a.platform === "whatsapp" && (!profileId || linkedProfileId === profileId);
-    }),
+    () =>
+      accounts.filter((a) => {
+        const linkedProfileId = typeof a.profileId === "string" ? a.profileId : a.profileId?._id;
+        return a.platform === "whatsapp" && (!profileId || linkedProfileId === profileId);
+      }),
     [accounts, profileId],
   );
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try { setContacts(JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]")); } catch { /* noop */ }
+    try {
+      setContacts(JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]"));
+    } catch {
+      /* noop */
+    }
   }, []);
 
   const allTags = useMemo(() => {
@@ -144,10 +188,12 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
     return list;
   }, [tplsQ.data]);
 
-
   const finalNumbers = useMemo(() => {
     const set = new Set<string>();
-    numbersText.split(/[\s,;]+/).forEach((n) => { const d = normalize(n); if (d) set.add(d); });
+    numbersText.split(/[\s,;]+/).forEach((n) => {
+      const d = normalize(n);
+      if (d) set.add(d);
+    });
     if (includeFilteredTags && selectedTags.length) {
       contacts.forEach((c) => {
         if (c.tags.some((t) => selectedTags.includes(t))) set.add(normalize(c.phone));
@@ -160,11 +206,17 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
     try {
       const t = await navigator.clipboard.readText();
       setNumbersText((prev) => (prev ? prev + "\n" : "") + t);
-    } catch { toast.error("Não foi possível ler o clipboard"); }
+    } catch {
+      toast.error("Não foi possível ler o clipboard");
+    }
   };
   const copyFinal = async () => {
-    try { await navigator.clipboard.writeText(finalNumbers.join("\n")); toast.success("Copiado"); }
-    catch { toast.error("Falha ao copiar"); }
+    try {
+      await navigator.clipboard.writeText(finalNumbers.join("\n"));
+      toast.success("Copiado");
+    } catch {
+      toast.error("Falha ao copiar");
+    }
   };
 
   const mutation = useMutation({
@@ -172,16 +224,18 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
       const selectedTpl = templates.find((x) => x.name === templateName);
       const originalComps = (selectedTpl as any)?.components || [];
       const bodyComp = originalComps.find((c: any) => c.type === "BODY" || c.type === "body");
-      
+
       const mappings = (() => {
         if (!bodyComp || Object.keys(templateMappings).length === 0) return undefined;
         const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-        
+        const variables = Array.from(
+          new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+        ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
         if (variables.length === 0) return undefined;
-        
-        const res: Record<string, { field: string, customValue: string }> = {};
-        variables.forEach(v => {
+
+        const res: Record<string, { field: string; customValue: string }> = {};
+        variables.forEach((v) => {
           const mapping = templateMappings[v];
           if (!mapping) {
             res[v] = { field: "custom", customValue: `{{${v}}}` };
@@ -220,16 +274,19 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
         (async () => {
           for (const phone of finalNumbers) {
             try {
-              const contact = contacts.find(c => normalize(c.phone) === phone);
+              const contact = contacts.find((c) => normalize(c.phone) === phone);
               const templateParams = (() => {
                 const arr: string[] = [];
                 if (mappings) {
                   const len = Object.keys(mappings).length;
                   for (let i = 1; i <= len; i++) {
                     const m = mappings[String(i)];
-                    if (!m) { arr.push(""); continue; }
-                    if (m.field === 'name') arr.push(contact?.name || "");
-                    else if (m.field === 'phone') arr.push(contact?.phone || "");
+                    if (!m) {
+                      arr.push("");
+                      continue;
+                    }
+                    if (m.field === "name") arr.push(contact?.name || "");
+                    else if (m.field === "phone") arr.push(contact?.phone || "");
                     else arr.push(m.customValue || "");
                   }
                 }
@@ -237,13 +294,22 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               })();
 
               let headerMedia: { type: string; link: string } | undefined = undefined;
-              const headerComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER" || c.type === "header");
-              if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
-                const mediaUrl = (selectedTpl as any)?.defaultMediaUrl || (selectedTpl as any)?.headerHandle || headerComp.example?.header_handle?.[0] || headerComp.example?.header_url?.[0];
+              const headerComp = (selectedTpl as any)?.components?.find(
+                (c: any) => c.type === "HEADER" || c.type === "header",
+              );
+              if (
+                headerComp &&
+                ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())
+              ) {
+                const mediaUrl =
+                  (selectedTpl as any)?.defaultMediaUrl ||
+                  (selectedTpl as any)?.headerHandle ||
+                  headerComp.example?.header_handle?.[0] ||
+                  headerComp.example?.header_url?.[0];
                 if (mediaUrl) {
                   headerMedia = {
                     type: headerComp.format.toLowerCase(),
-                    link: mediaUrl
+                    link: mediaUrl,
                   };
                 }
               }
@@ -258,7 +324,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   templateParams,
                   headerMedia,
                   message: fallback || undefined,
-                }
+                },
               });
               sent++;
               logs.unshift(`✅ ${phone} enviado com sucesso`);
@@ -266,14 +332,20 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               failed++;
               logs.unshift(`❌ ${phone} falhou: ${e.message}`);
             }
-            disparosStore.setState({ total: finalNumbers.length, sent, failed, logs: [...logs], isSending: sent + failed < finalNumbers.length });
-            
+            disparosStore.setState({
+              total: finalNumbers.length,
+              sent,
+              failed,
+              logs: [...logs],
+              isSending: sent + failed < finalNumbers.length,
+            });
+
             if (interval > 0 && sent + failed < finalNumbers.length) {
-              await new Promise(r => setTimeout(r, interval * 1000));
+              await new Promise((r) => setTimeout(r, interval * 1000));
             }
           }
         })();
-        
+
         return { scheduled: false, sent: 0, failed: 0, background: true };
       }
     },
@@ -283,7 +355,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
       } else {
         toast.success("Disparo iniciado em segundo plano!");
       }
-      setNumbersText(""); setSelectedTags([]);
+      setNumbersText("");
+      setSelectedTags([]);
     },
     onError: (e: Error) => {
       toast.error(e.message);
@@ -291,7 +364,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
     },
   });
 
-  const canSend = !!profileId && !!accountId && (groupId || finalNumbers.length > 0) && !!templateName;
+  const canSend =
+    !!profileId && !!accountId && (groupId || finalNumbers.length > 0) && !!templateName;
   const destCount = groupId ? 1 : finalNumbers.length;
 
   return (
@@ -302,24 +376,55 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
           <Card title="Conta">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Perfil">
-                <Select value={profileId} onValueChange={(v) => { setProfileId(v); setAccountId(""); }}>
-                  <SelectTrigger className="border-white/10 bg-[#0b1416]"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>{profiles.map((p) => <SelectItem key={p._id} value={p._id}>{p.name}</SelectItem>)}</SelectContent>
+                <Select
+                  value={profileId}
+                  onValueChange={(v) => {
+                    setProfileId(v);
+                    setAccountId("");
+                  }}
+                >
+                  <SelectTrigger className="border-white/10 bg-[#0b1416]">
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {profiles.map((p) => (
+                      <SelectItem key={p._id} value={p._id}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
               <Field label="Conta WhatsApp">
-                <Select value={accountId} onValueChange={(value) => {
-                  setAccountId(value);
-                  setTemplateName("");
-                }} disabled={!profileId}>
-                  <SelectTrigger className="border-white/10 bg-[#0b1416]"><SelectValue placeholder={waAccounts.length ? "Selecione" : "Sem contas WA"} /></SelectTrigger>
-                  <SelectContent>{waAccounts.map((a) => <SelectItem key={a._id} value={a._id}>{a.displayName || a.username || a._id}</SelectItem>)}</SelectContent>
+                <Select
+                  value={accountId}
+                  onValueChange={(value) => {
+                    setAccountId(value);
+                    setTemplateName("");
+                  }}
+                  disabled={!profileId}
+                >
+                  <SelectTrigger className="border-white/10 bg-[#0b1416]">
+                    <SelectValue placeholder={waAccounts.length ? "Selecione" : "Sem contas WA"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {waAccounts.map((a) => (
+                      <SelectItem key={a._id} value={a._id}>
+                        {a.displayName || a.username || a._id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </Field>
             </div>
             <div className="mt-4">
               <Field label="Nome do disparo (opcional)">
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Promoção Semanal" className="border-white/10 bg-[#0b1416]" />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex: Promoção Semanal"
+                  className="border-white/10 bg-[#0b1416]"
+                />
               </Field>
             </div>
           </Card>
@@ -336,34 +441,70 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               className="mt-2 border-white/10 bg-[#0b1416] font-mono text-sm"
             />
             <div className="mt-2 flex flex-wrap gap-4 text-sm">
-              <button type="button" onClick={pasteClipboard} className="text-emerald-400 hover:underline">Colar do clipboard</button>
-              <button type="button" onClick={copyFinal} className="text-emerald-400 hover:underline">Copiar números da lista final</button>
-              <button type="button" onClick={() => setNumbersText("")} className="text-emerald-400 hover:underline">Limpar</button>
+              <button
+                type="button"
+                onClick={pasteClipboard}
+                className="text-emerald-400 hover:underline"
+              >
+                Colar do clipboard
+              </button>
+              <button
+                type="button"
+                onClick={copyFinal}
+                className="text-emerald-400 hover:underline"
+              >
+                Copiar números da lista final
+              </button>
+              <button
+                type="button"
+                onClick={() => setNumbersText("")}
+                className="text-emerald-400 hover:underline"
+              >
+                Limpar
+              </button>
             </div>
 
             <div className="mt-6">
-              <Label className="text-xs uppercase tracking-wide text-slate-400">Ou selecione por tags de contatos</Label>
+              <Label className="text-xs uppercase tracking-wide text-slate-400">
+                Ou selecione por tags de contatos
+              </Label>
               <select
                 multiple
                 value={selectedTags}
-                onChange={(e) => setSelectedTags(Array.from(e.target.selectedOptions).map((o) => o.value))}
+                onChange={(e) =>
+                  setSelectedTags(Array.from(e.target.selectedOptions).map((o) => o.value))
+                }
                 className="mt-2 h-32 w-full rounded-md border border-white/10 bg-[#0b1416] p-2 text-sm text-slate-200"
               >
                 {allTags.length === 0 && <option disabled>Nenhuma tag salva em Contatos</option>}
-                {allTags.map((t) => <option key={t} value={t}>{t}</option>)}
+                {allTags.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
               <label className="mt-2 flex items-center justify-end gap-2 text-sm text-slate-300">
-                <Checkbox checked={includeFilteredTags} onCheckedChange={(v) => setIncludeFilteredTags(!!v)} />
+                <Checkbox
+                  checked={includeFilteredTags}
+                  onCheckedChange={(v) => setIncludeFilteredTags(!!v)}
+                />
                 Incluir contatos filtrados pelas tags acima
               </label>
             </div>
 
             <div className="mt-6">
               <Field label="Disparar para um Grupo ao invés de contatos individuais? (Opcional)">
-                <Select value={groupId || "none"} onValueChange={(v) => setGroupId(v === "none" ? "" : v)}>
-                  <SelectTrigger className="border-white/10 bg-[#0b1416]"><SelectValue /></SelectTrigger>
+                <Select
+                  value={groupId || "none"}
+                  onValueChange={(v) => setGroupId(v === "none" ? "" : v)}
+                >
+                  <SelectTrigger className="border-white/10 bg-[#0b1416]">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Não (Enviar individualmente para a lista acima)</SelectItem>
+                    <SelectItem value="none">
+                      Não (Enviar individualmente para a lista acima)
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -372,21 +513,33 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
           <Card title="Mensagem">
             <Field label="Template aprovado (obrigatório fora da janela 24h)">
-              <Select value={templateName || "none"} onOpenChange={(open) => {
-                if (open && accountId) void tplsQ.refetch();
-              }} onValueChange={(v) => {
-                if (v === "none") { setTemplateName(""); return; }
-                setTemplateName(v);
-                const t = templates.find((x) => x.name === v);
-                if (t?.language) setTemplateLang(t.language);
-              }}>
+              <Select
+                value={templateName || "none"}
+                onOpenChange={(open) => {
+                  if (open && accountId) void tplsQ.refetch();
+                }}
+                onValueChange={(v) => {
+                  if (v === "none") {
+                    setTemplateName("");
+                    return;
+                  }
+                  setTemplateName(v);
+                  const t = templates.find((x) => x.name === v);
+                  if (t?.language) setTemplateLang(t.language);
+                }}
+              >
                 <SelectTrigger className="border-white/10 bg-[#0b1416]">
-                  <SelectValue placeholder={
-                    !accountId ? "Selecione uma conta WhatsApp primeiro"
-                    : tplsQ.isFetching ? "Sincronizando templates..."
-                    : templates.length === 0 ? "Nenhum template encontrado"
-                    : "-- selecione --"
-                  } />
+                  <SelectValue
+                    placeholder={
+                      !accountId
+                        ? "Selecione uma conta WhatsApp primeiro"
+                        : tplsQ.isFetching
+                          ? "Sincronizando templates..."
+                          : templates.length === 0
+                            ? "Nenhum template encontrado"
+                            : "-- selecione --"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">-- selecione --</SelectItem>
@@ -403,7 +556,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               </Select>
               {tplsQ.isError && (
                 <p className="mt-1 text-xs text-red-400">
-                  Erro ao buscar templates: {tplsQ.error instanceof Error ? tplsQ.error.message : "falha na API"}
+                  Erro ao buscar templates:{" "}
+                  {tplsQ.error instanceof Error ? tplsQ.error.message : "falha na API"}
                 </p>
               )}
               {accountId && !tplsQ.isFetching && !tplsQ.isError && templates.length === 0 && (
@@ -413,7 +567,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               )}
               {templates.length > 0 && (
                 <p className="mt-1 text-xs text-emerald-400">
-                  {templates.length} template{templates.length === 1 ? "" : "s"} sincronizado{templates.length === 1 ? "" : "s"}.
+                  {templates.length} template{templates.length === 1 ? "" : "s"} sincronizado
+                  {templates.length === 1 ? "" : "s"}.
                 </p>
               )}
             </Field>
@@ -421,12 +576,16 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             {/* Template Variables Mapping UI */}
             {(() => {
               const selectedTpl = templates.find((x) => x.name === templateName);
-              const bodyText = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text;
+              const bodyText = (selectedTpl as any)?.components?.find(
+                (c: any) => c.type === "BODY",
+              )?.text;
               if (!bodyText) return null;
-              
+
               const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
-              const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-              
+              const variables = Array.from(
+                new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+              ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
               if (variables.length === 0) return null;
 
               return (
@@ -434,21 +593,36 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   <div className="rounded-lg bg-[#111b1e] p-4 text-sm text-slate-300 whitespace-pre-wrap border border-white/5">
                     {bodyText}
                   </div>
-                  
+
                   <div className="space-y-3">
                     {variables.map((v) => (
-                      <div key={v} className="flex items-start sm:items-center gap-3 flex-col sm:flex-row">
+                      <div
+                        key={v}
+                        className="flex items-start sm:items-center gap-3 flex-col sm:flex-row"
+                      >
                         <div className="w-12 text-sm text-slate-400 font-mono pt-2 sm:pt-0">
                           {`{{${v}}}`}
                         </div>
                         <div className="flex-1 w-full flex gap-2">
-                          <Select 
-                            value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                          <Select
+                            value={
+                              templateMappings[v]?.type === "field"
+                                ? templateMappings[v].value
+                                : templateMappings[v]?.type === "custom"
+                                  ? "custom"
+                                  : ""
+                            }
                             onValueChange={(val) => {
                               if (val === "custom") {
-                                setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                setTemplateMappings((prev) => ({
+                                  ...prev,
+                                  [v]: { type: "custom", value: "" },
+                                }));
                               } else {
-                                setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                setTemplateMappings((prev) => ({
+                                  ...prev,
+                                  [v]: { type: "field", value: val },
+                                }));
                               }
                             }}
                           >
@@ -463,10 +637,15 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                           </Select>
 
                           {templateMappings[v]?.type === "custom" && (
-                            <Input 
+                            <Input
                               placeholder="Digite o valor..."
                               value={templateMappings[v].value}
-                              onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                              onChange={(e) =>
+                                setTemplateMappings((prev) => ({
+                                  ...prev,
+                                  [v]: { type: "custom", value: e.target.value },
+                                }))
+                              }
                               className="border-white/10 bg-[#0b1416] flex-1"
                             />
                           )}
@@ -477,42 +656,68 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 </div>
               );
             })()}
-            </Card>
+          </Card>
 
           <Card title="Envio">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Intervalo entre envios (segundos)">
-                <Input type="number" min={0} value={interval}
+                <Input
+                  type="number"
+                  min={0}
+                  value={interval}
                   onChange={(e) => setInterval(Math.max(0, Number(e.target.value) || 0))}
-                  className="border-white/10 bg-[#0b1416]" />
+                  className="border-white/10 bg-[#0b1416]"
+                />
               </Field>
               <Field label="Agendar disparo (opcional)">
-                <Input type="datetime-local" value={scheduledAt}
+                <Input
+                  type="datetime-local"
+                  value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
-                  className="border-white/10 bg-[#0b1416]" />
+                  className="border-white/10 bg-[#0b1416]"
+                />
               </Field>
             </div>
             <div className="mt-6 flex items-center justify-between">
               <div className="flex gap-2">
-                <Button onClick={() => mutation.mutate({ scheduled: false })}
-                  disabled={!canSend || (jobState?.isSending) || mutation.isPending}
-                  className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">
-                  {(mutation.isPending || jobState?.isSending) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                  <span className="ml-2">{(mutation.isPending || jobState?.isSending) ? "Enviando..." : "Enviar Agora"}</span>
+                <Button
+                  onClick={() => mutation.mutate({ scheduled: false })}
+                  disabled={!canSend || jobState?.isSending || mutation.isPending}
+                  className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+                >
+                  {mutation.isPending || jobState?.isSending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                  <span className="ml-2">
+                    {mutation.isPending || jobState?.isSending ? "Enviando..." : "Enviar Agora"}
+                  </span>
                 </Button>
-                <Button onClick={() => mutation.mutate({ scheduled: true })}
+                <Button
+                  onClick={() => mutation.mutate({ scheduled: true })}
                   disabled={!canSend || !scheduledAt || mutation.isPending || jobState?.isSending}
-                  variant="ghost" className="text-emerald-400 hover:bg-white/5">
-                  <Calendar className="h-4 w-4" /><span className="ml-2">Agendar</span>
+                  variant="ghost"
+                  className="text-emerald-400 hover:bg-white/5"
+                >
+                  <Calendar className="h-4 w-4" />
+                  <span className="ml-2">Agendar</span>
                 </Button>
               </div>
-              <div className="text-sm text-slate-400">{destCount} destinatário{destCount === 1 ? "" : "s"}</div>
+              <div className="text-sm text-slate-400">
+                {destCount} destinatário{destCount === 1 ? "" : "s"}
+              </div>
             </div>
 
             {jobState && (
               <div className="mt-8 rounded-xl border border-white/5 bg-[#0b1416] p-6 shadow-xl relative">
                 {!jobState.isSending && (
-                  <Button variant="ghost" size="sm" onClick={() => disparosStore.setState(null)} className="absolute top-4 right-4 text-slate-400 hover:text-white">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => disparosStore.setState(null)}
+                    className="absolute top-4 right-4 text-slate-400 hover:text-white"
+                  >
                     Fechar
                   </Button>
                 )}
@@ -533,19 +738,26 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                     <div className="text-xs text-slate-500 uppercase">Total</div>
                   </div>
                 </div>
-                
+
                 {/* Progress Bar */}
                 <div className="mb-6 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                  <div 
+                  <div
                     className="h-full bg-emerald-500 transition-all duration-300"
-                    style={{ width: `${((jobState.sent + jobState.failed) / jobState.total) * 100}%` }}
+                    style={{
+                      width: `${((jobState.sent + jobState.failed) / jobState.total) * 100}%`,
+                    }}
                   />
                 </div>
 
                 <div className="space-y-1.5 overflow-y-auto max-h-48 text-xs font-mono text-slate-400 rounded bg-[#0f1b1e] p-3 border border-white/5">
-                  {jobState.logs.length === 0 && <span className="opacity-50">Aguardando inícios...</span>}
+                  {jobState.logs.length === 0 && (
+                    <span className="opacity-50">Aguardando inícios...</span>
+                  )}
                   {jobState.logs.map((log, i) => (
-                    <div key={i} className={log.startsWith("✅") ? "text-emerald-400" : "text-red-400"}>
+                    <div
+                      key={i}
+                      className={log.startsWith("✅") ? "text-emerald-400" : "text-red-400"}
+                    >
                       {log}
                     </div>
                   ))}

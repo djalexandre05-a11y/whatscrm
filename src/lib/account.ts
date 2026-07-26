@@ -25,14 +25,14 @@ export function useAccounts() {
     const fetchAccounts = async () => {
       try {
         let dbAccounts: ZapAccount[] = [];
-        
+
         if (user) {
           const { data, error } = await supabase
             .from("user_meta_accounts")
             .select("*")
             .eq("user_id", user.id)
             .order("created_at", { ascending: false });
-            
+
           if (!error && data && data.length > 0) {
             dbAccounts = data.map((d: any) => ({
               id: d.id,
@@ -100,4 +100,3 @@ export function useApiKey(): string {
   const k = a.apiKey || "";
   return k.startsWith("sk_") ? k : "";
 }
-

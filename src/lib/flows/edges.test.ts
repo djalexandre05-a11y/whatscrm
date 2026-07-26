@@ -232,15 +232,11 @@ describe("deriveCanvasEdges — send_list (per-row across sections)", () => {
             sections: [
               {
                 title: "Recent",
-                rows: [
-                  { reply_id: "o1", title: "Order 1", next_node_key: "a" },
-                ],
+                rows: [{ reply_id: "o1", title: "Order 1", next_node_key: "a" }],
               },
               {
                 title: "Older",
-                rows: [
-                  { reply_id: "o2", title: "Order 2", next_node_key: "b" },
-                ],
+                rows: [{ reply_id: "o2", title: "Order 2", next_node_key: "b" }],
               },
             ],
           },
@@ -293,23 +289,14 @@ describe("deriveCanvasEdges — id stability", () => {
 
 describe("outgoingSlots", () => {
   it("returns a single 'next' slot for the auto-advancing types", () => {
-    const each = (node: BuilderNode) =>
-      outgoingSlots(node).map((s) => s.id);
-    expect(
-      each({ node_key: "x", node_type: "start", config: { next_node_key: "y" } }),
-    ).toEqual(["next"]);
-    expect(
-      each({ node_key: "x", node_type: "send_message", config: {} }),
-    ).toEqual(["next"]);
-    expect(
-      each({ node_key: "x", node_type: "send_media", config: {} }),
-    ).toEqual(["next"]);
-    expect(
-      each({ node_key: "x", node_type: "collect_input", config: {} }),
-    ).toEqual(["next"]);
-    expect(each({ node_key: "x", node_type: "set_tag", config: {} })).toEqual([
+    const each = (node: BuilderNode) => outgoingSlots(node).map((s) => s.id);
+    expect(each({ node_key: "x", node_type: "start", config: { next_node_key: "y" } })).toEqual([
       "next",
     ]);
+    expect(each({ node_key: "x", node_type: "send_message", config: {} })).toEqual(["next"]);
+    expect(each({ node_key: "x", node_type: "send_media", config: {} })).toEqual(["next"]);
+    expect(each({ node_key: "x", node_type: "collect_input", config: {} })).toEqual(["next"]);
+    expect(each({ node_key: "x", node_type: "set_tag", config: {} })).toEqual(["next"]);
   });
 
   it("returns true/false slots for condition", () => {
@@ -369,12 +356,8 @@ describe("outgoingSlots", () => {
   });
 
   it("terminal nodes (handoff / end) have no outgoing slots", () => {
-    expect(
-      outgoingSlots({ node_key: "h", node_type: "handoff", config: {} }),
-    ).toEqual([]);
-    expect(
-      outgoingSlots({ node_key: "e", node_type: "end", config: {} }),
-    ).toEqual([]);
+    expect(outgoingSlots({ node_key: "h", node_type: "handoff", config: {} })).toEqual([]);
+    expect(outgoingSlots({ node_key: "e", node_type: "end", config: {} })).toEqual([]);
   });
 });
 
@@ -474,18 +457,10 @@ describe("applyEdgeConnection", () => {
 
   it("returns null for terminal nodes (no outgoing)", () => {
     expect(
-      applyEdgeConnection(
-        { node_key: "h", node_type: "handoff", config: {} },
-        "next",
-        "x",
-      ),
+      applyEdgeConnection({ node_key: "h", node_type: "handoff", config: {} }, "next", "x"),
     ).toBeNull();
     expect(
-      applyEdgeConnection(
-        { node_key: "e", node_type: "end", config: {} },
-        "next",
-        "x",
-      ),
+      applyEdgeConnection({ node_key: "e", node_type: "end", config: {} }, "next", "x"),
     ).toBeNull();
   });
 });
@@ -501,9 +476,7 @@ describe("unlinkNodeReferences", () => {
       { node_key: "victim", node_type: "end", config: {} },
     ];
     const after = unlinkNodeReferences(before, "victim");
-    expect(
-      (after[0].config as { next_node_key: string }).next_node_key,
-    ).toBe("");
+    expect((after[0].config as { next_node_key: string }).next_node_key).toBe("");
   });
 
   it("clears both true_next and false_next when condition points at the deleted node", () => {
@@ -541,9 +514,11 @@ describe("unlinkNodeReferences", () => {
       },
     ];
     const after = unlinkNodeReferences(before, "victim");
-    const buttons = (after[0].config as {
-      buttons: Array<{ reply_id: string; next_node_key: string }>;
-    }).buttons;
+    const buttons = (
+      after[0].config as {
+        buttons: Array<{ reply_id: string; next_node_key: string }>;
+      }
+    ).buttons;
     expect(buttons[0].next_node_key).toBe("");
     expect(buttons[1].next_node_key).toBe("safe");
   });
@@ -566,9 +541,11 @@ describe("unlinkNodeReferences", () => {
       },
     ];
     const after = unlinkNodeReferences(before, "victim");
-    const rows = (after[0].config as {
-      sections: Array<{ rows: Array<{ next_node_key: string }> }>;
-    }).sections[0].rows;
+    const rows = (
+      after[0].config as {
+        sections: Array<{ rows: Array<{ next_node_key: string }> }>;
+      }
+    ).sections[0].rows;
     expect(rows[0].next_node_key).toBe("");
     expect(rows[1].next_node_key).toBe("safe");
   });

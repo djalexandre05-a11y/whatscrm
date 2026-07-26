@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
             for (const change of entry?.changes ?? []) {
               const value = change?.value;
               const phoneNumberId: string = value?.metadata?.phone_number_id;
-              
+
               // Process statuses (errors)
               if (value?.statuses?.length) {
                 for (const st of value.statuses) {
@@ -61,7 +61,8 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                 if (m.type === "text") text = m.text?.body ?? null;
                 else if (m.type === "button") text = m.button?.text ?? null;
                 else if (m.type === "interactive")
-                  text = m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? null;
+                  text =
+                    m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? null;
                 else if (["image", "video", "audio", "document"].includes(m.type)) {
                   const mediaId = m[m.type]?.id;
                   const caption = m[m.type]?.caption || m[m.type]?.filename || "";
@@ -79,8 +80,10 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           }
           if (rows.length) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-            await supabaseAdmin.from("wa_incoming").upsert(rows, { onConflict: "wa_message_id", ignoreDuplicates: true });
-            
+            await supabaseAdmin
+              .from("wa_incoming")
+              .upsert(rows, { onConflict: "wa_message_id", ignoreDuplicates: true });
+
             // Call Flow Engine
             for (const row of rows) {
               if (row.message_text && !row.message_text.startsWith("[ERRO")) {
@@ -98,10 +101,22 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                 const userId = acc?.user_id || "";
 
                 if (metaToken && userId) {
-                  await dispatchInboundToFlows(row.from_number, row.message_text, metaToken, row.phone_number_id, userId);
+                  await dispatchInboundToFlows(
+                    row.from_number,
+                    row.message_text,
+                    metaToken,
+                    row.phone_number_id,
+                    userId,
+                  );
                 } else if (metaToken) {
                   // Legacy fallback: pass "" as userId, it will probably not match any flow, but it won't crash
-                  await dispatchInboundToFlows(row.from_number, row.message_text, metaToken, row.phone_number_id, "");
+                  await dispatchInboundToFlows(
+                    row.from_number,
+                    row.message_text,
+                    metaToken,
+                    row.phone_number_id,
+                    "",
+                  );
                 }
               }
             }

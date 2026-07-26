@@ -40,7 +40,7 @@ export const deleteIncomingConversation = createServerFn({ method: "POST" })
       .delete()
       .eq("phone_number_id", data.phoneNumberId)
       .eq("from_number", data.fromNumber);
-      
+
     if (error) throw new Error(error.message);
     return { success: true };
   });

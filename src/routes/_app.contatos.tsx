@@ -30,7 +30,7 @@ function ContatosPage() {
       .from("user_contacts")
       .select("*")
       .order("created_at", { ascending: false });
-    
+
     if (!error && data) {
       setItems(data);
     }
@@ -44,24 +44,32 @@ function ContatosPage() {
   const add = async () => {
     if (!user) return;
     const digits = phone.replace(/\D/g, "");
-    if (!digits) { toast.error("Informe um número válido"); return; }
-    
+    if (!digits) {
+      toast.error("Informe um número válido");
+      return;
+    }
+
     const c = {
       user_id: user.id,
       name: name.trim() || digits,
       phone: digits,
-      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      tags: tags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
     };
 
     const { data, error } = await supabase.from("user_contacts").insert([c]).select("*").single();
-    
+
     if (error) {
       toast.error("Erro ao adicionar contato");
       return;
     }
 
     setItems([data, ...items]);
-    setName(""); setPhone(""); setTags("");
+    setName("");
+    setPhone("");
+    setTags("");
     toast.success("Contato adicionado");
   };
 
@@ -79,18 +87,32 @@ function ContatosPage() {
     try {
       const text = (await file.text()).replace(/^\uFEFF/, "");
       const rows = parseCSV(text);
-      if (!rows.length) { toast.error("CSV vazio"); return; }
+      if (!rows.length) {
+        toast.error("CSV vazio");
+        return;
+      }
 
       // Detecta separador (Google usa vírgula, planilhas BR usam ;)
       const header = rows[0].map((h) => h.trim().toLowerCase());
-      const findCol = (patterns: RegExp[]) => header.findIndex((h) => patterns.some((p) => p.test(h)));
+      const findCol = (patterns: RegExp[]) =>
+        header.findIndex((h) => patterns.some((p) => p.test(h)));
 
-      const nameIdx = findCol([/^name$/, /full ?name/, /nome completo/, /^nome$/, /first name/, /display name/]);
+      const nameIdx = findCol([
+        /^name$/,
+        /full ?name/,
+        /nome completo/,
+        /^nome$/,
+        /first name/,
+        /display name/,
+      ]);
       const firstIdx = findCol([/^first ?name$/, /given name/, /primeiro nome/]);
       const lastIdx = findCol([/^last ?name$/, /family name/, /sobrenome/]);
       const phoneCols: number[] = [];
       header.forEach((h, i) => {
-        if (/(phone|telefone|celular|whatsapp|mobile|número|numero|tel\b)/.test(h) && !/type|label|tipo/.test(h)) {
+        if (
+          /(phone|telefone|celular|whatsapp|mobile|número|numero|tel\b)/.test(h) &&
+          !/type|label|tipo/.test(h)
+        ) {
           phoneCols.push(i);
         }
       });
@@ -117,82 +139,109 @@ function ContatosPage() {
         for (const i of phoneCols) {
           const raw = (cells[i] || "").split(/[:;/|]/)[0];
           const d = raw.replace(/\D/g, "");
-          if (d.length >= 8) { digits = d; break; }
+          if (d.length >= 8) {
+            digits = d;
+            break;
+          }
         }
         if (!digits) {
           for (const c of cells) {
             const d = (c || "").replace(/\D/g, "");
-            if (d.length >= 10 && d.length <= 15) { digits = d; break; }
+            if (d.length >= 10 && d.length <= 15) {
+              digits = d;
+              break;
+            }
           }
         }
         if (!digits) continue;
         if (seen.has(digits)) continue;
         seen.add(digits);
 
-        const tagsRaw = tagIdx >= 0 ? (cells[tagIdx] || "") : "";
+        const tagsRaw = tagIdx >= 0 ? cells[tagIdx] || "" : "";
         parsed.push({
           id: crypto.randomUUID(),
           user_id: user?.id,
           name: nm || digits,
           phone: digits,
-          tags: tagsRaw.split(/(?:\||,|;|:::|\/)+/).map((t) => t.replace(/^\*\s*/, "").trim()).filter(Boolean),
+          tags: tagsRaw
+            .split(/(?:\||,|;|:::|\/)+/)
+            .map((t) => t.replace(/^\*\s*/, "").trim())
+            .filter(Boolean),
         } as any);
       }
 
-      if (!parsed.length) { toast.error("Nenhum contato encontrado no CSV"); return; }
-      
+      if (!parsed.length) {
+        toast.error("Nenhum contato encontrado no CSV");
+        return;
+      }
+
       // Save to Supabase
-      const { data, error } = await supabase.from("user_contacts").insert(parsed.map(({ id, ...rest }) => rest)).select("*");
-      
+      const { data, error } = await supabase
+        .from("user_contacts")
+        .insert(parsed.map(({ id, ...rest }) => rest))
+        .select("*");
+
       if (error) {
         toast.error("Erro ao salvar contatos no banco.");
         return;
       }
-      
+
       setItems([...(data || []), ...items]);
       toast.success(`${parsed.length} contato(s) importado(s)`);
     } catch (e) {
       toast.error("Falha ao ler CSV: " + (e as Error).message);
-}
-
-// Parser CSV com suporte a aspas e quebras de linha dentro de campos
-function parseCSV(text: string): string[][] {
-  // detecta separador
-  const firstLine = text.split(/\r?\n/, 1)[0] || "";
-  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
-  const rows: string[][] = [];
-  let cur: string[] = [];
-  let field = "";
-  let inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQ) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; }
-        else inQ = false;
-      } else field += ch;
-    } else {
-      if (ch === '"') inQ = true;
-      else if (ch === sep) { cur.push(field); field = ""; }
-      else if (ch === "\n") { cur.push(field); rows.push(cur); cur = []; field = ""; }
-      else if (ch === "\r") { /* skip */ }
-      else field += ch;
     }
-  }
-  if (field.length || cur.length) { cur.push(field); rows.push(cur); }
-  return rows;
-}
 
+    // Parser CSV com suporte a aspas e quebras de linha dentro de campos
+    function parseCSV(text: string): string[][] {
+      // detecta separador
+      const firstLine = text.split(/\r?\n/, 1)[0] || "";
+      const sep =
+        (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ";" : ",";
+      const rows: string[][] = [];
+      let cur: string[] = [];
+      let field = "";
+      let inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else inQ = false;
+          } else field += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === sep) {
+            cur.push(field);
+            field = "";
+          } else if (ch === "\n") {
+            cur.push(field);
+            rows.push(cur);
+            cur = [];
+            field = "";
+          } else if (ch === "\r") {
+            /* skip */
+          } else field += ch;
+        }
+      }
+      if (field.length || cur.length) {
+        cur.push(field);
+        rows.push(cur);
+      }
+      return rows;
+    }
   };
-
 
   const filtered = useMemo(() => {
     if (!q.trim()) return items;
     const s = q.toLowerCase();
-    return items.filter((c) =>
-      c.name.toLowerCase().includes(s) ||
-      c.phone.includes(s) ||
-      c.tags.some((t) => t.toLowerCase().includes(s)),
+    return items.filter(
+      (c) =>
+        c.name.toLowerCase().includes(s) ||
+        c.phone.includes(s) ||
+        c.tags.some((t) => t.toLowerCase().includes(s)),
     );
   }, [items, q]);
 
@@ -208,7 +257,11 @@ function parseCSV(text: string): string[][] {
               type="file"
               accept=".csv,text/csv"
               className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) importCsv(f); e.target.value = ""; }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importCsv(f);
+                e.target.value = "";
+              }}
             />
             <button
               onClick={() => fileRef.current?.click()}
@@ -248,7 +301,10 @@ function parseCSV(text: string): string[][] {
                 placeholder="tags separadas por vírgula"
                 className="h-11 border-white/10 bg-[#0b1416]"
               />
-              <Button onClick={add} className="h-11 bg-emerald-500 px-6 text-[#0b1416] hover:bg-emerald-400">
+              <Button
+                onClick={add}
+                className="h-11 bg-emerald-500 px-6 text-[#0b1416] hover:bg-emerald-400"
+              >
                 Adicionar
               </Button>
             </div>
@@ -292,7 +348,10 @@ function parseCSV(text: string): string[][] {
                       <span className="text-slate-600">—</span>
                     ) : (
                       c.tags.map((t) => (
-                        <span key={t} className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-400">
+                        <span
+                          key={t}
+                          className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-400"
+                        >
                           {t}
                         </span>
                       ))
@@ -305,7 +364,10 @@ function parseCSV(text: string): string[][] {
                     >
                       <Send className="h-3.5 w-3.5" /> Enviar
                     </button>
-                    <button onClick={() => remove(c.id)} className="text-rose-400 hover:text-rose-300">
+                    <button
+                      onClick={() => remove(c.id)}
+                      className="text-rose-400 hover:text-rose-300"
+                    >
                       Excluir
                     </button>
                   </div>

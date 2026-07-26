@@ -14,12 +14,15 @@ export const Route = createFileRoute("/api/media/proxy")({
 
         try {
           const headers: Record<string, string> = {};
-          
+
           // Only append Zernio API key if it's a Zernio API URL
           // If it's a direct S3 or Google Storage URL, sending the Authorization header will cause a 400 Bad Request
           try {
             const parsedTarget = new URL(targetUrl);
-            if (apiKey && (parsedTarget.hostname === "zernio.com" || parsedTarget.hostname === "api.zernio.com")) {
+            if (
+              apiKey &&
+              (parsedTarget.hostname === "zernio.com" || parsedTarget.hostname === "api.zernio.com")
+            ) {
               headers["Authorization"] = `Bearer ${apiKey}`;
             }
           } catch (e) {
@@ -27,13 +30,15 @@ export const Route = createFileRoute("/api/media/proxy")({
           }
 
           const response = await fetch(targetUrl, { headers });
-          
+
           if (!response.ok) {
-            return new Response(`Failed to fetch media: ${response.statusText}`, { status: response.status });
+            return new Response(`Failed to fetch media: ${response.statusText}`, {
+              status: response.status,
+            });
           }
 
           const contentType = response.headers.get("content-type");
-          
+
           const responseHeaders = new Headers();
           if (contentType) responseHeaders.set("Content-Type", contentType);
           responseHeaders.set("Cache-Control", "public, max-age=86400"); // Cache for 24 hours
@@ -46,6 +51,6 @@ export const Route = createFileRoute("/api/media/proxy")({
           return new Response(`Error proxying media: ${error.message}`, { status: 500 });
         }
       },
-    }
-  }
+    },
+  },
 });

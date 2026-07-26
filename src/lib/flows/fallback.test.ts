@@ -1,17 +1,12 @@
 import { describe, it, expect } from "vitest";
-import {
-  decideFallback,
-  resolveFallbackPolicy,
-} from "./fallback";
+import { decideFallback, resolveFallbackPolicy } from "./fallback";
 import { DEFAULT_FALLBACK_POLICY, type FlowFallbackPolicy } from "./types";
 
 describe("resolveFallbackPolicy", () => {
   it("returns defaults for null / undefined / non-object", () => {
     expect(resolveFallbackPolicy(null)).toEqual(DEFAULT_FALLBACK_POLICY);
     expect(resolveFallbackPolicy(undefined)).toEqual(DEFAULT_FALLBACK_POLICY);
-    expect(resolveFallbackPolicy("not-an-object")).toEqual(
-      DEFAULT_FALLBACK_POLICY,
-    );
+    expect(resolveFallbackPolicy("not-an-object")).toEqual(DEFAULT_FALLBACK_POLICY);
     expect(resolveFallbackPolicy(42)).toEqual(DEFAULT_FALLBACK_POLICY);
   });
 
@@ -20,9 +15,7 @@ describe("resolveFallbackPolicy", () => {
   });
 
   it("preserves valid fields, defaults the rest", () => {
-    expect(
-      resolveFallbackPolicy({ max_reprompts: 5, on_exhaust: "end" }),
-    ).toEqual({
+    expect(resolveFallbackPolicy({ max_reprompts: 5, on_exhaust: "end" })).toEqual({
       ...DEFAULT_FALLBACK_POLICY,
       max_reprompts: 5,
       on_exhaust: "end",
@@ -30,18 +23,14 @@ describe("resolveFallbackPolicy", () => {
   });
 
   it("rejects invalid on_unknown_reply values", () => {
-    expect(
-      resolveFallbackPolicy({ on_unknown_reply: "nonsense" as unknown }),
-    ).toEqual(DEFAULT_FALLBACK_POLICY);
+    expect(resolveFallbackPolicy({ on_unknown_reply: "nonsense" as unknown })).toEqual(
+      DEFAULT_FALLBACK_POLICY,
+    );
   });
 
   it("rejects negative or NaN max_reprompts", () => {
-    expect(resolveFallbackPolicy({ max_reprompts: -1 })).toEqual(
-      DEFAULT_FALLBACK_POLICY,
-    );
-    expect(resolveFallbackPolicy({ max_reprompts: Number.NaN })).toEqual(
-      DEFAULT_FALLBACK_POLICY,
-    );
+    expect(resolveFallbackPolicy({ max_reprompts: -1 })).toEqual(DEFAULT_FALLBACK_POLICY);
+    expect(resolveFallbackPolicy({ max_reprompts: Number.NaN })).toEqual(DEFAULT_FALLBACK_POLICY);
   });
 
   it("floors non-integer max_reprompts to be safe", () => {
@@ -49,12 +38,8 @@ describe("resolveFallbackPolicy", () => {
   });
 
   it("rejects non-positive on_timeout_hours", () => {
-    expect(resolveFallbackPolicy({ on_timeout_hours: 0 })).toEqual(
-      DEFAULT_FALLBACK_POLICY,
-    );
-    expect(resolveFallbackPolicy({ on_timeout_hours: -5 })).toEqual(
-      DEFAULT_FALLBACK_POLICY,
-    );
+    expect(resolveFallbackPolicy({ on_timeout_hours: 0 })).toEqual(DEFAULT_FALLBACK_POLICY);
+    expect(resolveFallbackPolicy({ on_timeout_hours: -5 })).toEqual(DEFAULT_FALLBACK_POLICY);
   });
 });
 
@@ -86,19 +71,19 @@ describe("decideFallback", () => {
 
   it("reprompts up to max_reprompts", () => {
     // count=1 (first reprompt) and count=2 (second) still re-prompt
-    expect(
-      decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 1 }),
-    ).toEqual({ type: "reprompt" });
-    expect(
-      decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 2 }),
-    ).toEqual({ type: "reprompt" });
+    expect(decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 1 })).toEqual({
+      type: "reprompt",
+    });
+    expect(decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 2 })).toEqual({
+      type: "reprompt",
+    });
   });
 
   it("escalates to handoff once max_reprompts is exceeded", () => {
     // count=3 with max=2 → exhaust → handoff
-    expect(
-      decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 3 }),
-    ).toEqual({ type: "handoff" });
+    expect(decideFallback({ policy: POLICY_REPROMPT_2_HANDOFF, reprompt_count: 3 })).toEqual({
+      type: "handoff",
+    });
   });
 
   it("respects on_exhaust='end' when max is exhausted", () => {

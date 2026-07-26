@@ -87,7 +87,7 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     (async () => {
       try {
         const res: any = await _listAccounts({ data: { apiKey } });
-        const _acc = Array.isArray(res) ? res : (res?.data || res?.accounts || []);
+        const _acc = Array.isArray(res) ? res : res?.data || res?.accounts || [];
         const wa = _acc.filter((a: Account) => a.platform === "whatsapp");
         setAccounts(wa);
         if (wa[0]) setAccountId(wa[0]._id);
@@ -102,17 +102,20 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     silent ? setSyncing(true) : setLoading(true);
     try {
       const res: any = await _listTpls({ data: { apiKey, accountId } });
-      const _tpl = Array.isArray(res) ? res : (res?.data || res?.templates || []);
+      const _tpl = Array.isArray(res) ? res : res?.data || res?.templates || [];
       setTemplates(_tpl);
       if (silent) toast.success("Templates sincronizados");
     } catch (e: any) {
       toast.error(e?.message ?? "Falha ao listar templates");
     } finally {
-      setSyncing(false); setLoading(false);
+      setSyncing(false);
+      setLoading(false);
     }
   };
 
-  useEffect(() => { loadTemplates(false); }, [accountId]);
+  useEffect(() => {
+    loadTemplates(false);
+  }, [accountId]);
 
   const onPickFile = async (file: File | null) => {
     if (!file) return;
@@ -122,7 +125,7 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
       formData.append("apiKey", apiKey);
       formData.append("file", file, file.name);
       formData.append("contentType", file.type || "application/octet-stream");
-      
+
       const res: any = await _upload({ data: formData });
       setMediaUrl(res.url);
       if (headerFormat === "DOCUMENT" && !docFilename) setDocFilename(file.name);
@@ -154,9 +157,22 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
 
     setSaving(true);
     try {
-      await _createTpl({ data: { apiKey, accountId, name: name.trim(), category, language: language.trim(), components } });
+      await _createTpl({
+        data: {
+          apiKey,
+          accountId,
+          name: name.trim(),
+          category,
+          language: language.trim(),
+          components,
+        },
+      });
       toast.success("Template enviado para aprovação");
-      setName(""); setBody(""); setMediaUrl(""); setDocFilename(""); setHeaderFormat("NONE");
+      setName("");
+      setBody("");
+      setMediaUrl("");
+      setDocFilename("");
+      setHeaderFormat("NONE");
       loadTemplates(false);
     } catch (e: any) {
       toast.error(e?.message ?? "Falha ao criar template");
@@ -177,7 +193,8 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     }
   };
 
-  const inputCls = "mt-1 w-full rounded-md border border-white/10 bg-[#0b1416] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none";
+  const inputCls =
+    "mt-1 w-full rounded-md border border-white/10 bg-[#0b1416] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none";
 
   const list = useMemo(() => templates, [templates]);
 
@@ -220,22 +237,40 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
           >
             <div className="space-y-4">
               <div>
-                <Label className="text-xs uppercase text-slate-400">Nome (snake_case, ex.: boas_vindas)</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} className={inputCls} />
+                <Label className="text-xs uppercase text-slate-400">
+                  Nome (snake_case, ex.: boas_vindas)
+                </Label>
+                <Input
+                  value={name}
+                  onChange={(e) =>
+                    setName(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))
+                  }
+                  className={inputCls}
+                />
               </div>
 
               <div className="grid gap-3 md:grid-cols-3">
                 <div>
                   <Label className="text-xs uppercase text-slate-400">Categoria</Label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value as any)} className={inputCls}>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as any)}
+                    className={inputCls}
+                  >
                     {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c.charAt(0) + c.slice(1).toLowerCase()}</option>
+                      <option key={c} value={c}>
+                        {c.charAt(0) + c.slice(1).toLowerCase()}
+                      </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <Label className="text-xs uppercase text-slate-400">Idioma</Label>
-                  <Input value={language} onChange={(e) => setLanguage(e.target.value)} className={inputCls} />
+                  <Input
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className={inputCls}
+                  />
                 </div>
                 <div>
                   <Label className="text-xs uppercase text-slate-400">Status</Label>
@@ -248,7 +283,11 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
               <div className="grid gap-3 md:grid-cols-3">
                 <div>
                   <Label className="text-xs uppercase text-slate-400">Cabeçalho (mídia)</Label>
-                  <select value={headerFormat} onChange={(e) => setHeaderFormat(e.target.value as HeaderFormat)} className={inputCls}>
+                  <select
+                    value={headerFormat}
+                    onChange={(e) => setHeaderFormat(e.target.value as HeaderFormat)}
+                    className={inputCls}
+                  >
                     <option value="NONE">Nenhum</option>
                     <option value="TEXT">Texto</option>
                     <option value="IMAGE">Imagem</option>
@@ -263,13 +302,17 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
                   <Input
                     value={mediaUrl}
                     onChange={(e) => setMediaUrl(e.target.value)}
-                    placeholder={headerFormat === "TEXT" ? "Título do cabeçalho" : "https://.../arquivo.jpg"}
+                    placeholder={
+                      headerFormat === "TEXT" ? "Título do cabeçalho" : "https://.../arquivo.jpg"
+                    }
                     className={inputCls}
                     disabled={headerFormat === "NONE"}
                   />
                 </div>
                 <div>
-                  <Label className="text-xs uppercase text-slate-400">Nome do arquivo (documentos)</Label>
+                  <Label className="text-xs uppercase text-slate-400">
+                    Nome do arquivo (documentos)
+                  </Label>
                   <Input
                     value={docFilename}
                     onChange={(e) => setDocFilename(e.target.value)}
@@ -290,13 +333,19 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
                     disabled={headerFormat === "NONE" || headerFormat === "TEXT" || uploading}
                     onChange={(e) => onPickFile(e.target.files?.[0] ?? null)}
                   />
-                  <span className="text-slate-500">{uploading ? "Enviando..." : "Nenhum arquivo escolhido"}</span>
+                  <span className="text-slate-500">
+                    {uploading ? "Enviando..." : "Nenhum arquivo escolhido"}
+                  </span>
                 </label>
-                <span className="text-xs text-slate-500">Enviar arquivo do computador · ou cole a URL acima</span>
+                <span className="text-xs text-slate-500">
+                  Enviar arquivo do computador · ou cole a URL acima
+                </span>
               </div>
 
               <div>
-                <Label className="text-xs uppercase text-slate-400">Corpo (use {"{{1}}"}, {"{{2}}"}...)</Label>
+                <Label className="text-xs uppercase text-slate-400">
+                  Corpo (use {"{{1}}"}, {"{{2}}"}...)
+                </Label>
                 <Textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -306,21 +355,35 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
                 />
               </div>
 
-              <p className="text-xs text-slate-500">Selecione um arquivo do PC e clique em Enviar — a URL pública é preenchida automaticamente.</p>
+              <p className="text-xs text-slate-500">
+                Selecione um arquivo do PC e clique em Enviar — a URL pública é preenchida
+                automaticamente.
+              </p>
 
-              <Button onClick={save} disabled={saving} className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">
+              <Button
+                onClick={save}
+                disabled={saving}
+                className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+              >
                 {saving ? "Salvando..." : "Salvar"}
               </Button>
             </div>
           </Card>
 
-          <p className="text-xs text-slate-500">Os status aqui refletem o que a Meta aprovou. Só templates APROVADOS podem ser usados fora da janela 24h.</p>
+          <p className="text-xs text-slate-500">
+            Os status aqui refletem o que a Meta aprovou. Só templates APROVADOS podem ser usados
+            fora da janela 24h.
+          </p>
 
           <Card title={`Templates da conta (${list.length})`}>
             {loading ? (
               <div className="p-6 text-center text-sm text-slate-400">Carregando...</div>
             ) : list.length === 0 ? (
-              <EmptyState icon={<FileText className="h-6 w-6" />} title="Sem templates" description="Crie um template acima ou sincronize com a Meta." />
+              <EmptyState
+                icon={<FileText className="h-6 w-6" />}
+                title="Sem templates"
+                description="Crie um template acima ou sincronize com a Meta."
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -342,18 +405,25 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
                         <tr key={t.id} className="border-b border-white/5 align-top">
                           <td className="px-3 py-3">
                             <div className="font-medium text-slate-100">{t.name}</div>
-                            <div className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-slate-400">{bodyText}</div>
+                            <div className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs text-slate-400">
+                              {bodyText}
+                            </div>
                           </td>
                           <td className="px-3 py-3 text-slate-300">{t.category}</td>
                           <td className="px-3 py-3 text-slate-300">{t.language}</td>
                           <td className="px-3 py-3 text-slate-300">{header?.format ?? "—"}</td>
                           <td className="px-3 py-3">
-                            <span className={`inline-flex rounded px-2 py-0.5 text-xs ${statusColor(t.status)}`}>
+                            <span
+                              className={`inline-flex rounded px-2 py-0.5 text-xs ${statusColor(t.status)}`}
+                            >
                               {STATUS_LABEL[t.status.toUpperCase()] ?? t.status}
                             </span>
                           </td>
                           <td className="px-3 py-3 text-right">
-                            <button onClick={() => remove(t)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10">
+                            <button
+                              onClick={() => remove(t)}
+                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                            >
                               <Trash2 className="h-3.5 w-3.5" /> Excluir
                             </button>
                           </td>

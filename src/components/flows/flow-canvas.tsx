@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Canvas / mind-map view of a flow. Editable, in parity with the
@@ -36,7 +36,7 @@
  * list view reads.
  */
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyNodeChanges,
   Background,
@@ -55,14 +55,14 @@ import {
   type NodeChange,
   type NodeProps,
   type OnNodeDrag,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import { Plus, Trash2 } from 'lucide-react';
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { Plus, Trash2 } from "lucide-react";
 
-import { useTranslations } from '@/lib/next-intl';
+import { useTranslations } from "@/lib/next-intl";
 
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -70,13 +70,9 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet';
-import {
-  applyEdgeConnection,
-  deriveCanvasEdges,
-  outgoingSlots,
-} from '@/lib/flows/edges';
-import { autoLayout, shouldAutoLayout } from '@/lib/flows/layout';
+} from "@/components/ui/sheet";
+import { applyEdgeConnection, deriveCanvasEdges, outgoingSlots } from "@/lib/flows/edges";
+import { autoLayout, shouldAutoLayout } from "@/lib/flows/layout";
 import {
   NODE_META,
   NodeIconChip,
@@ -85,7 +81,7 @@ import {
   summarizeNode,
   type BuilderNode,
   type NodeType,
-} from './shared';
+} from "./shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -94,9 +90,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useFlowEditor } from './flow-editor-state';
-import { NodeConfigForm } from './forms/node-config-form';
+} from "@/components/ui/dropdown-menu";
+import { useFlowEditor } from "./flow-editor-state";
+import { NodeConfigForm } from "./forms/node-config-form";
 
 // React-Flow node `data` payload — the bits our custom renderer needs.
 interface NodeData extends Record<string, unknown> {
@@ -124,28 +120,28 @@ const NODE_HEIGHT = 90;
 // (rose) node colors so all branch/port colors stay single-sourced in
 // NODE_HUE — a palette tweak there can't leave these stale.
 function slotColor(nodeType: NodeType, slotId: string, fallback: string) {
-  if (nodeType === 'condition' && slotId === 'true') {
-    return nodeColors('start').solid;
+  if (nodeType === "condition" && slotId === "true") {
+    return nodeColors("start").solid;
   }
-  if (nodeType === 'condition' && slotId === 'false') {
-    return nodeColors('handoff').solid;
+  if (nodeType === "condition" && slotId === "false") {
+    return nodeColors("handoff").solid;
   }
   return fallback;
 }
 
 function FlowNodeCard({ data, selected }: NodeProps) {
-  const t = useTranslations('Flows.builder');
+  const t = useTranslations("Flows.builder");
   const { node, isEntry, isFlashed } = data as NodeData;
   const meta = NODE_META[node.node_type];
   const c = nodeColors(node.node_type);
-  const tSummary = useTranslations('Flows.summary');
+  const tSummary = useTranslations("Flows.summary");
   const summary = summarizeNode(node, tSummary);
   const slots = outgoingSlots(node);
   // Start nodes are entry-only; nothing ever targets them, so they
   // don't need an incoming Handle. Every other node type accepts
   // incoming edges (including terminal handoff / end — they're the
   // common targets).
-  const hasTarget = node.node_type !== 'start';
+  const hasTarget = node.node_type !== "start";
   // Single-slot nodes get a single source handle floated on the right
   // edge of the card. Multi-slot nodes (condition, send_buttons,
   // send_list) render slot rows inline so each handle visually sits
@@ -155,25 +151,21 @@ function FlowNodeCard({ data, selected }: NodeProps) {
     <div
       style={
         {
-          '--nc': c.solid,
-          '--nc-soft': c.soft,
-          '--nc-ring': c.ring,
-          '--nc-text': c.text,
+          "--nc": c.solid,
+          "--nc-soft": c.soft,
+          "--nc-ring": c.ring,
+          "--nc-text": c.text,
           borderColor: selected ? c.solid : undefined,
-          boxShadow: selected
-            ? `0 0 0 1px ${c.solid}, 0 14px 36px -12px ${c.ring}`
-            : undefined,
+          boxShadow: selected ? `0 0 0 1px ${c.solid}, 0 14px 36px -12px ${c.ring}` : undefined,
         } as React.CSSProperties
       }
       className={cn(
-        'bg-card relative max-w-[260px] min-w-[220px] rounded-xl border px-3.5 py-3 text-left shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-[box-shadow,border-color]',
-        selected
-          ? 'border-[var(--nc)]'
-          : 'border-border hover:border-[var(--nc-ring)]',
+        "bg-card relative max-w-[260px] min-w-[220px] rounded-xl border px-3.5 py-3 text-left shadow-[0_2px_6px_rgba(0,0,0,0.18)] transition-[box-shadow,border-color]",
+        selected ? "border-[var(--nc)]" : "border-border hover:border-[var(--nc-ring)]",
         // Flash overrides hover/selected colors briefly. Tailwind's
         // built-in `animate-pulse` is too gentle; a ring with the
         // amber accent matches the list view's flash semantics.
-        isFlashed && '!border-amber-400 ring-2 ring-amber-400/60'
+        isFlashed && "!border-amber-400 ring-2 ring-amber-400/60",
       )}
     >
       {hasTarget && (
@@ -185,12 +177,7 @@ function FlowNodeCard({ data, selected }: NodeProps) {
       )}
 
       <div className="flex items-center gap-2">
-        <NodeIconChip
-          type={node.node_type}
-          size={24}
-          iconSize={14}
-          className="rounded-md"
-        />
+        <NodeIconChip type={node.node_type} size={24} iconSize={14} className="rounded-md" />
         <span
           className="truncate text-[10.5px] font-semibold tracking-wider uppercase"
           style={{ color: c.text }}
@@ -199,7 +186,7 @@ function FlowNodeCard({ data, selected }: NodeProps) {
         </span>
         {isEntry && (
           <span className="border-border text-muted-foreground ml-auto rounded border px-1.5 py-0.5 text-[8.5px] font-bold tracking-[0.1em] uppercase">
-            {t('badgeEntry')}
+            {t("badgeEntry")}
           </span>
         )}
       </div>
@@ -274,7 +261,7 @@ export function FlowCanvas() {
 }
 
 function FlowCanvasInner() {
-  const t = useTranslations('Flows.builder');
+  const t = useTranslations("Flows.builder");
   const {
     state,
     setState,
@@ -294,10 +281,8 @@ function FlowCanvasInner() {
   const [selectedNodeKey, setSelectedNodeKey] = useState<string | null>(null);
   const selectedNode = useMemo(
     () =>
-      selectedNodeKey
-        ? (builderNodes.find((n) => n.node_key === selectedNodeKey) ?? null)
-        : null,
-    [selectedNodeKey, builderNodes]
+      selectedNodeKey ? (builderNodes.find((n) => n.node_key === selectedNodeKey) ?? null) : null,
+    [selectedNodeKey, builderNodes],
   );
 
   const autoLayoutPositions = useMemo(() => {
@@ -311,7 +296,7 @@ function FlowCanvasInner() {
             height: NODE_HEIGHT,
           })),
           canvasEdges.map((e) => ({ source: e.source, target: e.target })),
-          { direction: 'TB' }
+          { direction: "TB" },
         )
       : null;
   }, [builderNodes]);
@@ -325,9 +310,7 @@ function FlowCanvasInner() {
     if (!autoLayoutPositions || persistedAutoLayoutRef.current) return;
     persistedAutoLayoutRef.current = true;
     updateNodePositions(
-      Object.fromEntries(
-        [...autoLayoutPositions].map(([key, pos]) => [key, pos])
-      )
+      Object.fromEntries([...autoLayoutPositions].map(([key, pos]) => [key, pos])),
     );
   }, [autoLayoutPositions, updateNodePositions]);
 
@@ -336,7 +319,7 @@ function FlowCanvasInner() {
       const fallback = autoLayoutPositions?.get(n.node_key);
       return {
         id: n.node_key,
-        type: 'flow',
+        type: "flow",
         position: {
           x: fallback?.x ?? n.position_x ?? 0,
           y: fallback?.y ?? n.position_y ?? 0,
@@ -371,22 +354,19 @@ function FlowCanvasInner() {
       sourceHandle: e.sourceHandle,
       label: e.label,
       // Mode-aware via CSS tokens so edge chrome flips with light/dark.
-      labelStyle: { fill: 'var(--muted-foreground)', fontSize: 11 },
-      labelBgStyle: { fill: 'var(--card)' },
+      labelStyle: { fill: "var(--muted-foreground)", fontSize: 11 },
+      labelBgStyle: { fill: "var(--card)" },
       labelBgPadding: [4, 2] as [number, number],
       labelBgBorderRadius: 4,
-      style: { stroke: 'var(--border)', strokeWidth: 1.5 },
+      style: { stroke: "var(--border)", strokeWidth: 1.5 },
     }));
 
     return rfEdges;
   }, [builderNodes]);
 
-  const handleNodesChange = useCallback(
-    (changes: NodeChange<RfNode<NodeData>>[]) => {
-      setRfNodes((nodes) => applyNodeChanges(changes, nodes));
-    },
-    []
-  );
+  const handleNodesChange = useCallback((changes: NodeChange<RfNode<NodeData>>[]) => {
+    setRfNodes((nodes) => applyNodeChanges(changes, nodes));
+  }, []);
 
   // Drag-to-position: React-Flow tracks the visual drag internally and
   // fires this once on release. We write the final coordinate back to
@@ -399,7 +379,7 @@ function FlowCanvasInner() {
     (_event, node) => {
       updateNodePosition(node.id, node.position.x, node.position.y);
     },
-    [updateNodePosition]
+    [updateNodePosition],
   );
 
   // Pan to the flashed node when the validator panel requests one.
@@ -417,12 +397,9 @@ function FlowCanvasInner() {
     });
   }, [flashKey, builderNodes, reactFlow]);
 
-  const handleNodeClick = useCallback(
-    (_event: React.MouseEvent, node: RfNode<NodeData>) => {
-      setSelectedNodeKey(node.id);
-    },
-    []
-  );
+  const handleNodeClick = useCallback((_event: React.MouseEvent, node: RfNode<NodeData>) => {
+    setSelectedNodeKey(node.id);
+  }, []);
 
   // Drag-to-connect: React-Flow fires onConnect when the user drops a
   // handle drag onto a target handle. We look up the source node,
@@ -432,29 +409,19 @@ function FlowCanvasInner() {
   // the next render — no need to maintain a separate edge list.
   const handleConnect = useCallback(
     (connection: Connection) => {
-      if (
-        !connection.source ||
-        !connection.target ||
-        !connection.sourceHandle
-      ) {
+      if (!connection.source || !connection.target || !connection.sourceHandle) {
         return;
       }
-      const sourceNode = builderNodes.find(
-        (n) => n.node_key === connection.source
-      );
+      const sourceNode = builderNodes.find((n) => n.node_key === connection.source);
       if (!sourceNode) return;
       // Self-loops are a footgun (a button whose target is its own
       // node = infinite reprompt). Reject silently — the user can
       // still wire one via the per-node dropdown if they really want.
       if (connection.source === connection.target) return;
-      const patch = applyEdgeConnection(
-        sourceNode,
-        connection.sourceHandle,
-        connection.target
-      );
+      const patch = applyEdgeConnection(sourceNode, connection.sourceHandle, connection.target);
       if (patch) updateNodeConfig(connection.source, patch);
     },
-    [builderNodes, updateNodeConfig]
+    [builderNodes, updateNodeConfig],
   );
 
   // Keyboard delete (Backspace / Delete) + drag-to-trash. React-Flow
@@ -470,7 +437,7 @@ function FlowCanvasInner() {
         if (selectedNodeKey === n.id) setSelectedNodeKey(null);
       }
     },
-    [removeNode, selectedNodeKey]
+    [removeNode, selectedNodeKey],
   );
 
   // Edge delete: clear the source node's slot rather than removing
@@ -482,11 +449,11 @@ function FlowCanvasInner() {
         if (!e.sourceHandle) continue;
         const sourceNode = builderNodes.find((n) => n.node_key === e.source);
         if (!sourceNode) continue;
-        const patch = applyEdgeConnection(sourceNode, e.sourceHandle, '');
+        const patch = applyEdgeConnection(sourceNode, e.sourceHandle, "");
         if (patch) updateNodeConfig(e.source, patch);
       }
     },
-    [builderNodes, updateNodeConfig]
+    [builderNodes, updateNodeConfig],
   );
 
   // Wrapped mutators that target the currently-selected node — pass to
@@ -496,7 +463,7 @@ function FlowCanvasInner() {
     (patch: Record<string, unknown>) => {
       if (selectedNodeKey) updateNodeConfig(selectedNodeKey, patch);
     },
-    [selectedNodeKey, updateNodeConfig]
+    [selectedNodeKey, updateNodeConfig],
   );
 
   const handleDeleteSelected = useCallback(() => {
@@ -513,7 +480,7 @@ function FlowCanvasInner() {
   if (rfNodes.length === 0) {
     return (
       <div className="text-muted-foreground flex h-full flex-col items-center justify-center gap-3 text-sm">
-        <p>{t('noNodesYet')}</p>
+        <p>{t("noNodesYet")}</p>
         <CanvasAddNodeButton t={t} />
       </div>
     );
@@ -537,7 +504,7 @@ function FlowCanvasInner() {
           onEdgesDelete={handleEdgesDelete}
           // Default is "Backspace" only — accept both so Mac users
           // hitting Delete (Fn+Backspace) get the same behavior.
-          deleteKeyCode={['Backspace', 'Delete']}
+          deleteKeyCode={["Backspace", "Delete"]}
           nodesConnectable={true}
           edgesFocusable={true}
           elementsSelectable={true}
@@ -548,12 +515,7 @@ function FlowCanvasInner() {
           maxZoom={1.5}
         >
           {/* Dot grid, matching the design's faint canvas backdrop. */}
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={22}
-            size={1.4}
-            color="var(--border)"
-          />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="var(--border)" />
           <Controls
             className="!border-border !bg-card [&_button]:!border-border [&_button]:!bg-card [&_button:hover]:!bg-muted [&_button_svg]:!fill-foreground !overflow-hidden !rounded-xl !border !shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)]"
             showInteractive={false}
@@ -561,9 +523,7 @@ function FlowCanvasInner() {
           <MiniMap
             pannable
             zoomable
-            nodeColor={(n) =>
-              nodeColors((n.data as NodeData).node.node_type).solid
-            }
+            nodeColor={(n) => nodeColors((n.data as NodeData).node.node_type).solid}
             nodeStrokeWidth={0}
             nodeBorderRadius={3}
             maskColor="color-mix(in oklch, var(--background) 70%, transparent)"
@@ -639,7 +599,7 @@ function NodeEditSheet({
               <span style={{ color: c.text }}>{t(`nodes.${node.node_type}.label`)}</span>
               {isEntry && (
                 <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300 uppercase">
-                  {t('badgeEntry')}
+                  {t("badgeEntry")}
                 </span>
               )}
             </SheetTitle>
@@ -664,7 +624,7 @@ function NodeEditSheet({
         <SheetFooter className="border-border border-t px-5 py-3 sm:flex-row sm:justify-between">
           {!isEntry ? (
             <Button variant="ghost" size="sm" onClick={onSetEntry}>
-              {t('setAsEntry')}
+              {t("setAsEntry")}
             </Button>
           ) : (
             <span />
@@ -676,7 +636,7 @@ function NodeEditSheet({
             className="text-red-400 hover:bg-red-500/10 hover:text-red-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            {t('deleteNode')}
+            {t("deleteNode")}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -692,16 +652,16 @@ function NodeEditSheet({
 // ============================================================
 
 const ADD_NODE_TYPES: NodeType[] = [
-  'start',
-  'send_buttons',
-  'send_list',
-  'send_message',
-  'send_media',
-  'collect_input',
-  'condition',
-  'set_tag',
-  'handoff',
-  'end',
+  "start",
+  "send_buttons",
+  "send_list",
+  "send_message",
+  "send_media",
+  "collect_input",
+  "condition",
+  "set_tag",
+  "handoff",
+  "end",
 ];
 
 function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
@@ -715,7 +675,7 @@ function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
     // .react-flow root and read its bounding rect. If we can't find
     // it (test envs, etc.), addNode's default (0, 0) is the fallback
     // and the user can drag the node into view.
-    const root = document.querySelector('.react-flow') as HTMLElement | null;
+    const root = document.querySelector(".react-flow") as HTMLElement | null;
     if (!root) return;
     const rect = root.getBoundingClientRect();
     const center = reactFlow.screenToFlowPosition({
@@ -725,26 +685,19 @@ function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
     // NODE_WIDTH / NODE_HEIGHT are the dagre layout defaults; offset
     // so the card sits visually centered rather than top-left at the
     // viewport center.
-    updateNodePosition(
-      key,
-      center.x - NODE_WIDTH / 2,
-      center.y - NODE_HEIGHT / 2
-    );
+    updateNodePosition(key, center.x - NODE_WIDTH / 2, center.y - NODE_HEIGHT / 2);
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className="bg-primary text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[13px] font-medium shadow-[0_6px_20px_-8px_rgba(0,0,0,0.5)] transition-colors"
-        aria-label={t('addNode')}
+        aria-label={t("addNode")}
       >
         <Plus className="h-4 w-4" />
-        {t('addNode')}
+        {t("addNode")}
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="border-border bg-popover w-[268px] p-1.5"
-      >
+      <DropdownMenuContent align="start" className="border-border bg-popover w-[268px] p-1.5">
         {groupNodeTypesByCategory(ADD_NODE_TYPES).map((group, i) => (
           // DropdownMenuGroup (base-ui Menu.Group) is REQUIRED: the
           // DropdownMenuLabel below is base-ui's Menu.GroupLabel, which
@@ -764,12 +717,7 @@ function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
                     onClick={() => handleAdd(t_type)}
                     className="gap-3 py-2"
                   >
-                    <NodeIconChip
-                      type={t_type}
-                      size={28}
-                      iconSize={16}
-                      className="rounded-md"
-                    />
+                    <NodeIconChip type={t_type} size={28} iconSize={16} className="rounded-md" />
                     <span className="flex flex-col">
                       <span className="text-popover-foreground text-[13px] font-semibold">
                         {t(`nodes.${t_type}.label`)}
@@ -788,5 +736,3 @@ function CanvasAddNodeButton({ t }: { t: ReturnType<typeof useTranslations> }) {
     </DropdownMenu>
   );
 }
-
-

@@ -1,27 +1,19 @@
 import { describe, it, expect } from "vitest";
-import {
-  applyNodePositions,
-  defaultConfigFor,
-  uniqueNodeKey,
-} from "./flow-editor-state";
+import { applyNodePositions, defaultConfigFor, uniqueNodeKey } from "./flow-editor-state";
 import type { BuilderNode, NodeType } from "./shared";
 
 describe("uniqueNodeKey", () => {
   it("returns the base key when it isn't taken", () => {
     expect(uniqueNodeKey("menu", [])).toBe("menu");
-    expect(
-      uniqueNodeKey("menu", [
-        { node_key: "other", node_type: "end", config: {} },
-      ]),
-    ).toBe("menu");
+    expect(uniqueNodeKey("menu", [{ node_key: "other", node_type: "end", config: {} }])).toBe(
+      "menu",
+    );
   });
 
   it("appends _2 when the base is taken", () => {
-    expect(
-      uniqueNodeKey("menu", [
-        { node_key: "menu", node_type: "end", config: {} },
-      ]),
-    ).toBe("menu_2");
+    expect(uniqueNodeKey("menu", [{ node_key: "menu", node_type: "end", config: {} }])).toBe(
+      "menu_2",
+    );
   });
 
   it("walks forward until it finds an unused suffix", () => {
@@ -132,5 +124,3 @@ describe("defaultConfigFor", () => {
     expect(defaultConfigFor("end")).toEqual({});
   });
 });
-
-

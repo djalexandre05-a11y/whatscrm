@@ -17,9 +17,18 @@ async function zfetch(apiKey: string, path: string, init: RequestInit = {}) {
     },
   });
   const text = await res.text();
-  const body = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
+  const body = text
+    ? (() => {
+        try {
+          return JSON.parse(text);
+        } catch {
+          return text;
+        }
+      })()
+    : null;
   if (!res.ok) {
-    const msg = typeof body === "string" ? body : body?.error || body?.message || `HTTP ${res.status}`;
+    const msg =
+      typeof body === "string" ? body : body?.error || body?.message || `HTTP ${res.status}`;
     throw new Error(`ZapFlow [${res.status}]: ${msg}`);
   }
   return body;
@@ -28,11 +37,17 @@ async function zfetch(apiKey: string, path: string, init: RequestInit = {}) {
 type WithKey<T> = T & { apiKey: string };
 
 export const listProfiles = createServerFn({ method: "POST" })
-  .inputValidator((d: { apiKey: string }) => { assertKey(d.apiKey); return d; })
+  .inputValidator((d: { apiKey: string }) => {
+    assertKey(d.apiKey);
+    return d;
+  })
   .handler(async ({ data }) => zfetch(data.apiKey, "/profiles?includeOverLimit=true"));
 
 export const listAccounts = createServerFn({ method: "POST" })
-  .inputValidator((d: { apiKey: string }) => { assertKey(d.apiKey); return d; })
+  .inputValidator((d: { apiKey: string }) => {
+    assertKey(d.apiKey);
+    return d;
+  })
   .handler(async ({ data }) => zfetch(data.apiKey, "/accounts?includeOverLimit=true"));
 
 type CreatePostInput = WithKey<{
@@ -71,31 +86,36 @@ type WhatsAppInput = WithKey<{
   templateName?: string;
   templateLanguage?: string;
   components?: any[];
-  mappings?: Record<string, { field: string, value?: string }>;
+  mappings?: Record<string, { field: string; value?: string }>;
   intervalSeconds?: number;
   scheduledAt?: string;
 }>;
 
 export const sendZernioDirectMessage = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{
-    accountId: string;
-    participantId: string;
-    templateName?: string;
-    language?: string;
-    templateParams?: string[];
-    headerMedia?: { type: string; link: string };
-    message?: string;
-  }>) => {
-    assertKey(d.apiKey);
-    if (!d.accountId || !d.participantId) throw new Error("Conta e destinatário são obrigatórios");
-    return d;
-  })
+  .inputValidator(
+    (
+      d: WithKey<{
+        accountId: string;
+        participantId: string;
+        templateName?: string;
+        language?: string;
+        templateParams?: string[];
+        headerMedia?: { type: string; link: string };
+        message?: string;
+      }>,
+    ) => {
+      assertKey(d.apiKey);
+      if (!d.accountId || !d.participantId)
+        throw new Error("Conta e destinatário são obrigatórios");
+      return d;
+    },
+  )
   .handler(async ({ data }) => {
     const body: any = {
       accountId: data.accountId,
       participantId: data.participantId,
     };
-    
+
     if (data.templateName) {
       body.templateName = data.templateName;
       if (data.language) body.templateLanguage = data.language;
@@ -105,7 +125,7 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     if (data.message?.trim()) {
       body.message = data.message;
     }
-    
+
     return zfetch(data.apiKey, `/inbox/conversations`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -128,11 +148,11 @@ export const sendWhatsAppBroadcast = createServerFn({ method: "POST" })
       name: data.name,
     };
     if (data.templateName) {
-      body.template = { 
-        name: data.templateName, 
+      body.template = {
+        name: data.templateName,
         language: data.templateLanguage || "pt_BR",
         ...(data.components?.length ? { components: data.components } : {}),
-        ...(data.mappings ? { variableMapping: data.mappings } : {})
+        ...(data.mappings ? { variableMapping: data.mappings } : {}),
       };
       // Fallback message just in case the API also allows it alongside the template
       if (data.message?.trim()) {
@@ -149,15 +169,22 @@ export const sendWhatsAppBroadcast = createServerFn({ method: "POST" })
 
 // ============ Inbox / DMs ============
 export const listConversations = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{
-    profileId?: string;
-    accountId?: string;
-    platform?: string;
-    status?: "active" | "archived";
-    sortOrder?: "asc" | "desc";
-    limit?: number;
-    cursor?: string;
-  }>) => { assertKey(d.apiKey); return d; })
+  .inputValidator(
+    (
+      d: WithKey<{
+        profileId?: string;
+        accountId?: string;
+        platform?: string;
+        status?: "active" | "archived";
+        sortOrder?: "asc" | "desc";
+        limit?: number;
+        cursor?: string;
+      }>,
+    ) => {
+      assertKey(d.apiKey);
+      return d;
+    },
+  )
   .handler(async ({ data }): Promise<any> => {
     const all: any[] = [];
     let cursor: string | undefined = data.cursor;
@@ -191,52 +218,67 @@ export const listConversationMessages = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const q = new URLSearchParams({ accountId: data.accountId, sortOrder: "desc", limit: "100" });
     if (data.cursor) q.set("cursor", data.cursor);
-    return zfetch(data.apiKey, `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages?${q.toString()}`);
+    return zfetch(
+      data.apiKey,
+      `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages?${q.toString()}`,
+    );
   });
 
 export const sendConversationMessage = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{ 
-    conversationId: string; 
-    accountId: string; 
-    message?: string;
-    attachmentUrl?: string;
-    attachmentType?: "image" | "video" | "audio" | "file";
-    voiceNote?: boolean;
-  }>) => {
-    assertKey(d.apiKey);
-    if (!d.conversationId) throw new Error("conversationId obrigatório");
-    if (!d.accountId) throw new Error("accountId obrigatório");
-    if (!d.message?.trim() && !d.attachmentUrl) throw new Error("Mensagem vazia");
-    return d;
-  })
+  .inputValidator(
+    (
+      d: WithKey<{
+        conversationId: string;
+        accountId: string;
+        message?: string;
+        attachmentUrl?: string;
+        attachmentType?: "image" | "video" | "audio" | "file";
+        voiceNote?: boolean;
+      }>,
+    ) => {
+      assertKey(d.apiKey);
+      if (!d.conversationId) throw new Error("conversationId obrigatório");
+      if (!d.accountId) throw new Error("accountId obrigatório");
+      if (!d.message?.trim() && !d.attachmentUrl) throw new Error("Mensagem vazia");
+      return d;
+    },
+  )
   .handler(async ({ data }) => {
-    return zfetch(data.apiKey, `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages`, {
-      method: "POST",
-      body: JSON.stringify({ 
-        accountId: data.accountId, 
-        message: data.message || undefined,
-        attachmentUrl: data.attachmentUrl || undefined,
-        attachmentType: data.attachmentType || undefined,
-        voiceNote: data.voiceNote || undefined,
-      }),
-    });
+    return zfetch(
+      data.apiKey,
+      `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          accountId: data.accountId,
+          message: data.message || undefined,
+          attachmentUrl: data.attachmentUrl || undefined,
+          attachmentType: data.attachmentType || undefined,
+          voiceNote: data.voiceNote || undefined,
+        }),
+      },
+    );
   });
 
 export const sendConversationTemplate = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{
-    accountId: string;
-    participantId: string;
-    templateName: string;
-    language: string;
-    templateParams?: string[];
-    headerMedia?: { type: string; link: string };
-  }>) => {
-    assertKey(d.apiKey);
-    if (!d.participantId) throw new Error("participantId obrigatório");
-    if (!d.accountId) throw new Error("accountId obrigatório");
-    if (!d.templateName) throw new Error("Template obrigatório");
-    return d;
-  })
+  .inputValidator(
+    (
+      d: WithKey<{
+        accountId: string;
+        participantId: string;
+        templateName: string;
+        language: string;
+        templateParams?: string[];
+        headerMedia?: { type: string; link: string };
+      }>,
+    ) => {
+      assertKey(d.apiKey);
+      if (!d.participantId) throw new Error("participantId obrigatório");
+      if (!d.accountId) throw new Error("accountId obrigatório");
+      if (!d.templateName) throw new Error("Template obrigatório");
+      return d;
+    },
+  )
   .handler(async ({ data }) => {
     return zfetch(data.apiKey, `/inbox/conversations`, {
       method: "POST",
@@ -259,10 +301,14 @@ export const markConversationRead = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
-    return zfetch(data.apiKey, `/inbox/conversations/${encodeURIComponent(data.conversationId)}/read`, {
-      method: "POST",
-      body: JSON.stringify({ accountId: data.accountId }),
-    });
+    return zfetch(
+      data.apiKey,
+      `/inbox/conversations/${encodeURIComponent(data.conversationId)}/read`,
+      {
+        method: "POST",
+        body: JSON.stringify({ accountId: data.accountId }),
+      },
+    );
   });
 
 // ============ WhatsApp Templates ============
@@ -273,24 +319,38 @@ export const listWhatsAppTemplates = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
-    return zfetch(data.apiKey, `/whatsapp/templates?accountId=${encodeURIComponent(data.accountId)}`);
+    return zfetch(
+      data.apiKey,
+      `/whatsapp/templates?accountId=${encodeURIComponent(data.accountId)}`,
+    );
   });
 
-type TplComponent = { type: string; format?: string; text?: string; example?: any; buttons?: any[] };
+type TplComponent = {
+  type: string;
+  format?: string;
+  text?: string;
+  example?: any;
+  buttons?: any[];
+};
 export const createWhatsAppTemplate = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{
-    accountId: string;
-    name: string;
-    category: "MARKETING" | "UTILITY" | "AUTHENTICATION";
-    language: string;
-    components: TplComponent[];
-  }>) => {
-    assertKey(d.apiKey);
-    if (!d.accountId) throw new Error("accountId obrigatório");
-    if (!/^[a-z][a-z0-9_]*$/.test(d.name)) throw new Error("Nome deve estar em snake_case (ex: boas_vindas)");
-    if (!d.components?.length) throw new Error("Adicione ao menos um componente (corpo)");
-    return d;
-  })
+  .inputValidator(
+    (
+      d: WithKey<{
+        accountId: string;
+        name: string;
+        category: "MARKETING" | "UTILITY" | "AUTHENTICATION";
+        language: string;
+        components: TplComponent[];
+      }>,
+    ) => {
+      assertKey(d.apiKey);
+      if (!d.accountId) throw new Error("accountId obrigatório");
+      if (!/^[a-z][a-z0-9_]*$/.test(d.name))
+        throw new Error("Nome deve estar em snake_case (ex: boas_vindas)");
+      if (!d.components?.length) throw new Error("Adicione ao menos um componente (corpo)");
+      return d;
+    },
+  )
   .handler(async ({ data }) => {
     const { apiKey, ...body } = data;
     return zfetch(apiKey, `/whatsapp/templates`, {
@@ -308,40 +368,56 @@ export const deleteWhatsAppTemplate = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const q = new URLSearchParams({ accountId: data.accountId });
     if (data.name) q.set("name", data.name);
-    return zfetch(data.apiKey, `/whatsapp/templates/${encodeURIComponent(data.templateId)}?${q.toString()}`, {
-      method: "DELETE",
-    });
+    return zfetch(
+      data.apiKey,
+      `/whatsapp/templates/${encodeURIComponent(data.templateId)}?${q.toString()}`,
+      {
+        method: "DELETE",
+      },
+    );
   });
 
 export const uploadMediaDirect = createServerFn({ method: "POST" })
   .validator((d: FormData) => {
     return d;
   })
-  .handler(async ({ data }): Promise<{ url: string; filename: string; contentType: string; size: number }> => {
-    const apiKey = data.get("apiKey") as string;
-    const file = data.get("file") as Blob;
-    const filename = data.get("filename") as string;
-    const contentType = data.get("contentType") as string;
+  .handler(
+    async ({
+      data,
+    }): Promise<{ url: string; filename: string; contentType: string; size: number }> => {
+      const apiKey = data.get("apiKey") as string;
+      const file = data.get("file") as Blob;
+      const filename = data.get("filename") as string;
+      const contentType = data.get("contentType") as string;
 
-    assertKey(apiKey);
-    if (!file) throw new Error("Arquivo obrigatório");
+      assertKey(apiKey);
+      if (!file) throw new Error("Arquivo obrigatório");
 
-    const form = new FormData();
-    form.append("file", file, filename);
-    form.append("contentType", contentType);
-    const res = await fetch(`${BASE}/media/upload-direct`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: form,
-    });
-    const text = await res.text();
-    const body = text ? (() => { try { return JSON.parse(text); } catch { return text; } })() : null;
-    if (!res.ok) {
-      const msg = typeof body === "string" ? body : (body as any)?.error || `HTTP ${res.status}`;
-      throw new Error(`ZapFlow upload [${res.status}]: ${msg}`);
-    }
-    return body as any;
-  });
+      const form = new FormData();
+      form.append("file", file, filename);
+      form.append("contentType", contentType);
+      const res = await fetch(`${BASE}/media/upload-direct`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form,
+      });
+      const text = await res.text();
+      const body = text
+        ? (() => {
+            try {
+              return JSON.parse(text);
+            } catch {
+              return text;
+            }
+          })()
+        : null;
+      if (!res.ok) {
+        const msg = typeof body === "string" ? body : (body as any)?.error || `HTTP ${res.status}`;
+        throw new Error(`ZapFlow upload [${res.status}]: ${msg}`);
+      }
+      return body as any;
+    },
+  );
 
 // ============ Connect WhatsApp (OAuth + Credentials) ============
 export const getWhatsAppConnectUrl = createServerFn({ method: "POST" })
@@ -358,25 +434,27 @@ export const getWhatsAppConnectUrl = createServerFn({ method: "POST" })
   });
 
 export const connectWhatsAppCredentials = createServerFn({ method: "POST" })
-  .inputValidator((d: {
-    apiKey?: string;
-    profileId?: string;
-    accessToken: string;
-    wabaId: string;
-    phoneNumberId: string;
-  }) => {
-    if (!d.accessToken?.trim() || !d.wabaId?.trim() || !d.phoneNumberId?.trim()) {
-      throw new Error("Preencha todos os campos");
-    }
-    return {
-      ...d,
-      apiKey: d.apiKey?.trim() || undefined,
-      profileId: d.profileId?.trim() || undefined,
-      accessToken: d.accessToken.trim(),
-      wabaId: d.wabaId.trim(),
-      phoneNumberId: d.phoneNumberId.trim(),
-    };
-  })
+  .inputValidator(
+    (d: {
+      apiKey?: string;
+      profileId?: string;
+      accessToken: string;
+      wabaId: string;
+      phoneNumberId: string;
+    }) => {
+      if (!d.accessToken?.trim() || !d.wabaId?.trim() || !d.phoneNumberId?.trim()) {
+        throw new Error("Preencha todos os campos");
+      }
+      return {
+        ...d,
+        apiKey: d.apiKey?.trim() || undefined,
+        profileId: d.profileId?.trim() || undefined,
+        accessToken: d.accessToken.trim(),
+        wabaId: d.wabaId.trim(),
+        phoneNumberId: d.phoneNumberId.trim(),
+      };
+    },
+  )
   .handler(async ({ data }) => {
     if (data.apiKey && data.profileId) {
       const { apiKey, ...body } = data;
@@ -386,12 +464,17 @@ export const connectWhatsAppCredentials = createServerFn({ method: "POST" })
       });
     }
 
-    const graphUrl = new URL(`https://graph.facebook.com/v23.0/${encodeURIComponent(data.wabaId)}/phone_numbers`);
-    graphUrl.searchParams.set("fields", "id,display_phone_number,verified_name,quality_rating,code_verification_status");
+    const graphUrl = new URL(
+      `https://graph.facebook.com/v23.0/${encodeURIComponent(data.wabaId)}/phone_numbers`,
+    );
+    graphUrl.searchParams.set(
+      "fields",
+      "id,display_phone_number,verified_name,quality_rating,code_verification_status",
+    );
     const response = await fetch(graphUrl, {
       headers: { Authorization: `Bearer ${data.accessToken}` },
     });
-    const result = await response.json() as {
+    const result = (await response.json()) as {
       data?: Array<{
         id?: string;
         display_phone_number?: string;

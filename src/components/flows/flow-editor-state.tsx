@@ -46,10 +46,7 @@ import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 
-import {
-  validateFlowForActivation,
-  type ValidationIssue,
-} from "@/lib/flows/validate";
+import { validateFlowForActivation, type ValidationIssue } from "@/lib/flows/validate";
 import { useTranslations } from "@/lib/next-intl";
 import { unlinkNodeReferences } from "@/lib/flows/edges";
 import type { FlowNodeRow, FlowRow } from "@/lib/flows/types";
@@ -81,11 +78,7 @@ export interface FlowEditorContextValue {
    * EntryPicker) which mutate multiple fields atomically — granular
    * setters below would force them to fan out the update.
    */
-  setState: (
-    updaterOrValue:
-      | BuilderState
-      | ((prev: BuilderState) => BuilderState),
-  ) => void;
+  setState: (updaterOrValue: BuilderState | ((prev: BuilderState) => BuilderState)) => void;
   dirty: boolean;
   saving: boolean;
   activating: boolean;
@@ -99,9 +92,7 @@ export interface FlowEditorContextValue {
   updateNode: (key: string, patch: Partial<BuilderNode>) => void;
   updateNodeConfig: (key: string, patch: Record<string, unknown>) => void;
   updateNodePosition: (key: string, x: number, y: number) => void;
-  updateNodePositions: (
-    positions: Record<string, { x: number; y: number }>,
-  ) => void;
+  updateNodePositions: (positions: Record<string, { x: number; y: number }>) => void;
   removeNode: (key: string) => void;
 
   // Actions
@@ -153,9 +144,7 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
         sections: [
           {
             title: "",
-            rows: [
-              { reply_id: "row_1", title: "Option 1", next_node_key: "" },
-            ],
+            rows: [{ reply_id: "row_1", title: "Option 1", next_node_key: "" }],
           },
         ],
       };
@@ -216,9 +205,7 @@ const FlowEditorCtx = createContext<FlowEditorContextValue | null>(null);
 export function useFlowEditor(): FlowEditorContextValue {
   const ctx = useContext(FlowEditorCtx);
   if (!ctx) {
-    throw new Error(
-      "useFlowEditor must be called inside <FlowEditorProvider>",
-    );
+    throw new Error("useFlowEditor must be called inside <FlowEditorProvider>");
   }
   return ctx;
 }
@@ -233,11 +220,7 @@ interface ProviderProps {
   children: ReactNode;
 }
 
-export function FlowEditorProvider({
-  initialFlow,
-  initialNodes,
-  children,
-}: ProviderProps) {
+export function FlowEditorProvider({ initialFlow, initialNodes, children }: ProviderProps) {
   const router = useRouter();
   const t = useTranslations("Flows.editorState");
 
@@ -324,10 +307,7 @@ export function FlowEditorProvider({
       ),
     [state],
   );
-  const canActivate = useMemo(
-    () => issues.every((i) => i.severity !== "error"),
-    [issues],
-  );
+  const canActivate = useMemo(() => issues.every((i) => i.severity !== "error"), [issues]);
 
   // ---- Save (PUT) ----
   const save = useCallback(async () => {
@@ -343,7 +323,7 @@ export function FlowEditorProvider({
           entry_node_id: state.entry_node_id,
         })
         .eq("id", initialFlow.id);
-      
+
       if (flowError) {
         throw new Error(flowError.message ?? "Save failed");
       }
@@ -359,18 +339,16 @@ export function FlowEditorProvider({
       }
 
       if (state.nodes.length > 0) {
-        const { error: insertError } = await supabase
-          .from("flow_nodes")
-          .insert(
-            state.nodes.map((n) => ({
-              flow_id: initialFlow.id,
-              node_key: n.node_key,
-              node_type: n.node_type,
-              config: n.config as any,
-              position_x: n.position_x ?? 0,
-              position_y: n.position_y ?? 0,
-            }))
-          );
+        const { error: insertError } = await supabase.from("flow_nodes").insert(
+          state.nodes.map((n) => ({
+            flow_id: initialFlow.id,
+            node_key: n.node_key,
+            node_type: n.node_type,
+            config: n.config as any,
+            position_x: n.position_x ?? 0,
+            position_y: n.position_y ?? 0,
+          })),
+        );
 
         if (insertError) {
           throw new Error(insertError.message ?? "Save failed (nodes insertion)");
@@ -412,7 +390,7 @@ export function FlowEditorProvider({
             ? t("statusActivated")
             : next === "archived"
               ? t("statusArchived")
-              : t("statusDraft")
+              : t("statusDraft"),
         );
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Status update failed";
@@ -431,11 +409,8 @@ export function FlowEditorProvider({
     );
     if (!yes) return;
     try {
-      const { error } = await supabase
-        .from("flows")
-        .delete()
-        .eq("id", initialFlow.id);
-        
+      const { error } = await supabase.from("flows").delete().eq("id", initialFlow.id);
+
       if (error) throw new Error(error.message ?? "Delete failed");
       router.navigate({ to: "/fluxos" });
     } catch (err) {
@@ -449,9 +424,7 @@ export function FlowEditorProvider({
     (key: string, patch: Partial<BuilderNode>) => {
       setState((s) => ({
         ...s,
-        nodes: s.nodes.map((n) =>
-          n.node_key === key ? { ...n, ...patch } : n,
-        ),
+        nodes: s.nodes.map((n) => (n.node_key === key ? { ...n, ...patch } : n)),
       }));
     },
     [setState],
@@ -462,9 +435,7 @@ export function FlowEditorProvider({
       setState((s) => ({
         ...s,
         nodes: s.nodes.map((n) =>
-          n.node_key === key
-            ? { ...n, config: { ...n.config, ...configPatch } }
-            : n,
+          n.node_key === key ? { ...n, config: { ...n.config, ...configPatch } } : n,
         ),
       }));
     },
@@ -476,27 +447,22 @@ export function FlowEditorProvider({
       setState((s) => ({
         ...s,
         nodes: s.nodes.map((n) =>
-          n.node_key === key
-            ? { ...n, position_x: Math.round(x), position_y: Math.round(y) }
-            : n,
+          n.node_key === key ? { ...n, position_x: Math.round(x), position_y: Math.round(y) } : n,
         ),
       }));
     },
     [setState],
   );
 
-  const updateNodePositions = useCallback(
-    (positions: Record<string, { x: number; y: number }>) => {
-      // Initial Dagre layout hydration should not dirty the editor:
-      // opening a legacy all-zero flow must not enable Save or arm
-      // beforeunload before the user actually edits anything.
-      setStateRaw((s) => ({
-        ...s,
-        nodes: applyNodePositions(s.nodes, positions),
-      }));
-    },
-    [],
-  );
+  const updateNodePositions = useCallback((positions: Record<string, { x: number; y: number }>) => {
+    // Initial Dagre layout hydration should not dirty the editor:
+    // opening a legacy all-zero flow must not enable Save or arm
+    // beforeunload before the user actually edits anything.
+    setStateRaw((s) => ({
+      ...s,
+      nodes: applyNodePositions(s.nodes, positions),
+    }));
+  }, []);
 
   const addNode = useCallback(
     (type: NodeType): string => {
@@ -517,8 +483,7 @@ export function FlowEditorProvider({
           // If this is the first node and it's a start, pick it as
           // the entry automatically. Saves a click.
           entry_node_id:
-            s.entry_node_id ??
-            (type === "start" ? node_key : s.entry_node_id ?? null),
+            s.entry_node_id ?? (type === "start" ? node_key : (s.entry_node_id ?? null)),
         };
       });
       return createdKey;
@@ -591,5 +556,3 @@ export function FlowEditorProvider({
 
   return <FlowEditorCtx.Provider value={value}>{children}</FlowEditorCtx.Provider>;
 }
-
-

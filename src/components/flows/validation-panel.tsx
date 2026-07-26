@@ -79,10 +79,8 @@ export function IssueLine({
   onJump?: (key: string) => void;
   t?: ReturnType<typeof useTranslations>;
 }) {
-  const tone =
-    issue.severity === "error" ? "text-red-300" : "text-amber-300";
-  const iconTone =
-    issue.severity === "error" ? "text-red-400" : "text-amber-400";
+  const tone = issue.severity === "error" ? "text-red-300" : "text-amber-300";
+  const iconTone = issue.severity === "error" ? "text-red-400" : "text-amber-400";
   const body = (
     <>
       <CircleAlert className={cn("mt-0.5 h-3 w-3 shrink-0", iconTone)} />
@@ -109,22 +107,15 @@ export function IssueLine({
           "flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors hover:bg-muted/60",
           tone,
         )}
-        aria-label={t ? t("jumpToNode", { key: issue.node_key! }) : `Jump to node ${issue.node_key}`}
+        aria-label={
+          t ? t("jumpToNode", { key: issue.node_key! }) : `Jump to node ${issue.node_key}`
+        }
       >
         {body}
       </button>
     );
   }
   return (
-    <div
-      className={cn(
-        "flex items-start gap-2 rounded-md px-2 py-1 text-xs",
-        tone,
-      )}
-    >
-      {body}
-    </div>
+    <div className={cn("flex items-start gap-2 rounded-md px-2 py-1 text-xs", tone)}>{body}</div>
   );
 }
-
-

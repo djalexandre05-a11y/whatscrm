@@ -209,5 +209,3 @@ function SegButton({
     </button>
   );
 }
-
-

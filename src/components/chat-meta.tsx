@@ -2,10 +2,35 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Send, Search, MessageCircle, Plus, RefreshCw, Paperclip, Wand2, Mic, Trash2, Image as ImageIcon, Video, File as FileIcon, X, Camera } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  Search,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Paperclip,
+  Wand2,
+  Mic,
+  Trash2,
+  Image as ImageIcon,
+  Video,
+  File as FileIcon,
+  X,
+  Camera,
+} from "lucide-react";
 import imageCompression from "browser-image-compression";
 
-import { metaSendText, metaSendTemplate, metaListTemplates, metaSendMedia, metaSendMediaById, metaUploadMedia, metaUpdateProfilePicture, metaGetBusinessProfile } from "@/lib/meta.functions";
+import {
+  metaSendText,
+  metaSendTemplate,
+  metaListTemplates,
+  metaSendMedia,
+  metaSendMediaById,
+  metaUploadMedia,
+  metaUpdateProfilePicture,
+  metaGetBusinessProfile,
+} from "@/lib/meta.functions";
 import { fetchIncomingMessages, deleteIncomingConversation } from "@/lib/incoming.functions";
 import { generateDraft } from "@/lib/ai.functions";
 import { supabase } from "@/lib/supabase";
@@ -13,7 +38,13 @@ import { useAuth } from "@/components/auth-provider";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/app-ui";
 import type { ZapAccount } from "@/lib/account";
@@ -44,13 +75,25 @@ const storeKey = (phoneNumberId: string) => `zapflow.meta.chats.${phoneNumberId}
 
 function loadConvs(phoneNumberId: string): Conv[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem(storeKey(phoneNumberId)) || "[]"); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(storeKey(phoneNumberId)) || "[]");
+  } catch {
+    return [];
+  }
 }
 function saveConvs(phoneNumberId: string, list: Conv[]) {
   localStorage.setItem(storeKey(phoneNumberId), JSON.stringify(list));
 }
 
-export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: ZapAccount; allAccounts?: ZapAccount[]; onSwitchAccount?: (id: string) => void }) {
+export function ChatMeta({
+  account,
+  allAccounts,
+  onSwitchAccount,
+}: {
+  account: ZapAccount;
+  allAccounts?: ZapAccount[];
+  onSwitchAccount?: (id: string) => void;
+}) {
   const phoneNumberId = account.phoneNumberId!;
   const accessToken = account.accessToken!;
   const wabaId = account.wabaId!;
@@ -83,8 +126,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
   const [reply, setReply] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
-  const [templateMappings, setTemplateMappings] = useState<Record<string, { type: 'field' | 'custom', value: string }>>({});
-  
+  const [templateMappings, setTemplateMappings] = useState<
+    Record<string, { type: "field" | "custom"; value: string }>
+  >({});
+
   useEffect(() => {
     if (!tplPick) {
       setTemplateMappings({});
@@ -98,16 +143,19 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       setTemplateMappings({});
     }
   }, [tplPick, phoneNumberId]);
-  
+
   useEffect(() => {
     if (!tplPick) return;
-    localStorage.setItem(`zapflow.tplMap.${phoneNumberId}.${tplPick}`, JSON.stringify(templateMappings));
+    localStorage.setItem(
+      `zapflow.tplMap.${phoneNumberId}.${tplPick}`,
+      JSON.stringify(templateMappings),
+    );
   }, [templateMappings, tplPick, phoneNumberId]);
   const [newOpen, setNewOpen] = useState(false);
   const [newPhone, setNewPhone] = useState("");
   const [newName, setNewName] = useState("");
-  const [contacts, setContacts] = useState<{ id: string, name: string, phone: string }[]>([]);
-  
+  const [contacts, setContacts] = useState<{ id: string; name: string; phone: string }[]>([]);
+
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -126,7 +174,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     onSuccess: () => {
       toast.success("Foto de perfil atualizada!");
       // Recarrega a foto após alguns segundos (Meta pode demorar para propagar)
-      setTimeout(() => queryClient.invalidateQueries({ queryKey: ["meta-business-profile", phoneNumberId] }), 3000);
+      setTimeout(
+        () => queryClient.invalidateQueries({ queryKey: ["meta-business-profile", phoneNumberId] }),
+        3000,
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -143,8 +194,13 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     load();
   }, [user]);
 
-  useEffect(() => { setConvs(loadConvs(phoneNumberId)); setSelectedId(null); }, [phoneNumberId]);
-  useEffect(() => { saveConvs(phoneNumberId, convs); }, [phoneNumberId, convs]);
+  useEffect(() => {
+    setConvs(loadConvs(phoneNumberId));
+    setSelectedId(null);
+  }, [phoneNumberId]);
+  useEffect(() => {
+    saveConvs(phoneNumberId, convs);
+  }, [phoneNumberId, convs]);
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [selectedId, convs]);
@@ -158,7 +214,14 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       try {
         const since = localStorage.getItem(sinceKey) || undefined;
         const res: any = await fetchInFn({ data: { phoneNumberId, sinceIso: since } });
-        const rows: Array<{ id: string; from_number: string; from_name: string | null; message_text: string | null; wa_message_id: string; received_at: string }> = res?.messages ?? [];
+        const rows: Array<{
+          id: string;
+          from_number: string;
+          from_name: string | null;
+          message_text: string | null;
+          wa_message_id: string;
+          received_at: string;
+        }> = res?.messages ?? [];
         if (!alive || rows.length === 0) return;
         setConvs((prev) => {
           const map = new Map(prev.map((c) => [c.id, c] as const));
@@ -177,8 +240,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 ...existing,
-                name: existing.name === existing.id ? (r.from_name || existing.name) : existing.name,
-                messages: [...existing.messages, msg].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+                name: existing.name === existing.id ? r.from_name || existing.name : existing.name,
+                messages: [...existing.messages, msg].sort(
+                  (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+                ),
                 updatedAt: r.received_at,
                 unread: isOpen ? 0 : (existing.unread || 0) + 1,
               });
@@ -206,11 +271,16 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     };
     tick();
     const iv = window.setInterval(tick, 5000);
-    return () => { alive = false; window.clearInterval(iv); };
+    return () => {
+      alive = false;
+      window.clearInterval(iv);
+    };
   }, [phoneNumberId, fetchInFn]);
 
   const selectedIdRef = useRef<string | null>(null);
-  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   const tplQ = useQuery({
     queryKey: ["meta-tpl", wabaId],
@@ -224,14 +294,15 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     return list
       .filter((t: any) => String(t.status || "").toUpperCase() === "APPROVED")
       .map((t: any) => {
-        const body = t.components?.find((c: any) => c.type === "BODY")?.text || `[template] ${t.name}`;
+        const body =
+          t.components?.find((c: any) => c.type === "BODY")?.text || `[template] ${t.name}`;
         const headerComponent = t.components?.find((c: any) => c.type === "HEADER");
         // header_handle é o media ID já salvo na Meta quando o template foi criado
         const headerHandle = headerComponent?.example?.header_handle?.[0] || null;
-        return { 
-          name: t.name as string, 
-          language: t.language as string, 
-          body, 
+        return {
+          name: t.name as string,
+          language: t.language as string,
+          body,
           headerFormat: headerComponent?.format || "NONE",
           defaultMediaUrl: (t as any).defaultMediaUrl || null,
           headerHandle,
@@ -254,22 +325,36 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     const phone = newPhone.replace(/\D/g, "");
     if (!phone) return toast.error("Informe um número");
     if (convs.some((c) => c.id === phone)) {
-      setSelectedId(phone); setNewOpen(false); setNewPhone(""); setNewName(""); return;
+      setSelectedId(phone);
+      setNewOpen(false);
+      setNewPhone("");
+      setNewName("");
+      return;
     }
     const now = new Date().toISOString();
-    setConvs((prev) => [{ id: phone, name: newName || phone, messages: [], updatedAt: now, unread: 0 }, ...prev]);
+    setConvs((prev) => [
+      { id: phone, name: newName || phone, messages: [], updatedAt: now, unread: 0 },
+      ...prev,
+    ]);
     setSelectedId(phone);
-    setNewOpen(false); setNewPhone(""); setNewName("");
+    setNewOpen(false);
+    setNewPhone("");
+    setNewName("");
   };
 
-  const startContactConv = (c: { phone: string, name: string }) => {
+  const startContactConv = (c: { phone: string; name: string }) => {
     const phone = c.phone.replace(/\D/g, "");
     if (!phone) return;
     if (convs.some((conv) => conv.id === phone)) {
-      setSelectedId(phone); setNewOpen(false); return;
+      setSelectedId(phone);
+      setNewOpen(false);
+      return;
     }
     const now = new Date().toISOString();
-    setConvs((prev) => [{ id: phone, name: c.name || phone, messages: [], updatedAt: now, unread: 0 }, ...prev]);
+    setConvs((prev) => [
+      { id: phone, name: c.name || phone, messages: [], updatedAt: now, unread: 0 },
+      ...prev,
+    ]);
     setSelectedId(phone);
     setNewOpen(false);
   };
@@ -288,7 +373,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       updateConv(selected!.id, (c) => ({
         ...c,
         updatedAt: now,
-        messages: [...c.messages, { id: metaId, direction: "outgoing", message: text, createdAt: now }],
+        messages: [
+          ...c.messages,
+          { id: metaId, direction: "outgoing", message: text, createdAt: now },
+        ],
       }));
       setReply("");
     },
@@ -298,16 +386,17 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
   const mediaMut = useMutation({
     mutationFn: async (originalFile: File) => {
       if (!selected) throw new Error("Selecione uma conversa");
-      
+
       let file = originalFile;
       let type = "document";
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
-      
-      const isImage = file.type.startsWith("image/") || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
-      
+      const ext = file.name.split(".").pop()?.toLowerCase() || "";
+
+      const isImage =
+        file.type.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
+
       if (isImage) {
         type = "image";
-        // A API oficial do WhatsApp recomenda imagens de no máximo 5MB. 
+        // A API oficial do WhatsApp recomenda imagens de no máximo 5MB.
         // Além disso, a Vercel tem um limite de payload de 4.5MB.
         // Portanto, se a imagem for maior que 4MB, nós vamos comprimi-la magicamente no navegador!
         if (file.size > 4 * 1024 * 1024) {
@@ -316,7 +405,7 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
             const options = {
               maxSizeMB: 3.5, // Garante que ficará abaixo do limite da Vercel (4.5MB) e da Meta (5MB)
               maxWidthOrHeight: 1920,
-              useWebWorker: true
+              useWebWorker: true,
             };
             const compressedBlob = await imageCompression(file, options);
             file = new File([compressedBlob], file.name, {
@@ -327,9 +416,9 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
             // Se falhar a compressão, tenta enviar a original mesmo (vai cair no fallback de vídeo)
           }
         }
-      } else if (file.type.startsWith("video/") || ['mp4', 'webm', 'mov'].includes(ext)) {
+      } else if (file.type.startsWith("video/") || ["mp4", "webm", "mov"].includes(ext)) {
         type = "video";
-      } else if (file.type.startsWith("audio/") || ['mp3', 'ogg', 'wav'].includes(ext)) {
+      } else if (file.type.startsWith("audio/") || ["mp3", "ogg", "wav"].includes(ext)) {
         type = "audio";
       }
 
@@ -338,7 +427,7 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       const isSmallEnough = file.size < 4.2 * 1024 * 1024;
 
       if (!isSmallEnough) {
-        // Arquivos pesados (vídeos): Fazemos o upload direto pelo navegador 
+        // Arquivos pesados (vídeos): Fazemos o upload direto pelo navegador
         // para contornar o limite de 4.5MB do Vercel.
         const formData = new FormData();
         formData.append("messaging_product", "whatsapp");
@@ -354,23 +443,33 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
 
         const uploadBody = await uploadRes.json();
         if (!uploadRes.ok) {
-          throw new Error(`Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
+          throw new Error(
+            `Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`,
+          );
         }
 
         const mediaId = uploadBody.id;
 
-        const res: any = await sendMediaByIdFn({ 
-          data: { accessToken, phoneNumberId, to: selected.id, mediaId, type, filename: file.name } 
+        const res: any = await sendMediaByIdFn({
+          data: { accessToken, phoneNumberId, to: selected.id, mediaId, type, filename: file.name },
         });
 
         const now = new Date().toISOString();
         const typeStr = res._type ? `[${res._type}]` : `[${type}]`;
         const metaId = res?.messages?.[0]?.id || `${Date.now()}`;
-        
+
         updateConv(selected.id, (c) => ({
           ...c,
           updatedAt: now,
-          messages: [...c.messages, { id: metaId, direction: "outgoing", message: `${typeStr}|${res._mediaId}|${file.name}`, createdAt: now }],
+          messages: [
+            ...c.messages,
+            {
+              id: metaId,
+              direction: "outgoing",
+              message: `${typeStr}|${res._mediaId}|${file.name}`,
+              createdAt: now,
+            },
+          ],
         }));
         return;
       }
@@ -388,11 +487,19 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       const now = new Date().toISOString();
       const typeStr = res._type ? `[${res._type}]` : `[${type}]`;
       const metaId = res?.messages?.[0]?.id || `${Date.now()}`;
-      
+
       updateConv(selected.id, (c) => ({
         ...c,
         updatedAt: now,
-        messages: [...c.messages, { id: metaId, direction: "outgoing", message: `${typeStr}|${res._mediaId}|${file.name}`, createdAt: now }],
+        messages: [
+          ...c.messages,
+          {
+            id: metaId,
+            direction: "outgoing",
+            message: `${typeStr}|${res._mediaId}|${file.name}`,
+            createdAt: now,
+          },
+        ],
       }));
     },
     onSuccess: () => toast.success("Arquivo enviado"),
@@ -403,19 +510,23 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     mutationFn: async () => {
       if (!selected) throw new Error("Selecione uma conversa");
       let aiSettings;
-      try { aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}"); } catch {}
-      
+      try {
+        aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
+      } catch {}
+
       if (!aiSettings?.openaiKey) {
         throw new Error("Chave da OpenAI não configurada. Acesse Configurações.");
       }
 
       // Grab last 10 messages for context
-      const history = selected.messages.slice(-10).map(m => ({
+      const history = selected.messages.slice(-10).map((m) => ({
         role: m.direction, // "incoming" or "outgoing"
-        content: m.message
+        content: m.message,
       }));
 
-      return aiDraftFn({ data: { apiKey: aiSettings.openaiKey, systemPrompt: aiSettings.prompt || "", history } });
+      return aiDraftFn({
+        data: { apiKey: aiSettings.openaiKey, systemPrompt: aiSettings.prompt || "", history },
+      });
     },
     onSuccess: (res: any) => {
       setReply(res?.text || "");
@@ -455,10 +566,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
 
       mediaRecorder.onstop = () => {
         if (audioChunksRef.current.length > 0) {
-          // Meta API only accepts specific mime types. WebM is not supported, 
+          // Meta API only accepts specific mime types. WebM is not supported,
           // so we fake it as mp4 which Meta's transcoder handles fine.
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/mp4' });
-          const file = new File([audioBlob], 'audio.mp4', { type: 'audio/mp4' });
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp4" });
+          const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
@@ -468,7 +579,7 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
-      
+
       timerRef.current = window.setInterval(() => {
         setRecordingTime((prev) => prev + 1);
       }, 1000);
@@ -519,13 +630,13 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       if (!selected) throw new Error("Selecione uma conversa");
       const t = templates.find((x) => x.name === tplPick);
       if (!t) throw new Error("Escolha um template");
-      
-      let mediaId: string | undefined;   // ID de arquivo recém-uploadado
-      let headerUrl: string | undefined;  // URL já existente (header_handle ou defaultMediaUrl)
-      const requiresMedia = ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(t.headerFormat);
+
+      let mediaId: string | undefined; // ID de arquivo recém-uploadado
+      let headerUrl: string | undefined; // URL já existente (header_handle ou defaultMediaUrl)
+      const requiresMedia = ["IMAGE", "VIDEO", "DOCUMENT"].includes(t.headerFormat);
       const defaultUrl = (t as any).defaultMediaUrl as string | null;
       const headerHandle = (t as any).headerHandle as string | null; // URL salva na Meta
-      
+
       if (requiresMedia) {
         if (tplFile) {
           // Usuário anexou arquivo → faz upload e usa como mediaId
@@ -534,13 +645,17 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
             const formData = new FormData();
             formData.append("messaging_product", "whatsapp");
             formData.append("file", tplFile, tplFile.name);
-            const uploadRes = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/media`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${accessToken}` },
-              body: formData,
-            });
+            const uploadRes = await fetch(
+              `https://graph.facebook.com/v21.0/${phoneNumberId}/media`,
+              {
+                method: "POST",
+                headers: { Authorization: `Bearer ${accessToken}` },
+                body: formData,
+              },
+            );
             const uploadBody = await uploadRes.json();
-            if (!uploadRes.ok) throw new Error(`Upload falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
+            if (!uploadRes.ok)
+              throw new Error(`Upload falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
             mediaId = uploadBody.id;
           } else {
             const formData = new FormData();
@@ -557,58 +672,68 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
           // Tem URL vinculada manualmente → usa como link
           headerUrl = defaultUrl;
         } else {
-          throw new Error(`O template exige uma mídia (${t.headerFormat}). Anexe o arquivo ou vincule na aba de Templates.`);
+          throw new Error(
+            `O template exige uma mídia (${t.headerFormat}). Anexe o arquivo ou vincule na aba de Templates.`,
+          );
         }
       }
 
       let templateComponents: any[] | undefined = undefined;
       if (mediaId || headerUrl) {
-        templateComponents = [{
-          type: "header",
-          parameters: [
-            {
-              type: t.headerFormat.toLowerCase(),
-              [t.headerFormat.toLowerCase()]: mediaId ? { id: mediaId } : { link: headerUrl }
-            }
-          ]
-        }];
+        templateComponents = [
+          {
+            type: "header",
+            parameters: [
+              {
+                type: t.headerFormat.toLowerCase(),
+                [t.headerFormat.toLowerCase()]: mediaId ? { id: mediaId } : { link: headerUrl },
+              },
+            ],
+          },
+        ];
       }
 
-      const bodyComp = (t as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body") || { text: t.body };
+      const bodyComp = (t as any)?.components?.find(
+        (c: any) => c.type === "BODY" || c.type === "body",
+      ) || { text: t.body };
       if (bodyComp) {
         const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-        const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-        
+        const variables = Array.from(
+          new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+        ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
         if (variables.length > 0) {
-          const parameters = variables.map(v => {
+          const parameters = variables.map((v) => {
             const mapping = templateMappings[v];
             if (!mapping) return { type: "text", text: `{{${v}}}` };
             if (mapping.type === "field") {
-              if (mapping.value === "name") return { type: "text", text: selected.name || `{{${v}}}` };
-              if (mapping.value === "phone") return { type: "text", text: selected.id || `{{${v}}}` };
+              if (mapping.value === "name")
+                return { type: "text", text: selected.name || `{{${v}}}` };
+              if (mapping.value === "phone")
+                return { type: "text", text: selected.id || `{{${v}}}` };
               return { type: "text", text: `{{${mapping.value}}}` };
             }
             return { type: "text", text: mapping.value || `{{${v}}}` };
           });
-          
+
           templateComponents = templateComponents || [];
           templateComponents.push({
             type: "body",
-            parameters
+            parameters,
           });
         }
       }
 
-      const sendRes = await sendTplFn({ 
-        data: { 
-          accessToken, 
-          phoneNumberId, 
-          to: selected.id, 
-          templateName: t.name, 
+      const sendRes = await sendTplFn({
+        data: {
+          accessToken,
+          phoneNumberId,
+          to: selected.id,
+          templateName: t.name,
           language: t.language,
           templateBody: t.body,
-          components: templateComponents
-        } 
+          components: templateComponents,
+        },
       });
 
       return { res: sendRes, mediaId, defaultUrl, headerFormat: t.headerFormat };
@@ -619,16 +744,29 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       const now = new Date().toISOString();
       const t = templates.find((x) => x.name === tplPick)!;
       const metaId = res?.messages?.[0]?.id || `${Date.now()}`;
-      
+
       const sentMedia = mediaId || defaultUrl;
-      const prefix = sentMedia && headerFormat && headerFormat !== "NONE" ? `[${headerFormat.toLowerCase()}]|${sentMedia}|` : "";
-      
-      console.log("Constructed prefix:", prefix, "for sentMedia:", sentMedia, "headerFormat:", headerFormat);
-      
+      const prefix =
+        sentMedia && headerFormat && headerFormat !== "NONE"
+          ? `[${headerFormat.toLowerCase()}]|${sentMedia}|`
+          : "";
+
+      console.log(
+        "Constructed prefix:",
+        prefix,
+        "for sentMedia:",
+        sentMedia,
+        "headerFormat:",
+        headerFormat,
+      );
+
       updateConv(selected!.id, (c) => ({
         ...c,
         updatedAt: now,
-        messages: [...c.messages, { id: metaId, direction: "outgoing", message: `${prefix}${t.body}`, createdAt: now }],
+        messages: [
+          ...c.messages,
+          { id: metaId, direction: "outgoing", message: `${prefix}${t.body}`, createdAt: now },
+        ],
       }));
       setTplPick("");
       setTplFile(null);
@@ -644,7 +782,8 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
     }
     return null;
   }, [selected]);
-  const outOfWindow = !lastIncoming || (Date.now() - new Date(lastIncoming.createdAt).getTime()) > 24 * 3600 * 1000;
+  const outOfWindow =
+    !lastIncoming || Date.now() - new Date(lastIncoming.createdAt).getTime() > 24 * 3600 * 1000;
 
   const filtered = convs
     .filter((c) => {
@@ -659,7 +798,10 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
       openConv(phone);
     } else {
       const now = new Date().toISOString();
-      setConvs((prev) => [{ id: phone, name: phone, messages: [], updatedAt: now, unread: 0 }, ...prev]);
+      setConvs((prev) => [
+        { id: phone, name: phone, messages: [], updatedAt: now, unread: 0 },
+        ...prev,
+      ]);
       setSelectedId(phone);
     }
   };
@@ -702,9 +844,11 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
               )}
               {/* Overlay de câmera ao passar o mouse */}
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity">
-                {profilePicMut.isPending
-                  ? <Loader2 className="h-4 w-4 animate-spin text-white" />
-                  : <Camera className="h-4 w-4 text-white" />}
+                {profilePicMut.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-white" />
+                ) : (
+                  <Camera className="h-4 w-4 text-white" />
+                )}
               </div>
             </button>
             {allAccounts && allAccounts.length > 1 && onSwitchAccount && (
@@ -727,49 +871,80 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                   <Plus className="h-4 w-4" /> Nova conversa
                 </Button>
               </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader><DialogTitle>Iniciar conversa</DialogTitle></DialogHeader>
-              
-              <Tabs defaultValue="manual" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="manual">Digitar Número</TabsTrigger>
-                  <TabsTrigger value="contacts">Meus Contatos</TabsTrigger>
-                </TabsList>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Iniciar conversa</DialogTitle>
+                </DialogHeader>
 
-                <TabsContent value="manual" className="space-y-4 pt-4">
-                  <div className="space-y-3">
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-400">Número (com DDI, ex: 5521999998888)</label>
-                      <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="5521999998888" className="border-white/10 bg-[#0b1416]" />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-slate-400">Nome (opcional)</label>
-                      <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="João" className="border-white/10 bg-[#0b1416]" />
-                    </div>
-                  </div>
-                  <Button onClick={createConv} className="mt-2 w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400">Iniciar</Button>
-                </TabsContent>
+                <Tabs defaultValue="manual" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="manual">Digitar Número</TabsTrigger>
+                    <TabsTrigger value="contacts">Meus Contatos</TabsTrigger>
+                  </TabsList>
 
-                <TabsContent value="contacts" className="pt-4">
-                  {contacts.length === 0 ? (
-                    <div className="p-4 text-center text-sm text-slate-500">Nenhum contato salvo ainda.</div>
-                  ) : (
-                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
-                      {contacts.map(c => (
-                        <div key={c.id} className="flex items-center justify-between rounded-lg border border-white/5 bg-[#0f1b1e] p-3 hover:bg-white/5 cursor-pointer" onClick={() => startContactConv(c)}>
-                          <div>
-                            <div className="text-sm font-semibold text-slate-200">{c.name}</div>
-                            <div className="text-xs text-slate-400">{c.phone}</div>
+                  <TabsContent value="manual" className="space-y-4 pt-4">
+                    <div className="space-y-3">
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-400">
+                          Número (com DDI, ex: 5521999998888)
+                        </label>
+                        <Input
+                          value={newPhone}
+                          onChange={(e) => setNewPhone(e.target.value)}
+                          placeholder="5521999998888"
+                          className="border-white/10 bg-[#0b1416]"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-slate-400">Nome (opcional)</label>
+                        <Input
+                          value={newName}
+                          onChange={(e) => setNewName(e.target.value)}
+                          placeholder="João"
+                          className="border-white/10 bg-[#0b1416]"
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      onClick={createConv}
+                      className="mt-2 w-full bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+                    >
+                      Iniciar
+                    </Button>
+                  </TabsContent>
+
+                  <TabsContent value="contacts" className="pt-4">
+                    {contacts.length === 0 ? (
+                      <div className="p-4 text-center text-sm text-slate-500">
+                        Nenhum contato salvo ainda.
+                      </div>
+                    ) : (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                        {contacts.map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between rounded-lg border border-white/5 bg-[#0f1b1e] p-3 hover:bg-white/5 cursor-pointer"
+                            onClick={() => startContactConv(c)}
+                          >
+                            <div>
+                              <div className="text-sm font-semibold text-slate-200">{c.name}</div>
+                              <div className="text-xs text-slate-400">{c.phone}</div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+                            >
+                              Conversar
+                            </Button>
                           </div>
-                          <Button variant="ghost" size="sm" className="h-8 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10">Conversar</Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </DialogContent>
-          </Dialog>
+                        ))}
+                      </div>
+                    )}
+                  </TabsContent>
+                </Tabs>
+              </DialogContent>
+            </Dialog>
           </div>
         }
       />
@@ -788,105 +963,125 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                   if (e.key === "Enter") createConv();
                 }}
               />
-              <Button onClick={() => createConv()} className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400">
+              <Button
+                onClick={() => createConv()}
+                className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400"
+              >
                 Abrir
               </Button>
               <button
-                onClick={() => { localStorage.removeItem(`zapflow.meta.since.${phoneNumberId}`); window.location.reload(); }}
+                onClick={() => {
+                  localStorage.removeItem(`zapflow.meta.since.${phoneNumberId}`);
+                  window.location.reload();
+                }}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded border border-white/10 bg-[#0b1416] text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
                 title="Recarregar"
               >
                 <RefreshCw className={`h-4 w-4 ${tplQ.isFetching ? "animate-spin" : ""}`} />
               </button>
             </div>
-            
+
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input 
-                value={search} 
-                onChange={(e) => setSearch(e.target.value)} 
-                placeholder="Buscar conversa..." 
-                className="h-9 border-white/10 bg-[#0b1416] pl-8 text-sm" 
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar conversa..."
+                className="h-9 border-white/10 bg-[#0b1416] pl-8 text-sm"
               />
             </div>
 
             {contacts.length > 0 && (
-              <Select onValueChange={(val) => {
-                const c = contacts.find(x => x.id === val);
-                if (c) startContactConv(c);
-              }}>
+              <Select
+                onValueChange={(val) => {
+                  const c = contacts.find((x) => x.id === val);
+                  if (c) startContactConv(c);
+                }}
+              >
                 <SelectTrigger className="h-9 border-white/10 bg-[#0b1416] text-sm text-slate-300">
                   <SelectValue placeholder="+ Escolher contato salvo..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {contacts.map(c => (
-                    <SelectItem key={c.id} value={c.id}>{c.name} · {c.phone}</SelectItem>
+                  {contacts.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name} · {c.phone}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
 
-            <div className="text-[11px] text-slate-500">
-              {filtered.length} conversa(s) ativa(s)
-            </div>
+            <div className="text-[11px] text-slate-500">{filtered.length} conversa(s) ativa(s)</div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {filtered.length === 0 ? (
-              <div className="p-4 text-sm text-slate-500">Nenhuma conversa. Clique em "Nova conversa" para começar.</div>
-            ) : filtered.map((c) => {
-              const active = selectedId === c.id;
-              const last = c.messages[c.messages.length - 1];
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => openConv(c.id)}
-                  className={`group flex w-full cursor-pointer items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${active ? "bg-emerald-500/10" : "hover:bg-white/5"}`}
-                >
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
-                    {(c.name || "?").charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <div className="truncate text-sm font-semibold text-slate-100">{c.name}</div>
-                      <span className="ml-auto shrink-0 text-[10px] text-slate-500">{relTime(c.updatedAt)}</span>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <div className="truncate text-xs text-slate-400">
-                        <span>{(() => {
-                          const msg = last?.message;
-                          if (!msg) return "—";
-                          if (msg.startsWith("[image]|")) return "📷 Imagem";
-                          if (msg.startsWith("[video]|")) return "🎥 Vídeo";
-                          if (msg.startsWith("[audio]|")) return "🎵 Áudio";
-                          if (msg.startsWith("[document]|")) return "📄 Documento";
-                          return msg;
-                        })()}</span>
-                      </div>
-                      {c.unread ? (
-                        <Badge className="ml-auto shrink-0 bg-emerald-500 px-1.5 py-0 text-[10px] text-[#0b1416] hover:bg-emerald-500">{c.unread}</Badge>
-                      ) : null}
-                    </div>
-                  </div>
-                  
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm("Deseja apagar definitivamente o histórico desta conversa?")) {
-                        delConvMut.mutate(c.id);
-                      }
-                    }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded"
-                    title="Apagar conversa"
+              <div className="p-4 text-sm text-slate-500">
+                Nenhuma conversa. Clique em "Nova conversa" para começar.
+              </div>
+            ) : (
+              filtered.map((c) => {
+                const active = selectedId === c.id;
+                const last = c.messages[c.messages.length - 1];
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => openConv(c.id)}
+                    className={`group flex w-full cursor-pointer items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${active ? "bg-emerald-500/10" : "hover:bg-white/5"}`}
                   >
-                    {delConvMut.isPending && delConvMut.variables === c.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              );
-            })}
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
+                      {(c.name || "?").charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <div className="truncate text-sm font-semibold text-slate-100">
+                          {c.name}
+                        </div>
+                        <span className="ml-auto shrink-0 text-[10px] text-slate-500">
+                          {relTime(c.updatedAt)}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <div className="truncate text-xs text-slate-400">
+                          <span>
+                            {(() => {
+                              const msg = last?.message;
+                              if (!msg) return "—";
+                              if (msg.startsWith("[image]|")) return "📷 Imagem";
+                              if (msg.startsWith("[video]|")) return "🎥 Vídeo";
+                              if (msg.startsWith("[audio]|")) return "🎵 Áudio";
+                              if (msg.startsWith("[document]|")) return "📄 Documento";
+                              return msg;
+                            })()}
+                          </span>
+                        </div>
+                        {c.unread ? (
+                          <Badge className="ml-auto shrink-0 bg-emerald-500 px-1.5 py-0 text-[10px] text-[#0b1416] hover:bg-emerald-500">
+                            {c.unread}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Deseja apagar definitivamente o histórico desta conversa?")) {
+                          delConvMut.mutate(c.id);
+                        }
+                      }}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded"
+                      title="Apagar conversa"
+                    >
+                      {delConvMut.isPending && delConvMut.variables === c.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -897,12 +1092,14 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-400">
                   <MessageCircle className="h-8 w-8" />
                 </div>
-                <p className="mt-4 text-sm text-slate-500">Selecione uma conversa ou crie uma nova.</p>
+                <p className="mt-4 text-sm text-slate-500">
+                  Selecione uma conversa ou crie uma nova.
+                </p>
               </div>
             </div>
           ) : (
             <div className="flex flex-1 flex-col min-h-0">
-                <div className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-4 py-3">
+              <div className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-4 py-3">
                 <div className="flex items-center gap-3">
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
                     {(selected.name || "?").charAt(0).toUpperCase()}
@@ -921,26 +1118,37 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
 
               <div ref={scrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
                 {selected.messages.length === 0 ? (
-                  <div className="text-sm text-slate-500">Sem mensagens ainda. Envie um template para iniciar.</div>
-                ) : selected.messages.map((m) => {
-                  const mine = m.direction === "outgoing";
-                  return (
-                    <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}>
-                        <div className="whitespace-pre-wrap break-words">
-                          {/^(?:\[image\]|\[video\]|\[audio\]|\[document\])\|/.test(m.message) ? (
-                            <MediaMessage text={m.message} accessToken={accessToken} />
-                          ) : (
-                            <FormatMessage text={m.message} onWaClick={handleWaClick} />
-                          )}
-                        </div>
-                        <div className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}>
-                          {new Date(m.createdAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  <div className="text-sm text-slate-500">
+                    Sem mensagens ainda. Envie um template para iniciar.
+                  </div>
+                ) : (
+                  selected.messages.map((m) => {
+                    const mine = m.direction === "outgoing";
+                    return (
+                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
+                        >
+                          <div className="whitespace-pre-wrap break-words">
+                            {/^(?:\[image\]|\[video\]|\[audio\]|\[document\])\|/.test(m.message) ? (
+                              <MediaMessage text={m.message} accessToken={accessToken} />
+                            ) : (
+                              <FormatMessage text={m.message} onWaClick={handleWaClick} />
+                            )}
+                          </div>
+                          <div
+                            className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}
+                          >
+                            {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
 
               <div className="border-t border-white/5 bg-[#0f1b1e] p-3">
@@ -948,19 +1156,43 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                   <div className="flex flex-col gap-3">
                     <div className="flex gap-2">
                       <div className="flex-1">
-                        <Select value={tplPick} onValueChange={(v) => { setTplPick(v); setTplFile(null); }}>
+                        <Select
+                          value={tplPick}
+                          onValueChange={(v) => {
+                            setTplPick(v);
+                            setTplFile(null);
+                          }}
+                        >
                           <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
-                            <SelectValue placeholder={tplQ.isLoading ? "Carregando templates…" : templates.length ? "-- template --" : "Nenhum template aprovado"} />
+                            <SelectValue
+                              placeholder={
+                                tplQ.isLoading
+                                  ? "Carregando templates…"
+                                  : templates.length
+                                    ? "-- template --"
+                                    : "Nenhum template aprovado"
+                              }
+                            />
                           </SelectTrigger>
                           <SelectContent>
                             {templates.map((t) => (
-                              <SelectItem key={`${t.name}-${t.language}`} value={t.name}>{t.name} ({t.language})</SelectItem>
+                              <SelectItem key={`${t.name}-${t.language}`} value={t.name}>
+                                {t.name} ({t.language})
+                              </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
-                      <Button onClick={() => tplMut.mutate()} disabled={tplMut.isPending || !tplPick} className="h-11 bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400">
-                        {tplMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar Chat"}
+                      <Button
+                        onClick={() => tplMut.mutate()}
+                        disabled={tplMut.isPending || !tplPick}
+                        className="h-11 bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                      >
+                        {tplMut.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          "Enviar Chat"
+                        )}
                       </Button>
                     </div>
 
@@ -970,10 +1202,12 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                       if (!selectedTpl) return null;
                       const bodyText = selectedTpl.body;
                       if (!bodyText) return null;
-                      
+
                       const variablesMatch = bodyText.match(/\{\{(\d+)\}\}/g) || [];
-                      const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, '')))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-                      
+                      const variables = Array.from(
+                        new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+                      ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+
                       if (variables.length === 0) return null;
 
                       return (
@@ -981,21 +1215,31 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                           <div className="rounded-xl bg-black/30 p-3 text-xs text-slate-300 whitespace-pre-wrap border border-white/5">
                             {bodyText}
                           </div>
-                          
+
                           <div className="space-y-3">
                             {variables.map((v) => (
                               <div key={v} className="flex flex-col gap-2">
-                                <div className="text-xs text-slate-400 font-mono">
-                                  {`{{${v}}}`}
-                                </div>
+                                <div className="text-xs text-slate-400 font-mono">{`{{${v}}}`}</div>
                                 <div className="flex w-full gap-2">
-                                  <Select 
-                                    value={templateMappings[v]?.type === "field" ? templateMappings[v].value : templateMappings[v]?.type === "custom" ? "custom" : ""}
+                                  <Select
+                                    value={
+                                      templateMappings[v]?.type === "field"
+                                        ? templateMappings[v].value
+                                        : templateMappings[v]?.type === "custom"
+                                          ? "custom"
+                                          : ""
+                                    }
                                     onValueChange={(val) => {
                                       if (val === "custom") {
-                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: "" } }));
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "custom", value: "" },
+                                        }));
                                       } else {
-                                        setTemplateMappings(prev => ({ ...prev, [v]: { type: "field", value: val } }));
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "field", value: val },
+                                        }));
                                       }
                                     }}
                                   >
@@ -1010,10 +1254,15 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                                   </Select>
 
                                   {templateMappings[v]?.type === "custom" && (
-                                    <Input 
+                                    <Input
                                       placeholder="Digite o valor..."
                                       value={templateMappings[v].value}
-                                      onChange={(e) => setTemplateMappings(prev => ({ ...prev, [v]: { type: "custom", value: e.target.value } }))}
+                                      onChange={(e) =>
+                                        setTemplateMappings((prev) => ({
+                                          ...prev,
+                                          [v]: { type: "custom", value: e.target.value },
+                                        }))
+                                      }
                                       className="border-white/10 bg-black/20 text-slate-200 flex-1"
                                     />
                                   )}
@@ -1025,36 +1274,78 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                       );
                     })()}
                     {(() => {
-                      const pickedTpl = templates.find(t => t.name === tplPick);
-                      if (!pickedTpl || !['IMAGE', 'VIDEO', 'DOCUMENT'].includes(pickedTpl.headerFormat)) return null;
+                      const pickedTpl = templates.find((t) => t.name === tplPick);
+                      if (
+                        !pickedTpl ||
+                        !["IMAGE", "VIDEO", "DOCUMENT"].includes(pickedTpl.headerFormat)
+                      )
+                        return null;
                       const hasDefault = !!(pickedTpl as any).defaultMediaUrl;
                       const hasHandle = !!(pickedTpl as any).headerHandle;
                       // Se já tem mídia salva (handle ou URL), não mostra nada — vai direto!
-                      if (hasHandle && !tplFile) return (
-                        <div className="flex items-center gap-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-2">
-                          <span className="text-[10px] text-emerald-400">✓ Mídia já salva no template da Meta — o envio vai direto sem precisar anexar nada.</span>
-                          <input type="file" id="tplChatFile" className="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => setTplFile(e.target.files?.[0] || null)} />
-                          <button onClick={() => document.getElementById("tplChatFile")?.click()} className="ml-auto shrink-0 text-[10px] text-slate-500 hover:text-slate-300 underline">substituir</button>
-                        </div>
-                      );
+                      if (hasHandle && !tplFile)
+                        return (
+                          <div className="flex items-center gap-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-2">
+                            <span className="text-[10px] text-emerald-400">
+                              ✓ Mídia já salva no template da Meta — o envio vai direto sem precisar
+                              anexar nada.
+                            </span>
+                            <input
+                              type="file"
+                              id="tplChatFile"
+                              className="hidden"
+                              accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx"
+                              onChange={(e) => setTplFile(e.target.files?.[0] || null)}
+                            />
+                            <button
+                              onClick={() => document.getElementById("tplChatFile")?.click()}
+                              className="ml-auto shrink-0 text-[10px] text-slate-500 hover:text-slate-300 underline"
+                            >
+                              substituir
+                            </button>
+                          </div>
+                        );
                       return (
-                        <div className={`flex items-center gap-3 rounded-lg p-2 border ${hasDefault ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-white/5 border-amber-500/20'}`}>
-                          <input type="file" id="tplChatFile" className="hidden" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => setTplFile(e.target.files?.[0] || null)} />
-                          <Button type="button" variant="outline" onClick={() => document.getElementById("tplChatFile")?.click()} className="h-8 border-white/10 bg-black/20 text-slate-300 hover:bg-white/10">
-                            <Paperclip className="mr-2 h-3.5 w-3.5" /> {hasDefault ? 'Trocar Mídia' : 'Anexar Mídia'}
+                        <div
+                          className={`flex items-center gap-3 rounded-lg p-2 border ${hasDefault ? "bg-emerald-500/5 border-emerald-500/20" : "bg-white/5 border-amber-500/20"}`}
+                        >
+                          <input
+                            type="file"
+                            id="tplChatFile"
+                            className="hidden"
+                            accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx"
+                            onChange={(e) => setTplFile(e.target.files?.[0] || null)}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => document.getElementById("tplChatFile")?.click()}
+                            className="h-8 border-white/10 bg-black/20 text-slate-300 hover:bg-white/10"
+                          >
+                            <Paperclip className="mr-2 h-3.5 w-3.5" />{" "}
+                            {hasDefault ? "Trocar Mídia" : "Anexar Mídia"}
                           </Button>
                           <div className="flex-1 min-w-0">
                             {tplFile ? (
                               <div className="flex items-center justify-between">
-                                <span className="text-xs text-slate-300 truncate">{tplFile.name}</span>
-                                <button onClick={() => setTplFile(null)} className="text-slate-400 hover:text-white p-1">
+                                <span className="text-xs text-slate-300 truncate">
+                                  {tplFile.name}
+                                </span>
+                                <button
+                                  onClick={() => setTplFile(null)}
+                                  className="text-slate-400 hover:text-white p-1"
+                                >
                                   <X className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             ) : hasDefault ? (
-                              <span className="text-[10px] text-emerald-400">✓ Mídia já vinculada. Clique para substituir (opcional).</span>
+                              <span className="text-[10px] text-emerald-400">
+                                ✓ Mídia já vinculada. Clique para substituir (opcional).
+                              </span>
                             ) : (
-                              <span className="text-[10px] text-amber-500">Este template exige uma mídia para ser enviado.</span>
+                              <span className="text-[10px] text-amber-500">
+                                Este template exige uma mídia para ser enviado.
+                              </span>
                             )}
                           </div>
                         </div>
@@ -1065,7 +1356,11 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                   <div className="flex flex-col w-full">
                     {isRecording ? (
                       <div className="flex w-full items-center gap-2">
-                        <Button onClick={cancelRecording} variant="ghost" className="h-[52px] border border-white/10 px-4 text-rose-500 hover:bg-rose-500/10 hover:text-rose-400">
+                        <Button
+                          onClick={cancelRecording}
+                          variant="ghost"
+                          className="h-[52px] border border-white/10 px-4 text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+                        >
                           <Trash2 className="h-5 w-5" />
                         </Button>
                         <div className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-md border border-white/10 bg-[#0b1416] text-emerald-500">
@@ -1075,14 +1370,26 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                           </span>
                           <span className="font-mono text-sm">{formatTime(recordingTime)}</span>
                         </div>
-                        <Button onClick={stopRecording} className="h-[52px] bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400">
+                        <Button
+                          onClick={stopRecording}
+                          className="h-[52px] bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                        >
                           <Send className="h-5 w-5" />
                         </Button>
                       </div>
                     ) : (
                       <div className="flex gap-2">
-                        <Button onClick={() => draftMut.mutate()} disabled={draftMut.isPending || !selected} className="border border-indigo-500/30 bg-indigo-500/10 px-3 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300" title="Rascunho Mágico com IA">
-                          {draftMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                        <Button
+                          onClick={() => draftMut.mutate()}
+                          disabled={draftMut.isPending || !selected}
+                          className="border border-indigo-500/30 bg-indigo-500/10 px-3 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300"
+                          title="Rascunho Mágico com IA"
+                        >
+                          {draftMut.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Wand2 className="h-4 w-4" />
+                          )}
                         </Button>
                         <input
                           type="file"
@@ -1091,8 +1398,17 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                           onChange={handleFileChange}
                           accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mp3,.pdf,.doc,.docx,.xls,.xlsx,.txt"
                         />
-                        <Button onClick={() => fileRef.current?.click()} disabled={mediaMut.isPending} className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white" title="Anexar arquivo">
-                          {mediaMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+                        <Button
+                          onClick={() => fileRef.current?.click()}
+                          disabled={mediaMut.isPending}
+                          className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white"
+                          title="Anexar arquivo"
+                        >
+                          {mediaMut.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Paperclip className="h-4 w-4" />
+                          )}
                         </Button>
                         <Textarea
                           rows={2}
@@ -1108,17 +1424,32 @@ export function ChatMeta({ account, allAccounts, onSwitchAccount }: { account: Z
                           }}
                         />
                         {reply.trim() ? (
-                          <Button onClick={() => sendMut.mutate()} disabled={sendMut.isPending} className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400">
-                            {sendMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                          <Button
+                            onClick={() => sendMut.mutate()}
+                            disabled={sendMut.isPending}
+                            className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
+                          >
+                            {sendMut.isPending ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Send className="h-4 w-4" />
+                            )}
                           </Button>
                         ) : (
-                          <Button onClick={startRecording} className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400">
+                          <Button
+                            onClick={startRecording}
+                            className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
+                          >
                             <Mic className="h-5 w-5" />
                           </Button>
                         )}
                       </div>
                     )}
-                    {!isRecording && <div className="mt-1 text-[10px] text-slate-500">Enter para enviar, Shift + Enter para quebrar linha</div>}
+                    {!isRecording && (
+                      <div className="mt-1 text-[10px] text-slate-500">
+                        Enter para enviar, Shift + Enter para quebrar linha
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1187,7 +1518,9 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
         if (alive) setLoading(false);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [mediaId, accessToken]);
 
   if (!mediaId) return <div>{text}</div>;
@@ -1202,11 +1535,17 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
         <div className="text-red-400 text-xs">Erro: {error}</div>
       ) : blobUrl ? (
         <div className="max-w-[240px]">
-          {type === "image" && <img src={blobUrl} alt={caption} className="max-w-full rounded-lg" />}
+          {type === "image" && (
+            <img src={blobUrl} alt={caption} className="max-w-full rounded-lg" />
+          )}
           {type === "video" && <video src={blobUrl} controls className="max-w-full rounded-lg" />}
           {type === "audio" && <audio src={blobUrl} controls className="max-w-full" />}
           {type === "document" && (
-            <a href={blobUrl} download={caption || "documento"} className="flex items-center gap-2 text-emerald-400 underline">
+            <a
+              href={blobUrl}
+              download={caption || "documento"}
+              className="flex items-center gap-2 text-emerald-400 underline"
+            >
               <Paperclip className="h-4 w-4" /> {caption || "Baixar documento"}
             </a>
           )}
@@ -1228,14 +1567,25 @@ function FormatMessage({ text, onWaClick }: { text: string; onWaClick?: (phone: 
             const phone = part.split("wa.me/")[1].replace(/\D/g, "");
             if (phone) {
               return (
-                <span key={i} onClick={() => onWaClick(phone)} className="cursor-pointer underline text-blue-400 hover:text-blue-300" title="Abrir conversa">
+                <span
+                  key={i}
+                  onClick={() => onWaClick(phone)}
+                  className="cursor-pointer underline text-blue-400 hover:text-blue-300"
+                  title="Abrir conversa"
+                >
                   {part}
                 </span>
               );
             }
           }
           return (
-            <a key={i} href={part} target="_blank" rel="noreferrer" className="underline hover:opacity-80">
+            <a
+              key={i}
+              href={part}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:opacity-80"
+            >
               {part}
             </a>
           );

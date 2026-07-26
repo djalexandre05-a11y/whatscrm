@@ -124,20 +124,19 @@ const ptBR: Record<string, any> = {
   "Flows.validate.jumpToNode": "Ir para {key}",
 };
 
-
 export function useTranslations(namespace?: string) {
   const t = (key: string, values?: Record<string, any>) => {
     const fullKey = namespace ? `${namespace}.${key}` : key;
     let text = ptBR[fullKey];
-    
+
     if (!text) {
-      const parts = key.split('.');
+      const parts = key.split(".");
       text = parts[parts.length - 1];
     }
 
     if (values && text) {
       for (const [k, v] of Object.entries(values)) {
-        text = text.replace('{'+k+'}', String(v));
+        text = text.replace("{" + k + "}", String(v));
       }
     }
     return text || key;

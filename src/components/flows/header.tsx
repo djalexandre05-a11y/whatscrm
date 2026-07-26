@@ -37,10 +37,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  useFlowEditor,
-  type BuilderState,
-} from "./flow-editor-state";
+import { useFlowEditor, type BuilderState } from "./flow-editor-state";
 
 export function EditorHeader() {
   const navigate = useNavigate();
@@ -135,11 +132,7 @@ export function EditorHeader() {
               size="sm"
               onClick={() => void setStatus("active")}
               disabled={activating || !canActivate}
-              title={
-                !canActivate
-                  ? "Fix the issues below before activating"
-                  : undefined
-              }
+              title={!canActivate ? "Fix the issues below before activating" : undefined}
             >
               {activating ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -163,9 +156,7 @@ export function EditorHeader() {
       {/* ---- description note (subtle, inline-editable) ---- */}
       <input
         value={state.description}
-        onChange={(e) =>
-          setState((s) => ({ ...s, description: e.target.value }))
-        }
+        onChange={(e) => setState((s) => ({ ...s, description: e.target.value }))}
         placeholder="Add a short description (internal — customers don't see this)"
         aria-label="Flow description"
         className="w-full max-w-[78ch] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] text-muted-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:bg-muted/50 focus:border-primary focus:bg-transparent focus:text-foreground"
@@ -203,5 +194,3 @@ function StatusChip({ status }: { status: BuilderState["status"] }) {
     </span>
   );
 }
-
-

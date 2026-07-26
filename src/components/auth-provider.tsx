@@ -43,17 +43,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let interval: number;
 
     const checkSession = async (currentUser: User) => {
-      if (window.location.pathname === '/login') return;
-      
-      const localToken = localStorage.getItem('zapflow.session');
+      if (window.location.pathname === "/login") return;
+
+      const localToken = localStorage.getItem("zapflow.session");
       if (!localToken) return;
-      
-      const { data } = await supabase.from('user_sessions').select('session_token').eq('user_id', currentUser.id).single();
+
+      const { data } = await supabase
+        .from("user_sessions")
+        .select("session_token")
+        .eq("user_id", currentUser.id)
+        .single();
       if (data && data.session_token !== localToken) {
         toast.error("Sua conta foi acessada em outro dispositivo. Você foi desconectado.");
         await supabase.auth.signOut();
-        localStorage.removeItem('zapflow.session');
-        window.location.href = '/login';
+        localStorage.removeItem("zapflow.session");
+        window.location.href = "/login";
       }
     };
 
@@ -69,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    localStorage.removeItem('zapflow.session');
+    localStorage.removeItem("zapflow.session");
   };
 
   const value = {

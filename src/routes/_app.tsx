@@ -67,7 +67,11 @@ function AppLayout() {
   }, [accounts]);
 
   if (isLoading || !user) {
-    return <div className="flex h-screen items-center justify-center bg-[#0b1416] text-slate-400">Carregando...</div>;
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0b1416] text-slate-400">
+        Carregando...
+      </div>
+    );
   }
 
   return (
@@ -77,7 +81,12 @@ function AppLayout() {
           <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
             <MessageCircle className="h-5 w-5 text-[#0b1416]" />
           </div>
-          <div className="text-lg font-bold tracking-tight">ZapFlow <span className="ml-1 text-[11px] font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-1.5 py-0.5">v1.0</span></div>
+          <div className="text-lg font-bold tracking-tight">
+            ZapFlow{" "}
+            <span className="ml-1 text-[11px] font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-1.5 py-0.5">
+              v1.0
+            </span>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-0.5 px-2">
@@ -117,12 +126,16 @@ function AppLayout() {
           </button>
           <div className="px-3 pt-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <span className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400 shadow-[0_0_8px_theme(colors.emerald.400)]" : "bg-slate-500"}`} />
+              <span
+                className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400 shadow-[0_0_8px_theme(colors.emerald.400)]" : "bg-slate-500"}`}
+              />
               <span className={connected ? "text-slate-300" : "text-slate-500"}>
                 {connected ? "Conectado" : "Desconectado"}
               </span>
             </div>
-            <div className="mt-1 truncate">{connected ? (activeName || "API ZapFlow") : "Adicione uma API Key"}</div>
+            <div className="mt-1 truncate">
+              {connected ? activeName || "API ZapFlow" : "Adicione uma API Key"}
+            </div>
           </div>
         </div>
       </aside>

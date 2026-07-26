@@ -14,7 +14,10 @@ function FluxosPage() {
   const { data: flows, isLoading } = useQuery({
     queryKey: ["flows"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("flows").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("flows")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -60,7 +63,7 @@ function FluxosPage() {
           <h1 className="text-2xl font-bold text-white">Fluxos de Automação</h1>
           <p className="text-sm text-slate-400">Crie robôs visuais de atendimento</p>
         </div>
-        <Button 
+        <Button
           className="bg-emerald-500 text-black hover:bg-emerald-400"
           onClick={() => createFlow()}
           disabled={isCreating}
@@ -74,7 +77,10 @@ function FluxosPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {flows?.map((flow) => (
-            <div key={flow.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0f1b1e] p-4 transition-colors hover:bg-white/[0.02]">
+            <div
+              key={flow.id}
+              className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0f1b1e] p-4 transition-colors hover:bg-white/[0.02]"
+            >
               <div className="flex items-center gap-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500">
                   <Network className="h-5 w-5" />
@@ -86,23 +92,30 @@ function FluxosPage() {
               </div>
 
               <div className="flex items-center gap-6">
-                <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${flow.status === 'active' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'}`}>
-                  {flow.status === 'active' ? 'Ativo' : 'Rascunho'}
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${flow.status === "active" ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-slate-500/10 text-slate-400 border border-slate-500/20"}`}
+                >
+                  {flow.status === "active" ? "Ativo" : "Rascunho"}
                 </span>
-                
+
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" asChild className="h-8 text-slate-400 hover:text-emerald-500">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    asChild
+                    className="h-8 text-slate-400 hover:text-emerald-500"
+                  >
                     <Link to="/fluxos/$flowId" params={{ flowId: flow.id }}>
                       <Edit2 className="mr-2 h-4 w-4" />
                       Editar
                     </Link>
                   </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     className="h-8 w-8 text-slate-500 hover:bg-red-500/10 hover:text-red-500"
                     onClick={() => {
-                      if(window.confirm('Tem certeza que deseja apagar este fluxo?')) {
+                      if (window.confirm("Tem certeza que deseja apagar este fluxo?")) {
                         deleteFlow(flow.id);
                       }
                     }}

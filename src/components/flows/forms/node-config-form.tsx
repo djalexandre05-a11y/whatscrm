@@ -25,14 +25,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Loader2,
-  Paperclip,
-  Plus,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { Loader2, Paperclip, Plus, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "@/lib/next-intl";
 
@@ -140,9 +133,7 @@ export function NodeConfigForm({
             rows={2}
           />
           <div>
-            <label className="mb-1 block text-xs text-muted-foreground">
-              {t("varKeyLabel")}
-            </label>
+            <label className="mb-1 block text-xs text-muted-foreground">{t("varKeyLabel")}</label>
             <Input
               value={(cfg as { var_key?: string }).var_key ?? ""}
               onChange={(e) =>
@@ -206,11 +197,7 @@ export function NodeConfigForm({
       );
 
     case "end":
-      return (
-        <p className="text-xs text-muted-foreground">
-          {t("endNodeHelp")}
-        </p>
-      );
+      return <p className="text-xs text-muted-foreground">{t("endNodeHelp")}</p>;
   }
 }
 
@@ -277,9 +264,7 @@ function SendButtonsForm({
       />
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <label className="text-xs text-muted-foreground">
-            {t("buttonsHelp")}
-          </label>
+          <label className="text-xs text-muted-foreground">{t("buttonsHelp")}</label>
         </div>
         <div className="flex flex-col gap-3">
           {buttons.map((b, i) => (
@@ -287,9 +272,7 @@ function SendButtonsForm({
               key={i}
               className={cn(
                 "grid grid-cols-1 gap-2 rounded-md border border-border bg-muted/40 p-3",
-                showAdvanced
-                  ? "md:grid-cols-[1fr_2fr_2fr_auto]"
-                  : "md:grid-cols-[2fr_2fr_auto]",
+                showAdvanced ? "md:grid-cols-[1fr_2fr_2fr_auto]" : "md:grid-cols-[2fr_2fr_auto]",
               )}
             >
               {showAdvanced && (
@@ -330,12 +313,7 @@ function SendButtonsForm({
           ))}
         </div>
         {buttons.length < 3 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={addButton}
-            className="mt-2"
-          >
+          <Button variant="ghost" size="sm" onClick={addButton} className="mt-2">
             <Plus className="h-3.5 w-3.5" />
             {t("addButton")}
           </Button>
@@ -387,9 +365,7 @@ function SendListForm({
     patch: Partial<NonNullable<SendListCfg["sections"]>[number]>,
   ) => {
     onUpdateConfig({
-      sections: sections.map((s, i) =>
-        i === sIdx ? { ...s, ...patch } : s,
-      ),
+      sections: sections.map((s, i) => (i === sIdx ? { ...s, ...patch } : s)),
     });
   };
   const addSection = () =>
@@ -413,9 +389,7 @@ function SendListForm({
   const updateRow = (
     sIdx: number,
     rIdx: number,
-    patch: Partial<
-      NonNullable<SendListCfg["sections"]>[number]["rows"][number]
-    >,
+    patch: Partial<NonNullable<SendListCfg["sections"]>[number]["rows"][number]>,
   ) => {
     onUpdateConfig({
       sections: sections.map((s, i) =>
@@ -475,20 +449,13 @@ function SendListForm({
       </div>
 
       <div className="mt-2">
-        <label className="mb-2 block text-xs text-muted-foreground">
-          {t("rowsHelp")}
-        </label>
+        <label className="mb-2 block text-xs text-muted-foreground">{t("rowsHelp")}</label>
         {sections.map((section, sIdx) => (
-          <div
-            key={sIdx}
-            className="mb-3 rounded-md border border-border bg-muted/40 p-3"
-          >
+          <div key={sIdx} className="mb-3 rounded-md border border-border bg-muted/40 p-3">
             <div className="mb-2 flex items-center gap-2">
               <Input
                 value={section.title ?? ""}
-                onChange={(e) =>
-                  updateSection(sIdx, { title: e.target.value })
-                }
+                onChange={(e) => updateSection(sIdx, { title: e.target.value })}
                 placeholder={t("sectionTitlePlaceholder", { count: sIdx + 1 })}
                 className="bg-muted text-xs"
               />
@@ -509,9 +476,7 @@ function SendListForm({
                 key={rIdx}
                 className={cn(
                   "mb-2 grid grid-cols-1 gap-2",
-                  showAdvanced
-                    ? "md:grid-cols-[1fr_2fr_2fr_auto]"
-                    : "md:grid-cols-[2fr_2fr_auto]",
+                  showAdvanced ? "md:grid-cols-[1fr_2fr_2fr_auto]" : "md:grid-cols-[2fr_2fr_auto]",
                 )}
               >
                 {showAdvanced && (
@@ -519,10 +484,7 @@ function SendListForm({
                     value={row.reply_id}
                     onChange={(e) =>
                       updateRow(sIdx, rIdx, {
-                        reply_id: slugify(
-                          e.target.value,
-                          `row_${rIdx + 1}`,
-                        ),
+                        reply_id: slugify(e.target.value, `row_${rIdx + 1}`),
                       })
                     }
                     placeholder="reply_id"
@@ -531,9 +493,7 @@ function SendListForm({
                 )}
                 <Input
                   value={row.title}
-                  onChange={(e) =>
-                    updateRow(sIdx, rIdx, { title: e.target.value })
-                  }
+                  onChange={(e) => updateRow(sIdx, rIdx, { title: e.target.value })}
                   placeholder={t("rowTitlePlaceholder")}
                   className="bg-muted"
                   maxLength={24}
@@ -542,9 +502,7 @@ function SendListForm({
                   value={row.next_node_key || null}
                   nodes={allNodes}
                   excludeKey={currentKey}
-                  onChange={(v) =>
-                    updateRow(sIdx, rIdx, { next_node_key: v ?? "" })
-                  }
+                  onChange={(v) => updateRow(sIdx, rIdx, { next_node_key: v ?? "" })}
                   placeholder={t("nextNodePlaceholder")}
                 />
                 <Button
@@ -558,12 +516,7 @@ function SendListForm({
               </div>
             ))}
             {totalRows < 10 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => addRow(sIdx)}
-                className="mt-1"
-              >
+              <Button variant="ghost" size="sm" onClick={() => addRow(sIdx)} className="mt-1">
                 <Plus className="h-3.5 w-3.5" />
                 {t("addRow")}
               </Button>
@@ -629,9 +582,7 @@ function ConditionForm({
           <label className="mb-1 block text-xs text-muted-foreground">{t("ifLabel")}</label>
           <Select
             value={subject}
-            onValueChange={(v) =>
-              onUpdateConfig({ subject: v as ConditionCfg["subject"] })
-            }
+            onValueChange={(v) => onUpdateConfig({ subject: v as ConditionCfg["subject"] })}
           >
             <SelectTrigger className="bg-muted">
               <SelectValue />
@@ -645,11 +596,7 @@ function ConditionForm({
         </div>
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs text-muted-foreground">
-            {subject === "var"
-              ? t("varName")
-              : subject === "tag"
-                ? t("tagLabel")
-                : t("fieldLabel")}
+            {subject === "var" ? t("varName") : subject === "tag" ? t("tagLabel") : t("fieldLabel")}
           </label>
           {subject === "tag" && tags.length > 0 ? (
             <Select
@@ -685,9 +632,7 @@ function ConditionForm({
           ) : (
             <Input
               value={cfg.subject_key ?? ""}
-              onChange={(e) =>
-                onUpdateConfig({ subject_key: e.target.value })
-              }
+              onChange={(e) => onUpdateConfig({ subject_key: e.target.value })}
               placeholder={subject === "var" ? t("varKeyPlaceholder") : t("tagUuidPlaceholder")}
               className="bg-muted font-mono text-xs"
             />
@@ -695,19 +640,12 @@ function ConditionForm({
         </div>
       </div>
 
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-3",
-          showValue ? "md:grid-cols-2" : "",
-        )}
-      >
+      <div className={cn("grid grid-cols-1 gap-3", showValue ? "md:grid-cols-2" : "")}>
         <div>
           <label className="mb-1 block text-xs text-muted-foreground">{t("operatorLabel")}</label>
           <Select
             value={operator}
-            onValueChange={(v) =>
-              onUpdateConfig({ operator: v as ConditionCfg["operator"] })
-            }
+            onValueChange={(v) => onUpdateConfig({ operator: v as ConditionCfg["operator"] })}
           >
             <SelectTrigger className="bg-muted">
               <SelectValue />
@@ -784,9 +722,7 @@ function SetTagForm({
           <label className="mb-1 block text-xs text-muted-foreground">{t("actionLabel")}</label>
           <Select
             value={cfg.mode ?? "add"}
-            onValueChange={(v) =>
-              onUpdateConfig({ mode: v as SetTagCfg["mode"] })
-            }
+            onValueChange={(v) => onUpdateConfig({ mode: v as SetTagCfg["mode"] })}
           >
             <SelectTrigger className="bg-muted">
               <SelectValue />
@@ -800,10 +736,7 @@ function SetTagForm({
         <div>
           <label className="mb-1 block text-xs text-muted-foreground">{t("tagLabel")}</label>
           {tags.length > 0 ? (
-            <Select
-              value={cfg.tag_id ?? ""}
-              onValueChange={(v) => onUpdateConfig({ tag_id: v })}
-            >
+            <Select value={cfg.tag_id ?? ""} onValueChange={(v) => onUpdateConfig({ tag_id: v })}>
               <SelectTrigger className="bg-muted">
                 <SelectValue placeholder="Pick a tag…" />
               </SelectTrigger>
@@ -905,16 +838,12 @@ function SendMediaForm({
 
   const mediaType = cfg.media_type ?? "image";
   const isDocument = mediaType === "document";
-  const displayName =
-    cfg.filename ||
-    (cfg.media_url ? cfg.media_url.split("/").pop() ?? "" : "");
+  const displayName = cfg.filename || (cfg.media_url ? (cfg.media_url.split("/").pop() ?? "") : "");
 
   const handleFile = useCallback(
     async (file: File) => {
       if (file.size > MEDIA_MAX_BYTES) {
-        toast.error(
-          `File is ${(file.size / 1024 / 1024).toFixed(1)} MB — limit is 16 MB.`,
-        );
+        toast.error(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — limit is 16 MB.`);
         return;
       }
       setUploading(true);
@@ -966,9 +895,7 @@ function SendMediaForm({
           <SelectContent>
             <SelectItem value="image">{t("imageLabel")}</SelectItem>
             <SelectItem value="video">{t("videoLabel")}</SelectItem>
-            <SelectItem value="document">
-              {t("documentLabel")}
-            </SelectItem>
+            <SelectItem value="document">{t("documentLabel")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -1040,9 +967,7 @@ function SendMediaForm({
 
       {isDocument && (
         <div>
-          <label className="mb-1 block text-xs text-muted-foreground">
-            {t("filenameLabel")}
-          </label>
+          <label className="mb-1 block text-xs text-muted-foreground">{t("filenameLabel")}</label>
           <Input
             value={cfg.filename ?? ""}
             onChange={(e) => onUpdateConfig({ filename: e.target.value })}
@@ -1062,5 +987,3 @@ function SendMediaForm({
     </>
   );
 }
-
-

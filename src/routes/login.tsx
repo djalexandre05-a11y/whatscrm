@@ -30,7 +30,7 @@ function LoginPage() {
       toast.error("Preencha todos os campos");
       return;
     }
-    
+
     setLoading(true);
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
@@ -42,8 +42,8 @@ function LoginPage() {
       toast.error("Credenciais inválidas ou erro no servidor");
     } else if (data.user) {
       const token = crypto.randomUUID();
-      await supabase.from('user_sessions').upsert({ user_id: data.user.id, session_token: token });
-      localStorage.setItem('zapflow.session', token);
+      await supabase.from("user_sessions").upsert({ user_id: data.user.id, session_token: token });
+      localStorage.setItem("zapflow.session", token);
 
       toast.success("Login efetuado com sucesso!");
       navigate({ to: "/" });
@@ -57,7 +57,12 @@ function LoginPage() {
           <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
             <MessageCircle className="h-6 w-6 text-[#0b1416]" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight">ZapFlow <span className="ml-1 align-middle text-sm font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-2 py-0.5">v1.0</span></h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">
+            ZapFlow{" "}
+            <span className="ml-1 align-middle text-sm font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-2 py-0.5">
+              v1.0
+            </span>
+          </h1>
           <p className="mt-2 text-sm text-slate-400">Entre com sua conta para continuar</p>
         </div>
 

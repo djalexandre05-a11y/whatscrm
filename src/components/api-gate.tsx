@@ -14,8 +14,9 @@ export function ApiGate({ children }: { children: (apiKey: string) => ReactNode 
           </div>
           <h3 className="mt-4 text-lg font-semibold text-slate-100">Número Meta conectado</h3>
           <p className="mt-1 text-sm text-slate-500">
-            Você está usando credenciais diretas da Meta ({account.name}). O inbox unificado requer uma API Key ZapFlow —
-            adicione uma em Configuração para carregar conversas, templates e disparos.
+            Você está usando credenciais diretas da Meta ({account.name}). O inbox unificado requer
+            uma API Key ZapFlow — adicione uma em Configuração para carregar conversas, templates e
+            disparos.
           </p>
           <Link
             to="/config"

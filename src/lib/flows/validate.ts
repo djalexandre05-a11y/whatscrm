@@ -48,10 +48,7 @@ interface NodeInput {
   config: Record<string, unknown>;
 }
 
-export function validateFlowForActivation(
-  flow: FlowInput,
-  nodes: NodeInput[],
-): ValidationIssue[] {
+export function validateFlowForActivation(flow: FlowInput, nodes: NodeInput[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   // ---- name ----
@@ -160,9 +157,7 @@ function validateTrigger(
       // Empty / whitespace-only keywords are silent no-ops at match
       // time — call them out so the user doesn't think they configured
       // a keyword that never fires.
-      const blanks = keywords.filter(
-        (k) => typeof k !== "string" || !k.trim(),
-      ).length;
+      const blanks = keywords.filter((k) => typeof k !== "string" || !k.trim()).length;
       if (blanks > 0) {
         issues.push({
           severity: "warning",
@@ -182,10 +177,7 @@ function validateTrigger(
 // Per-node
 // ============================================================
 
-function validateNode(
-  node: NodeInput,
-  knownKeys: Set<string>,
-): ValidationIssue[] {
+function validateNode(node: NodeInput, knownKeys: Set<string>): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   switch (node.node_type) {
@@ -249,10 +241,7 @@ function validateNode(
         caption?: string;
         next_node_key?: string;
       };
-      if (
-        !cfg.media_type ||
-        !["image", "video", "document"].includes(cfg.media_type)
-      ) {
+      if (!cfg.media_type || !["image", "video", "document"].includes(cfg.media_type)) {
         issues.push({
           severity: "error",
           scope: "node",
@@ -432,10 +421,7 @@ function validateNode(
         });
       }
       const sections = cfg.sections ?? [];
-      const totalRows = sections.reduce(
-        (sum, s) => sum + (s.rows?.length ?? 0),
-        0,
-      );
+      const totalRows = sections.reduce((sum, s) => sum + (s.rows?.length ?? 0), 0);
       if (totalRows < 1) {
         issues.push({
           severity: "error",
@@ -445,7 +431,8 @@ function validateNode(
           message: "Send-list needs at least one row.",
         });
       }
-      if (totalRows > 10) { // WhatsApp limit is 10 items total
+      if (totalRows > 10) {
+        // WhatsApp limit is 10 items total
         issues.push({
           severity: "error",
           scope: "node",
@@ -486,9 +473,7 @@ function validateNode(
               field: `${field}.title`,
               message: `Row ${ri + 1} needs a title.`,
             });
-          } else if (
-            row.title.length > INTERACTIVE_LIMITS.list.itemTitle
-          ) {
+          } else if (row.title.length > INTERACTIVE_LIMITS.list.itemTitle) {
             issues.push({
               severity: "error",
               scope: "node",
@@ -497,11 +482,7 @@ function validateNode(
               message: `Row ${ri + 1} title exceeds ${INTERACTIVE_LIMITS.list.itemTitle} chars.`,
             });
           }
-          if (
-            row.description &&
-            row.description.length >
-              INTERACTIVE_LIMITS.list.itemDescription
-          ) {
+          if (row.description && row.description.length > INTERACTIVE_LIMITS.list.itemDescription) {
             issues.push({
               severity: "error",
               scope: "node",
@@ -611,10 +592,7 @@ function validateNode(
           message: "Condition needs a subject_key (var name, tag id, or field name).",
         });
       }
-      if (
-        !cfg.operator ||
-        !["equals", "contains", "present", "absent"].includes(cfg.operator)
-      ) {
+      if (!cfg.operator || !["equals", "contains", "present", "absent"].includes(cfg.operator)) {
         issues.push({
           severity: "error",
           scope: "node",
@@ -723,10 +701,7 @@ function validateNode(
 // Reachability — BFS from the entry, follow outgoing edges per node
 // ============================================================
 
-export function reachableFromEntry(
-  entryKey: string,
-  nodes: NodeInput[],
-): Set<string> {
+export function reachableFromEntry(entryKey: string, nodes: NodeInput[]): Set<string> {
   const byKey = new Map<string, NodeInput>();
   for (const n of nodes) byKey.set(n.node_key, n);
 
@@ -769,9 +744,7 @@ function outgoingEdges(node: NodeInput): string[] {
       const cfg = node.config as {
         buttons?: Array<{ next_node_key?: string }>;
       };
-      return (cfg.buttons ?? [])
-        .map((b) => b.next_node_key)
-        .filter((k): k is string => !!k);
+      return (cfg.buttons ?? []).map((b) => b.next_node_key).filter((k): k is string => !!k);
     }
     case "send_list": {
       const cfg = node.config as {

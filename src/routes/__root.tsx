@@ -52,10 +52,12 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        
+
         {/* EXIBIR O ERRO PARA DEBUG */}
         <div className="mt-4 rounded bg-red-950/50 p-4 text-left text-xs text-red-200 overflow-auto max-h-64 border border-red-900">
-          <p className="font-bold">{error?.name}: {error?.message}</p>
+          <p className="font-bold">
+            {error?.name}: {error?.message}
+          </p>
           <pre className="mt-2 whitespace-pre-wrap">{error?.stack}</pre>
         </div>
 
@@ -87,9 +89,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Zap Console — Publique, envie WhatsApp e dispare webhooks" },
-      { name: "description", content: "Console unificado para agendar posts, enviar broadcasts de WhatsApp e disparar webhooks estilo Zapier via API ZapFlow." },
+      {
+        name: "description",
+        content:
+          "Console unificado para agendar posts, enviar broadcasts de WhatsApp e disparar webhooks estilo Zapier via API ZapFlow.",
+      },
       { property: "og:title", content: "Zap Console" },
-      { property: "og:description", content: "Publique posts, envie WhatsApp e dispare webhooks em um só lugar." },
+      {
+        property: "og:description",
+        content: "Publique posts, envie WhatsApp e dispare webhooks em um só lugar.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
