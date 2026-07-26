@@ -168,17 +168,17 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       if (!reply.trim()) throw new Error("Digite o texto do áudio");
       if (!selectedElVoice) throw new Error("Selecione uma voz");
       
-      const audioRes = await elAudioFn({ data: { apiKey: elKey, text: reply, voiceId: selectedElVoice } });
+      const audioRes = await elAudioFn({ data: { apiKey: elKey, texto: reply, vozId: selectedElVoice } });
       
       // Convert base64 to blob
-      const res = await fetch(`data:${audioRes.mimeType};base64,${audioRes.base64}`);
+      const res = await fetch(`data:audio/mpeg;base64,${audioRes.base64}`);
       const blob = await res.blob();
       
       // Upload blob to Zernio/Supabase
       const form = new FormData();
       form.append("apiKey", apiKey);
       form.append("file", blob, "voice_note.mp3");
-      form.append("contentType", audioRes.mimeType);
+      form.append("contentType", "audio/mpeg");
       
       const uploadRes = await uploadFn({ data: form });
       if (!uploadRes?.url) throw new Error("Erro ao fazer upload do áudio");
