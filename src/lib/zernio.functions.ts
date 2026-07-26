@@ -101,6 +101,8 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
         language?: string;
         templateParams?: string[];
         headerMedia?: { type: string; link?: string; id?: string };
+        attachmentUrl?: string;
+        attachmentType?: string;
         message?: string;
         template?: any;
       }>,
@@ -128,6 +130,10 @@ export const sendZernioDirectMessage = createServerFn({ method: "POST" })
     }
     if (data.template) {
       body.template = data.template;
+    }
+    if (data.attachmentUrl) {
+      body.attachmentUrl = data.attachmentUrl;
+      body.attachmentType = data.attachmentType || "image";
     }
 
     return zfetch(data.apiKey, `/inbox/conversations`, {
@@ -276,6 +282,8 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         language: string;
         templateParams?: string[];
         headerMedia?: { type: string; link?: string; id?: string };
+        attachmentUrl?: string;
+        attachmentType?: string;
         template?: any;
       }>,
     ) => {
@@ -297,6 +305,7 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
         ...(data.headerMedia ? { headerMedia: data.headerMedia } : {}),
         ...(data.template ? { template: data.template } : {}),
+        ...(data.attachmentUrl ? { attachmentUrl: data.attachmentUrl, attachmentType: data.attachmentType || "image" } : {}),
       }),
     });
   });
