@@ -1194,6 +1194,33 @@ export function ChatMeta({
                           onValueChange={(v) => {
                             setTplPick(v);
                             setTplFile(null);
+                            
+                            const t = templates.find((x) => x.name === v);
+                            if (t) {
+                              const bodyComp = (t as any)?.components?.find(
+                                (c: any) => c.type === "BODY" || c.type === "body",
+                              ) || { text: t.body };
+                              if (bodyComp) {
+                                const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
+                                const variables = Array.from(
+                                  new Set(variablesMatch.map((val: string) => val.replace(/\D/g, ""))),
+                                ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+                                
+                                const initialMappings: Record<string, { type: "field" | "custom"; value: string }> = {};
+                                variables.forEach((num, index) => {
+                                  if (index === 0) {
+                                    initialMappings[num] = { type: "field", value: "name" };
+                                  } else {
+                                    initialMappings[num] = { type: "custom", value: "" };
+                                  }
+                                });
+                                setTemplateMappings(initialMappings);
+                              } else {
+                                setTemplateMappings({});
+                              }
+                            } else {
+                              setTemplateMappings({});
+                            }
                           }}
                         >
                           <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
