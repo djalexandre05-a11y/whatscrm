@@ -151,8 +151,15 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
   // ElevenLabs
   const elKey = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    try { return JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}").apiKey || ""; } catch { return ""; }
+    if (typeof window !== "undefined") {
+      try {
+        const elSettings = JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}");
+        return elSettings.apiKey || "";
+      } catch {
+        return "";
+      }
+    }
+    return "";
   }, []);
   const [selectedElVoice, setSelectedElVoice] = useState<string>("");
   

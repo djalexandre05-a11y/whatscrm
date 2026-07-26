@@ -122,7 +122,12 @@ export function ChatMeta({
     queryKey: ["elevenlabs-key"],
     queryFn: () => {
       if (typeof window !== "undefined") {
-        return localStorage.getItem("zapflow.elevenlabs_key") || "";
+        try {
+          const elSettings = JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}");
+          return elSettings.apiKey || "";
+        } catch {
+          return "";
+        }
       }
       return "";
     },
