@@ -1150,14 +1150,14 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                             }
                           }}
                         />
-                        {elVoicesQ.data && elVoicesQ.data.length > 0 && reply.trim() && (
+                        {reply.trim() && (
                           <div className="flex flex-col gap-1 justify-end">
-                            <Select value={selectedElVoice} onValueChange={setSelectedElVoice}>
+                            <Select value={selectedElVoice} onValueChange={setSelectedElVoice} disabled={!elVoicesQ.data || elVoicesQ.isPending}>
                               <SelectTrigger className="h-6 text-[10px] bg-indigo-500/10 border-indigo-500/30 text-indigo-300 w-[100px] px-2 py-0">
-                                <SelectValue placeholder="Voz IA..." />
+                                <SelectValue placeholder={elVoicesQ.isPending ? "Carregando..." : elVoicesQ.isError ? "Erro!" : !elKey ? "Sem API Key" : "Voz IA..."} />
                               </SelectTrigger>
                               <SelectContent>
-                                {elVoicesQ.data.map((v: any) => (
+                                {elVoicesQ.data?.map((v: any) => (
                                   <SelectItem key={v.id} value={v.id} className="text-xs">
                                     {v.name}
                                   </SelectItem>
