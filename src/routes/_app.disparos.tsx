@@ -343,6 +343,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 }
               }
 
+              let templateParamsData: string[] = [];
               const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
                 text: (selectedTpl as any)?.body,
               };
@@ -355,10 +356,14 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 if (variables.length > 0) {
                   const parameters = variables.map((v) => {
                     const m = mappings ? mappings[v] : undefined;
-                    if (!m) return { type: "text", text: `{{${v}}}` };
-                    if (m.field === "name") return { type: "text", text: contact?.name || `{{${v}}}` };
-                    if (m.field === "phone") return { type: "text", text: contact?.phone || `{{${v}}}` };
-                    return { type: "text", text: m.customValue || `{{${v}}}` };
+                    let value = `{{${v}}}`;
+                    if (m) {
+                      if (m.field === "name") value = contact?.name || value;
+                      else if (m.field === "phone") value = contact?.phone || value;
+                      else value = m.customValue || value;
+                    }
+                    templateParamsData.push(value);
+                    return { type: "text", text: value };
                   });
 
                   templateComponents = templateComponents || [];
@@ -376,6 +381,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   participantId: phone,
                   templateName: templateName || undefined,
                   language: templateLang,
+                  templateParams: templateParamsData,
                   template: templateComponents ? {
                     name: templateName,
                     language: templateLang,

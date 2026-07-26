@@ -560,6 +560,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
         text: t.body,
       };
+      let templateParamsData: string[] = [];
       if (bodyComp && bodyComp.text) {
         const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
         const variables = Array.from(
@@ -569,15 +570,18 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         if (variables.length > 0) {
           const parameters = variables.map((v) => {
             const mapping = templateMappings[v];
-            if (!mapping) return { type: "text", text: `{{${v}}}` };
-            if (mapping.type === "field") {
-              if (mapping.value === "name")
-                return { type: "text", text: activeConv?.participantName || `{{${v}}}` };
-              if (mapping.value === "phone")
-                return { type: "text", text: activeConv?.participantId || `{{${v}}}` };
-              return { type: "text", text: `{{${mapping.value}}}` };
+            let value = `{{${v}}}`;
+            if (mapping) {
+              if (mapping.type === "field") {
+                if (mapping.value === "name") value = activeConv?.participantName || value;
+                else if (mapping.value === "phone") value = activeConv?.participantId || value;
+                else value = `{{${mapping.value}}}`;
+              } else {
+                value = mapping.value || value;
+              }
             }
-            return { type: "text", text: mapping.value || `{{${v}}}` };
+            templateParamsData.push(value);
+            return { type: "text", text: value };
           });
 
           templateComponents = templateComponents || [];
@@ -595,6 +599,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           participantId: activeConv?.participantId || "",
           templateName: tplPick,
           language: t.language || "pt_BR",
+          templateParams: templateParamsData,
           template: templateComponents ? {
             name: tplPick,
             language: t.language || "pt_BR",
