@@ -14,6 +14,7 @@ import {
   Paperclip,
   Wand2,
   Mic,
+  AudioLines,
   Trash2,
 } from "lucide-react";
 
@@ -29,6 +30,7 @@ import {
   uploadMediaDirect,
 } from "@/lib/zernio.functions";
 import { generateDraft } from "@/lib/ai.functions";
+import { generateElevenLabsAudio, getElevenLabsVoices } from "@/lib/elevenlabs.functions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -114,6 +116,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const templatesFn = useServerFn(listWhatsAppTemplates);
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
+  const elVoicesFn = useServerFn(getElevenLabsVoices);
+  const elAudioFn = useServerFn(generateElevenLabsAudio);
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
@@ -143,6 +147,60 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
   // Audio & File state
   const [isRecording, setIsRecording] = useState(false);
+  const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
+
+  // ElevenLabs
+  const elKey = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    try { return JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}").apiKey || ""; } catch { return ""; }
+  }, []);
+  const [selectedElVoice, setSelectedElVoice] = useState<string>("");
+  
+  const elVoicesQ = useQuery({
+    queryKey: ["el", "voices", elKey],
+    queryFn: () => elVoicesFn({ data: elKey }),
+    enabled: !!elKey,
+  });
+
+  const elAudioMut = useMutation({
+    mutationFn: async () => {
+      if (!selected) throw new Error("Selecione uma conversa");
+      if (!reply.trim()) throw new Error("Digite o texto do áudio");
+      if (!selectedElVoice) throw new Error("Selecione uma voz");
+      
+      const audioRes = await elAudioFn({ data: { apiKey: elKey, text: reply, voiceId: selectedElVoice } });
+      
+      // Convert base64 to blob
+      const res = await fetch(`data:${audioRes.mimeType};base64,${audioRes.base64}`);
+      const blob = await res.blob();
+      
+      // Upload blob to Zernio/Supabase
+      const form = new FormData();
+      form.append("apiKey", apiKey);
+      form.append("file", blob, "voice_note.mp3");
+      form.append("contentType", audioRes.mimeType);
+      
+      const uploadRes = await uploadFn({ data: form });
+      if (!uploadRes?.url) throw new Error("Erro ao fazer upload do áudio");
+
+      return sendMsgFn({
+        data: {
+          apiKey,
+          conversationId: selected.id,
+          accountId: selected.accountId,
+          attachmentUrl: uploadRes.url,
+          attachmentType: "audio",
+        },
+      });
+    },
+    onSuccess: () => {
+      setReply("");
+      toast.success("Áudio enviado!");
+      queryClient.invalidateQueries({ queryKey: ["z", "msgs"] });
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   const [recordingTime, setRecordingTime] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -1092,6 +1150,35 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                             }
                           }}
                         />
+                        {elVoicesQ.data && elVoicesQ.data.length > 0 && reply.trim() && (
+                          <div className="flex flex-col gap-1 justify-end">
+                            <Select value={selectedElVoice} onValueChange={setSelectedElVoice}>
+                              <SelectTrigger className="h-6 text-[10px] bg-indigo-500/10 border-indigo-500/30 text-indigo-300 w-[100px] px-2 py-0">
+                                <SelectValue placeholder="Voz IA..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {elVoicesQ.data.map((v: any) => (
+                                  <SelectItem key={v.id} value={v.id} className="text-xs">
+                                    {v.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Button
+                              onClick={() => elAudioMut.mutate()}
+                              disabled={elAudioMut.isPending || !selectedElVoice}
+                              className="h-6 w-[100px] bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 text-[10px]"
+                              title="Enviar como Áudio Realista (ElevenLabs)"
+                            >
+                              {elAudioMut.isPending ? (
+                                <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                              ) : (
+                                <AudioLines className="h-3 w-3 mr-1" />
+                              )}
+                              Gerar Voz
+                            </Button>
+                          </div>
+                        )}
                         {reply.trim() ? (
                           <Button
                             onClick={() => sendMut.mutate()}
