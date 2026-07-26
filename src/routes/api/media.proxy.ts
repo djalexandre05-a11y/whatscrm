@@ -7,6 +7,7 @@ export const Route = createFileRoute("/api/media/proxy")({
         const url = new URL(request.url);
         const targetUrl = url.searchParams.get("url");
         const apiKey = url.searchParams.get("apiKey");
+        const metaToken = url.searchParams.get("metaToken");
 
         if (!targetUrl) {
           return new Response("Missing url parameter", { status: 400 });
@@ -24,6 +25,11 @@ export const Route = createFileRoute("/api/media/proxy")({
               (parsedTarget.hostname === "zernio.com" || parsedTarget.hostname === "api.zernio.com")
             ) {
               headers["Authorization"] = `Bearer ${apiKey}`;
+            } else if (
+              metaToken &&
+              (parsedTarget.hostname.includes("fbcdn.net") || parsedTarget.hostname.includes("facebook.com"))
+            ) {
+              headers["Authorization"] = `Bearer ${metaToken}`;
             }
           } catch (e) {
             // ignore
