@@ -517,11 +517,15 @@ function ChatPage({ apiKey }: { apiKey: string }) {
           headerComp.example?.header_handle?.[0] ||
           headerComp.example?.header_url?.[0];
         if (mediaUrl) {
-          attachmentUrl = mediaUrl;
+          const proxiedUrl = mediaUrl.startsWith("http")
+            ? `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`
+            : mediaUrl;
+            
+          attachmentUrl = proxiedUrl;
           attachmentType = headerComp.format.toLowerCase();
 
           headerMedia = { type: headerComp.format.toLowerCase() };
-          if (mediaUrl.startsWith("http")) headerMedia.link = mediaUrl;
+          if (mediaUrl.startsWith("http")) headerMedia.link = proxiedUrl;
           else headerMedia.id = mediaUrl;
 
           templateComponents = [
