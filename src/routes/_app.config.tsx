@@ -62,12 +62,18 @@ function ConfigPage() {
   const [aiKey, setAiKey] = useState("");
   const [aiPrompt, setAiPrompt] = useState("");
 
+  // ElevenLabs Config State
+  const [elKey, setElKey] = useState("");
+
   useEffect(() => {
     setAccounts(loadAccounts());
     try {
       const aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
       if (aiSettings.openaiKey) setAiKey(aiSettings.openaiKey);
       if (aiSettings.prompt) setAiPrompt(aiSettings.prompt);
+
+      const elSettings = JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}");
+      if (elSettings.apiKey) setElKey(elSettings.apiKey);
     } catch (e) {
       /* ignore */
     }
@@ -84,6 +90,17 @@ function ConfigPage() {
       JSON.stringify({ openaiKey: aiKey.trim(), prompt: aiPrompt.trim() }),
     );
     toast.success("Configurações de IA salvas!");
+  };
+
+  const saveElSettings = () => {
+    localStorage.setItem("zapflow.el_settings", JSON.stringify({ apiKey: elKey.trim() }));
+    toast.success("Configurações do ElevenLabs salvas!");
+  };
+
+  const clearElSettings = () => {
+    setElKey("");
+    localStorage.removeItem("zapflow.el_settings");
+    toast.success("Chave do ElevenLabs removida!");
   };
 
   const addAccount = async () => {
@@ -293,17 +310,28 @@ function ConfigPage() {
                 <Input
                   type="password"
                   id="el-key"
+                  value={elKey}
                   placeholder="sk_..."
                   className="mt-1 bg-white/5"
-                  defaultValue={
-                    typeof window !== "undefined"
-                      ? JSON.parse(localStorage.getItem("zapflow.el_settings") || "{}").apiKey || ""
-                      : ""
-                  }
-                  onChange={(e) => {
-                    localStorage.setItem("zapflow.el_settings", JSON.stringify({ apiKey: e.target.value.trim() }));
-                  }}
+                  onChange={(e) => setElKey(e.target.value)}
                 />
+              </div>
+              <div className="flex justify-end pt-1 gap-2">
+                <Button
+                  onClick={clearElSettings}
+                  variant="outline"
+                  className="border-red-500/20 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Apagar
+                </Button>
+                <Button
+                  onClick={saveElSettings}
+                  className="bg-emerald-500 text-[#0b1416] hover:bg-emerald-400"
+                >
+                  <Check className="mr-2 h-4 w-4" />
+                  Salvar
+                </Button>
               </div>
             </div>
           </Card>
