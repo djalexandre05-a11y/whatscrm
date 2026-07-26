@@ -68,7 +68,9 @@ function ConfigPage() {
       const aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
       if (aiSettings.openaiKey) setAiKey(aiSettings.openaiKey);
       if (aiSettings.prompt) setAiPrompt(aiSettings.prompt);
-    } catch {}
+    } catch (e) {
+      /* ignore */
+    }
   }, []);
 
   const persist = (list: ZapAccount[]) => {

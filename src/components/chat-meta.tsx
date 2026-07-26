@@ -512,7 +512,9 @@ export function ChatMeta({
       let aiSettings;
       try {
         aiSettings = JSON.parse(localStorage.getItem("zapflow.ai_settings") || "{}");
-      } catch {}
+      } catch (e) {
+        /* ignore */
+      }
 
       if (!aiSettings?.openaiKey) {
         throw new Error("Chave da OpenAI não configurada. Acesse Configurações.");

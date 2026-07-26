@@ -99,7 +99,8 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
 
   const loadTemplates = async (silent = false) => {
     if (!accountId) return;
-    silent ? setSyncing(true) : setLoading(true);
+    if (silent) setSyncing(true);
+    else setLoading(true);
     try {
       const res: any = await _listTpls({ data: { apiKey, accountId } });
       const _tpl = Array.isArray(res) ? res : res?.data || res?.templates || [];
