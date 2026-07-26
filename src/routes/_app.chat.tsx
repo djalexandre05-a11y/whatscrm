@@ -495,7 +495,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
             type: headerComp.format.toLowerCase(),
           };
           if (mediaUrl.startsWith("http")) {
-            headerMedia.link = `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}&metaToken=${accessToken}`;
+            headerMedia.link = mediaUrl;
           } else {
             headerMedia.id = mediaUrl;
           }
