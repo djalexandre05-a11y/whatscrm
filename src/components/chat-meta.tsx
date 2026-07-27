@@ -1562,15 +1562,13 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
     let alive = true;
     (async () => {
       try {
-        const res = await fetch(`https://graph.facebook.com/v21.0/${mediaId}`, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        const proxyUrl1 = `/api/media/proxy?url=${encodeURIComponent(`https://graph.facebook.com/v21.0/${mediaId}`)}&metaToken=${encodeURIComponent(accessToken)}`;
+        const res = await fetch(proxyUrl1);
         const data = await res.json();
         if (!data.url) throw new Error("URL de mídia não encontrada");
 
-        const fileRes = await fetch(data.url, {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        const proxyUrl2 = `/api/media/proxy?url=${encodeURIComponent(data.url)}&metaToken=${encodeURIComponent(accessToken)}`;
+        const fileRes = await fetch(proxyUrl2);
         if (!fileRes.ok) throw new Error("Erro ao baixar o arquivo");
         const blob = await fileRes.blob();
 

@@ -26,16 +26,27 @@ export const Route = createFileRoute("/api/media/proxy")({
           // If it's a direct S3 or Google Storage URL, sending the Authorization header will cause a 400 Bad Request
           try {
             const parsedTarget = new URL(targetUrl);
+            let finalMetaToken = metaToken;
+
+            if (finalMetaToken && finalMetaToken.includes(":")) {
+              const { decrypt } = await import("@/lib/whatsapp/encryption");
+              try {
+                finalMetaToken = decrypt(finalMetaToken);
+              } catch (e) {
+                console.error("Failed to decrypt metaToken in proxy", e);
+              }
+            }
+
             if (
               apiKey &&
               (parsedTarget.hostname === "zernio.com" || parsedTarget.hostname === "api.zernio.com")
             ) {
               headers["Authorization"] = `Bearer ${apiKey}`;
             } else if (
-              metaToken &&
+              finalMetaToken &&
               (parsedTarget.hostname.includes("fbcdn.net") || parsedTarget.hostname.includes("facebook.com"))
             ) {
-              headers["Authorization"] = `Bearer ${metaToken}`;
+              headers["Authorization"] = `Bearer ${finalMetaToken}`;
             }
           } catch (e) {
             // ignore
