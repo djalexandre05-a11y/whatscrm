@@ -13,7 +13,6 @@ import {
   PlugZap,
   Radio,
   Network,
-  Shield,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
