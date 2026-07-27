@@ -108,23 +108,6 @@ function AppLayout() {
               </Link>
             );
           })}
-          
-          <div className="my-2 border-t border-white/5" />
-          
-          <Link
-            to="/admin"
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-              path.startsWith("/admin")
-                ? "bg-purple-500/10 text-purple-400"
-                : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
-            }`}
-          >
-            <span className={path.startsWith("/admin") ? "text-purple-400" : "text-slate-500"}>
-              <Shield className="h-4 w-4" />
-            </span>
-            <span className="font-medium">Admin (Teste UI)</span>
-          </Link>
-
         </nav>
 
         <div className="space-y-2 border-t border-white/5 px-3 py-3">
