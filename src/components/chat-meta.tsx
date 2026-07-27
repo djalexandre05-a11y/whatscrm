@@ -580,10 +580,11 @@ export function ChatMeta({
 
       mediaRecorder.onstop = () => {
         if (audioChunksRef.current.length > 0) {
-          // Meta API only accepts specific mime types. WebM is not supported,
-          // so we fake it as mp4 which Meta's transcoder handles fine.
-          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp4" });
-          const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" });
+          // Meta API supports audio/ogg with OPUS codecs for voice notes.
+          // MediaRecorder typically uses WebM with OPUS in Chrome. 
+          // Faking it as audio/ogg works better for WhatsApp Voice Messages.
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/ogg; codecs=opus" });
+          const file = new File([audioBlob], "audio.ogg", { type: "audio/ogg" });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
