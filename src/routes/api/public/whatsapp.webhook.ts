@@ -19,23 +19,8 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
         return new Response("forbidden", { status: 403 });
       },
       POST: async ({ request }) => {
-        let rawBody = "";
         try {
-          rawBody = await request.text();
-          const body: any = JSON.parse(rawBody);
-
-          // LOG DEBUG DO PAYLOAD (Força salvar no banco para provar que a Meta enviou)
-          try {
-            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-            await supabaseAdmin.from("wa_incoming").insert({
-              phone_number_id: "debug",
-              from_number: "debug",
-              from_name: "RAW_PAYLOAD",
-              message_text: rawBody.substring(0, 1000),
-              wa_message_id: "debug-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7)
-            });
-          } catch(err) { console.error("debug log failed", err) }
-
+          const body: any = await request.json();
           const rows: Array<{
             phone_number_id: string;
             from_number: string;
@@ -142,19 +127,6 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           return new Response("ok", { status: 200 });
         } catch (e) {
           console.error("webhook error", e);
-          
-          // LOG DEBUG DE CRASH (Força salvar o erro no banco)
-          try {
-             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-             await supabaseAdmin.from("wa_incoming").insert({
-                phone_number_id: "debug",
-                from_number: "debug",
-                from_name: "CRASH",
-                message_text: String(e).substring(0, 500) + " | " + rawBody.substring(0, 500),
-                wa_message_id: "err-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7)
-             });
-          } catch (e2) {}
-
           // Always 200 so Meta doesn't retry-loop
           return new Response("ok", { status: 200 });
         }
