@@ -718,7 +718,6 @@ export const connectMetaWhatsApp = createServerFn({ method: "POST" })
           access_token: encryptedAccessToken,
           verify_token: encryptedVerifyToken,
           active: true,
-          status: registrationError ? "disconnected" : "connected",
           registered_at: registrationError ? null : registeredAt,
           subscribed_apps_at: subscribedAppsAt,
           last_registration_error: registrationError,
