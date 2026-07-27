@@ -13,7 +13,6 @@ import {
   PlugZap,
   Radio,
   Network,
-  Shield,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
@@ -45,7 +44,7 @@ function AppLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
-  const { user, license, isLoading, signOut } = useAuth();
+  const { user, isLoading, signOut } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -71,36 +70,6 @@ function AppLayout() {
     return (
       <div className="flex h-screen items-center justify-center bg-[#0b1416] text-slate-400">
         Carregando...
-      </div>
-    );
-  }
-
-  // Paywall / License Check
-  const isLicenseValid =
-    license?.role === "admin" ||
-    (license &&
-      (license.status === "active" || license.status === "trial") &&
-      (!license.expires_at || new Date(license.expires_at).getTime() > Date.now()));
-
-  if (!isLicenseValid) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[#0b1416] text-slate-100 p-6">
-        <div className="w-full max-w-md rounded-2xl border border-white/5 bg-[#0f1b1e] p-8 text-center shadow-2xl">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/10 text-rose-500">
-            <Shield className="h-8 w-8" />
-          </div>
-          <h1 className="mb-2 text-2xl font-bold tracking-tight">Acesso Bloqueado</h1>
-          <p className="mb-8 text-sm text-slate-400">
-            Sua licença do ZapFlow expirou ou está inativa. Entre em contato com o administrador para renovar seu acesso.
-          </p>
-          <button
-            onClick={() => signOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 text-sm font-semibold text-[#0b1416] transition hover:bg-emerald-400"
-          >
-            <LogOut className="h-4 w-4" />
-            Sair da Conta
-          </button>
-        </div>
       </div>
     );
   }
@@ -138,21 +107,6 @@ function AppLayout() {
               </Link>
             );
           })}
-          {license?.role === "admin" && (
-            <Link
-              to={"/admin" as any}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition mt-4 ${
-                path.startsWith("/admin")
-                  ? "bg-purple-500/10 text-purple-400"
-                  : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
-              }`}
-            >
-              <span className={path.startsWith("/admin") ? "text-purple-400" : "text-slate-500"}>
-                <Shield className="h-4 w-4" />
-              </span>
-              <span className="font-medium">Admin Painel</span>
-            </Link>
-          )}
         </nav>
 
         <div className="space-y-2 border-t border-white/5 px-3 py-3">
