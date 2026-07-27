@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Shield, Plus } from "lucide-react";
 
-export const Route = createFileRoute("/_app/admin")({
+export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
