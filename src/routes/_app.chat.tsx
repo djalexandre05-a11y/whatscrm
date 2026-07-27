@@ -27,8 +27,6 @@ import {
   markConversationRead,
   listWhatsAppTemplates,
   uploadMediaDirect,
-  deleteConversation,
-  deleteAllConversations,
 } from "@/lib/zernio.functions";
 import { generateDraft } from "@/lib/ai.functions";
 import { Input } from "@/components/ui/input";
@@ -116,8 +114,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const templatesFn = useServerFn(listWhatsAppTemplates);
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
-  const deleteConvFn = useServerFn(deleteConversation);
-  const deleteAllConvsFn = useServerFn(deleteAllConversations);
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
@@ -351,39 +347,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       readFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId } }),
     onSuccess: () => convsQ.refetch(),
     onError: (e: Error) => toast.error(e.message),
-  });
-
-  const deleteConvMut = useMutation({
-    mutationFn: (conversationId: string) => {
-      const actId = conversations.find((c) => c.id === conversationId)?.accountId || selected?.accountId || accountId;
-      if (!actId) throw new Error("Conta não encontrada");
-      return deleteConvFn({ data: { apiKey, conversationId, accountId: actId } });
-    },
-    onSuccess: (_, conversationId) => {
-      convsQ.refetch();
-      if (selected?.id === conversationId) setSelected(null);
-      toast.success("Conversa apagada!");
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const deleteAllConvsMut = useMutation({
-    mutationFn: () => {
-      const actId = accountId || (profileAccounts.length > 0 ? profileAccounts[0]._id : accounts[0]?._id);
-      if (!actId) throw new Error("Selecione uma conta primeiro");
-      if (confirm("Tem certeza que deseja apagar TODAS as conversas desta conta? Isso não pode ser desfeito.")) {
-        return deleteAllConvsFn({ data: { apiKey, accountId: actId } });
-      }
-      return Promise.reject(new Error("Cancelado"));
-    },
-    onSuccess: () => {
-      convsQ.refetch();
-      setSelected(null);
-      toast.success("Todas as conversas apagadas!");
-    },
-    onError: (e: Error) => {
-      if (e.message !== "Cancelado") toast.error(e.message);
-    },
   });
 
   const handleWaClick = (phone: string) => {
@@ -773,19 +736,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 </button>
               </div>
             </div>
-            
-            <div className="mt-2 flex justify-end">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => deleteAllConvsMut.mutate()}
-                disabled={deleteAllConvsMut.isPending || conversations.length === 0}
-                className="h-7 text-xs text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-              >
-                <Trash2 className="mr-1 h-3.5 w-3.5" />
-                Apagar tudo
-              </Button>
-            </div>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -821,11 +771,10 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     <button
                       key={c.id}
                       onClick={() => setSelected({ id: c.id, accountId: c.accountId })}
-                      className={`group/conv relative flex w-full items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${
+                      className={`flex w-full items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${
                         active ? "bg-emerald-500/10" : "hover:bg-white/5"
                       }`}
                     >
-
                       <div className="relative shrink-0">
                         {c.participantPicture ? (
                           <img
@@ -854,24 +803,9 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                               · via {via}
                             </span>
                           )}
-                          <div className="ml-auto flex shrink-0 items-center">
-                            <span className="text-[10px] text-slate-500 group-hover/conv:hidden">
-                              {c.updatedTime ? relTime(c.updatedTime) : ""}
-                            </span>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (confirm("Apagar esta conversa?")) {
-                                  deleteConvMut.mutate(c.id);
-                                }
-                              }}
-                              disabled={deleteConvMut.isPending}
-                              className="hidden h-6 w-6 items-center justify-center rounded bg-rose-500/10 text-rose-500 transition-colors hover:bg-rose-500 hover:text-white group-hover/conv:flex"
-                              title="Apagar conversa"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                          <span className="ml-auto shrink-0 text-[10px] text-slate-500">
+                            {c.updatedTime ? relTime(c.updatedTime) : ""}
+                          </span>
                         </div>
                         <div className="mt-0.5 flex items-center gap-2">
                           <div className="truncate text-xs text-slate-400">

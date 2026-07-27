@@ -328,39 +328,6 @@ export const markConversationRead = createServerFn({ method: "POST" })
     );
   });
 
-export const deleteConversation = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{ conversationId: string; accountId: string }>) => {
-    assertKey(d.apiKey);
-    if (!d.conversationId) throw new Error("conversationId obrigatório");
-    if (!d.accountId) throw new Error("accountId obrigatório");
-    return d;
-  })
-  .handler(async ({ data }) => {
-    return zfetch(
-      data.apiKey,
-      `/inbox/conversations/${encodeURIComponent(data.conversationId)}?accountId=${encodeURIComponent(data.accountId)}`,
-      {
-        method: "DELETE",
-      },
-    );
-  });
-
-export const deleteAllConversations = createServerFn({ method: "POST" })
-  .inputValidator((d: WithKey<{ accountId: string }>) => {
-    assertKey(d.apiKey);
-    if (!d.accountId) throw new Error("accountId obrigatório");
-    return d;
-  })
-  .handler(async ({ data }) => {
-    return zfetch(
-      data.apiKey,
-      `/inbox/conversations?accountId=${encodeURIComponent(data.accountId)}`,
-      {
-        method: "DELETE",
-      },
-    );
-  });
-
 // ============ WhatsApp Templates ============
 export const listWhatsAppTemplates = createServerFn({ method: "POST" })
   .inputValidator((d: WithKey<{ accountId: string }>) => {
