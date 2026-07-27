@@ -151,12 +151,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-    }, 100);
-  }, [messages]);
-
   // auto-select first profile
   useMemo(() => {
     if (!profileId && profiles.length > 0) setProfileId(profiles[0]._id);
@@ -220,6 +214,12 @@ function ChatPage({ apiKey }: { apiKey: string }) {
       }).catch(console.error);
     }
   }, [selected, conversations, readFn, apiKey, queryClient, profileId, accountId]);
+
+  useEffect(() => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    }, 100);
+  }, [messages]);
 
   const sendMut = useMutation({
     mutationFn: () =>

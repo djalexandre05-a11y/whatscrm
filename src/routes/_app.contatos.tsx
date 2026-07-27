@@ -19,6 +19,7 @@ function ContatosPage() {
   const [phone, setPhone] = useState("");
   const [tags, setTags] = useState("");
   const [q, setQ] = useState("");
+  const [importTags, setImportTags] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
@@ -158,15 +159,19 @@ function ContatosPage() {
         seen.add(digits);
 
         const tagsRaw = tagIdx >= 0 ? cells[tagIdx] || "" : "";
+        
+        const rowTags = tagsRaw
+          .split(/(?:\||,|;|:::|\/)+/)
+          .map((t) => t.replace(/^\*\s*/, "").trim());
+        const globalTags = importTags.split(",").map((t) => t.trim());
+        const combinedTags = Array.from(new Set([...rowTags, ...globalTags])).filter(Boolean);
+
         parsed.push({
           id: crypto.randomUUID(),
           user_id: user?.id,
           name: nm || digits,
           phone: digits,
-          tags: tagsRaw
-            .split(/(?:\||,|;|:::|\/)+/)
-            .map((t) => t.replace(/^\*\s*/, "").trim())
-            .filter(Boolean),
+          tags: combinedTags,
         } as any);
       }
 
@@ -251,7 +256,29 @@ function ContatosPage() {
       <div className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-6xl space-y-4">
           {/* Top actions */}
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Input
+              value={importTags}
+              onChange={(e) => setImportTags(e.target.value)}
+              placeholder="Tags p/ importar (ex: leads,2024)"
+              className="h-9 w-56 border-white/10 bg-[#0b1416] text-sm"
+              title="Essas tags serão adicionadas a todos os contatos importados do CSV"
+            />
+            <button
+              onClick={() => {
+                const csv = "Nome,Telefone,Tags\nJoão Silva,5511999999999,cliente,vip\nMaria Souza,5511888888888,lead";
+                const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "modelo_contatos.csv";
+                link.click();
+              }}
+              className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-slate-100"
+              title="Baixar CSV de exemplo"
+            >
+              <FileText className="h-4 w-4" /> Baixar Modelo
+            </button>
             <input
               ref={fileRef}
               type="file"
