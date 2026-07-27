@@ -4,8 +4,9 @@ import { metaFetch, logOutgoing } from "@/lib/meta.functions";
 export async function advanceFlowRun(
   runId: string,
   incomingMessageText: string,
-  metaToken: string,
-  phoneNumberId: string,
+  apiToken: string,
+  accountId: string,
+  provider: "meta" | "zernio" = "meta"
 ) {
   // Busca o run atual
   const { data: run, error: runErr } = await supabase
@@ -65,39 +66,65 @@ export async function advanceFlowRun(
 
   // Executa
   if (nextNode.node_type === "send_message") {
-    const res = await metaFetch(metaToken, `/${phoneNumberId}/messages`, {
-      method: "POST",
-      body: JSON.stringify({
+    if (provider === "zernio") {
+      const { sendConversationMessage } = await import("@/lib/zernio.functions");
+      await sendConversationMessage({
+        data: {
+          apiKey: apiToken,
+          accountId: accountId,
+          conversationId: run.contact_id,
+          message: nextNode.config.text,
+        },
+      });
+    } else {
+      const res = await metaFetch(apiToken, `/${accountId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: run.contact_id,
+          type: "text",
+          text: { body: nextNode.config.text },
+        }),
+      });
+      await logOutgoing(accountId, run.contact_id, nextNode.config.text, res);
+    }
+  } else if (nextNode.node_type === "send_media") {
+    const mediaType = nextNode.config.media_type || "image";
+    if (provider === "zernio") {
+      const { sendConversationMessage } = await import("@/lib/zernio.functions");
+      await sendConversationMessage({
+        data: {
+          apiKey: apiToken,
+          accountId: accountId,
+          conversationId: run.contact_id,
+          attachmentUrl: nextNode.config.media_url,
+          attachmentType: mediaType as any,
+          message: nextNode.config.caption || undefined,
+        },
+      });
+    } else {
+      const payload: any = {
         messaging_product: "whatsapp",
         recipient_type: "individual",
         to: run.contact_id,
-        type: "text",
-        text: { body: nextNode.config.text },
-      }),
-    });
-    await logOutgoing(phoneNumberId, run.contact_id, nextNode.config.text, res);
-  } else if (nextNode.node_type === "send_media") {
-    const mediaType = nextNode.config.media_type || "image";
-    const payload: any = {
-      messaging_product: "whatsapp",
-      recipient_type: "individual",
-      to: run.contact_id,
-      type: mediaType,
-    };
-    payload[mediaType] = { link: nextNode.config.media_url };
-    if (nextNode.config.caption) {
-      payload[mediaType].caption = nextNode.config.caption;
+        type: mediaType,
+      };
+      payload[mediaType] = { link: nextNode.config.media_url };
+      if (nextNode.config.caption) {
+        payload[mediaType].caption = nextNode.config.caption;
+      }
+      const res = await metaFetch(apiToken, `/${accountId}/messages`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      await logOutgoing(
+        accountId,
+        run.contact_id,
+        `[${mediaType}] ${nextNode.config.caption || ""}`,
+        res,
+      );
     }
-    const res = await metaFetch(metaToken, `/${phoneNumberId}/messages`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-    await logOutgoing(
-      phoneNumberId,
-      run.contact_id,
-      `[${mediaType}] ${nextNode.config.caption || ""}`,
-      res,
-    );
   } else if (nextNode.node_type === "end") {
     await supabase.from("flow_runs").update({ status: "completed" }).eq("id", runId);
   }
@@ -106,9 +133,10 @@ export async function advanceFlowRun(
 export async function dispatchInboundToFlows(
   contactPhone: string,
   messageText: string,
-  metaToken: string,
-  phoneNumberId: string,
+  apiToken: string,
+  accountId: string,
   userId: string,
+  provider: "meta" | "zernio" = "meta"
 ) {
   const { data: activeRun } = await supabase
     .from("flow_runs")
@@ -119,7 +147,7 @@ export async function dispatchInboundToFlows(
     .maybeSingle();
 
   if (activeRun) {
-    await advanceFlowRun(activeRun.id, messageText, metaToken, phoneNumberId);
+    await advanceFlowRun(activeRun.id, messageText, apiToken, accountId, provider);
     return true;
   }
 
@@ -146,7 +174,7 @@ export async function dispatchInboundToFlows(
           .single();
 
         if (newRun) {
-          await advanceFlowRun(newRun.id, "", metaToken, phoneNumberId);
+          await advanceFlowRun(newRun.id, "", apiToken, accountId, provider);
           return true;
         }
       }

@@ -101,21 +101,24 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                 const userId = acc?.user_id || "";
 
                 if (metaToken && userId) {
+                  console.log(`[Webhook Meta] Dispatching to flows for ${row.from_number} (userId: ${userId})`);
                   await dispatchInboundToFlows(
                     row.from_number,
                     row.message_text,
                     metaToken,
                     row.phone_number_id,
                     userId,
+                    "meta"
                   );
                 } else if (metaToken) {
-                  // Legacy fallback: pass "" as userId, it will probably not match any flow, but it won't crash
+                  console.log(`[Webhook Meta] Legacy fallback for ${row.from_number} (no userId found for phone_number_id ${row.phone_number_id})`);
                   await dispatchInboundToFlows(
                     row.from_number,
                     row.message_text,
                     metaToken,
                     row.phone_number_id,
                     "",
+                    "meta"
                   );
                 }
               }

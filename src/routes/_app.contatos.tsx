@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileText, Send, Loader2 } from "lucide-react";
+import { FileText, Send, Loader2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/app-ui";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -81,6 +81,19 @@ function ContatosPage() {
       toast.success("Contato removido");
     } else {
       toast.error("Erro ao remover");
+    }
+  };
+
+  const removeAll = async () => {
+    if (!user) return;
+    if (!window.confirm("Tem certeza que deseja apagar TODOS os seus contatos? Esta ação não pode ser desfeita.")) return;
+    
+    const { error } = await supabase.from("user_contacts").delete().eq("user_id", user.id);
+    if (!error) {
+      setItems([]);
+      toast.success("Todos os contatos foram removidos");
+    } else {
+      toast.error("Erro ao apagar contatos");
     }
   };
 
@@ -295,6 +308,13 @@ function ContatosPage() {
               className="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-slate-100"
             >
               <FileText className="h-4 w-4" /> Importar CSV
+            </button>
+            <button
+              onClick={removeAll}
+              className="inline-flex items-center gap-2 text-sm text-rose-400 hover:text-rose-300 ml-2"
+              title="Apagar todos os contatos"
+            >
+              <Trash2 className="h-4 w-4" /> Apagar Tudo
             </button>
             <a
               href="https://contacts.google.com"
