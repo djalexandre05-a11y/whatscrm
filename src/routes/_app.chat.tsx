@@ -149,6 +149,13 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const timerRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    }, 100);
+  }, [messages]);
 
   // auto-select first profile
   useMemo(() => {
@@ -902,6 +909,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     );
                   })
                 )}
+                <div ref={messagesEndRef} />
               </div>
 
               <div className="border-t border-white/5 bg-[#0f1b1e] p-3">
