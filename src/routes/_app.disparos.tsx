@@ -801,11 +801,12 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   <Calendar className="h-4 w-4" />
                   <span className="ml-2">Agendar</span>
                 </Button>
-                {jobState?.isSending && (
+                {(jobState?.isSending || mutation.isPending) && (
                   <Button
                     onClick={() => {
                       disparosStore.cancel();
                       disparosStore.setState(null);
+                      mutation.reset();
                     }}
                     variant="ghost"
                     className="text-red-400 hover:bg-red-500/10 hover:text-red-300 border border-red-500/30"
