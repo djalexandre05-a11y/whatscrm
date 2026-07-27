@@ -1230,7 +1230,7 @@ function AuthMedia({ attachment: a, apiKey }: { attachment: any; apiKey: string 
     return <audio src={src} controls className="mt-2 h-10 w-full max-w-[240px]" />;
   }
   if (a.type === "video") {
-    return <video src={src} controls className="mt-2 max-h-64 rounded-lg object-contain" />;
+    return <video src={src} controls playsInline preload="metadata" className="mt-2 max-h-64 rounded-lg object-contain" />;
   }
   return (
     <a
