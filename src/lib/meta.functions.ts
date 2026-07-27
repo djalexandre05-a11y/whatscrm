@@ -634,3 +634,119 @@ export const metaUpdateProfilePicture = createServerFn({ method: "POST" })
       );
     return { success: true };
   });
+
+export const connectMetaWhatsApp = createServerFn({ method: "POST" })
+  .inputValidator(
+    (d: {
+      userId: string;
+      accessToken: string;
+      wabaId: string;
+      phoneNumberId: string;
+      pin?: string;
+      verifyToken?: string;
+    }) => {
+      if (!d.accessToken?.trim() || !d.wabaId?.trim() || !d.phoneNumberId?.trim()) {
+        throw new Error("Preencha os campos obrigatórios");
+      }
+      return d;
+    },
+  )
+  .handler(async ({ data }) => {
+    const { verifyPhoneNumber, registerPhoneNumber, subscribeWabaToApp } = await import("./whatsapp/meta-api");
+    const { encrypt } = await import("./whatsapp/encryption");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1. Verify credentials with Meta
+    let phoneInfo;
+    try {
+      phoneInfo = await verifyPhoneNumber({
+        phoneNumberId: data.phoneNumberId,
+        accessToken: data.accessToken,
+      });
+    } catch (err: any) {
+      throw new Error(`Meta API error: ${err.message}`);
+    }
+
+    // 2. Encrypt sensitive tokens
+    let encryptedAccessToken: string;
+    let encryptedVerifyToken: string | null = null;
+    try {
+      encryptedAccessToken = encrypt(data.accessToken);
+      if (data.verifyToken) encryptedVerifyToken = encrypt(data.verifyToken);
+    } catch (err: any) {
+      throw new Error("Failed to encrypt token. Check ENCRYPTION_KEY env var.");
+    }
+
+    // 3. Register phone number (if PIN provided)
+    let registeredAt: string | null = null;
+    let registrationError: string | null = null;
+    if (data.pin) {
+      try {
+        await registerPhoneNumber({
+          phoneNumberId: data.phoneNumberId,
+          accessToken: data.accessToken,
+          pin: data.pin,
+        });
+        registeredAt = new Date().toISOString();
+      } catch (err: any) {
+        registrationError = err.message;
+        console.error("Phone number /register failed:", registrationError);
+      }
+    }
+
+    // 4. Subscribe WABA to App
+    let subscribedAppsAt: string | null = null;
+    try {
+      await subscribeWabaToApp({
+        wabaId: data.wabaId,
+        accessToken: data.accessToken,
+      });
+      subscribedAppsAt = new Date().toISOString();
+    } catch (err: any) {
+      console.warn("WABA subscribed_apps failed:", err.message);
+    }
+
+    // 5. Save to database securely
+    const { error: dbError } = await (supabaseAdmin as any)
+      .from("user_meta_accounts")
+      .upsert(
+        {
+          user_id: data.userId,
+          name: phoneInfo.verified_name || `WhatsApp ${data.phoneNumberId}`,
+          phone_number_id: data.phoneNumberId,
+          waba_id: data.wabaId,
+          access_token: encryptedAccessToken,
+          verify_token: encryptedVerifyToken,
+          active: true,
+          status: registrationError ? "disconnected" : "connected",
+          registered_at: registrationError ? null : registeredAt,
+          subscribed_apps_at: subscribedAppsAt,
+          last_registration_error: registrationError,
+        },
+        { onConflict: "user_id, phone_number_id" },
+      );
+
+    if (dbError) {
+      throw new Error(`DB Error: ${dbError.message}`);
+    }
+
+    // Deactivate other accounts for this user
+    await (supabaseAdmin as any)
+      .from("user_meta_accounts")
+      .update({ active: false })
+      .eq("user_id", data.userId)
+      .neq("phone_number_id", data.phoneNumberId);
+
+    return {
+      connected: true,
+      registered: registeredAt !== null,
+      registrationError,
+      message: `Número ${phoneInfo.display_phone_number || data.phoneNumberId} conectado`,
+      account: {
+        id: phoneInfo.id || data.phoneNumberId,
+        name: phoneInfo.verified_name || "WhatsApp Business",
+        phone: phoneInfo.display_phone_number || "",
+        qualityRating: phoneInfo.quality_rating || "UNKNOWN",
+      },
+    };
+  });

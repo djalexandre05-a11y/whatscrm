@@ -15,7 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-ui";
-import { connectWhatsAppCredentials } from "@/lib/zernio.functions";
+import { connectMetaWhatsApp } from "@/lib/meta.functions";
 import { useAccounts, type ZapAccount } from "@/lib/account";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
@@ -236,11 +236,17 @@ function ConnectModal({
   const [accessToken, setAccessToken] = useState((initial as any)?.accessToken || "");
   const [wabaId, setWabaId] = useState((initial as any)?.wabaId || "");
   const [phoneNumberId, setPhoneNumberId] = useState(initial?.phoneNumberId || "");
-  const connect = useServerFn(connectWhatsAppCredentials);
+  const [pin, setPin] = useState("");
+  const [verifyToken, setVerifyToken] = useState("");
+  const connect = useServerFn(connectMetaWhatsApp);
 
   const mut = useMutation({
-    mutationFn: async () =>
-      connect({ data: { apiKey: "", profileId: "", accessToken, wabaId, phoneNumberId } }),
+    mutationFn: async () => {
+      if (!user?.id) throw new Error("Usuário não autenticado");
+      return connect({
+        data: { userId: user.id, accessToken, wabaId, phoneNumberId, pin, verifyToken },
+      });
+    },
     onSuccess: async (res: any) => {
       const acc = res?.account || {};
       const id = initial?.id || acc.id || phoneNumberId;
@@ -258,26 +264,6 @@ function ConnectModal({
       };
 
       try {
-        if (user) {
-          // Deactivate others
-          await supabase
-            .from("user_meta_accounts")
-            .update({ active: false })
-            .eq("user_id", user.id);
-          // Insert or update this one
-          await supabase.from("user_meta_accounts").upsert(
-            {
-              user_id: user.id,
-              name: newAccount.name,
-              phone_number_id: phoneNumberId,
-              waba_id: wabaId,
-              access_token: accessToken,
-              active: true,
-            },
-            { onConflict: "user_id, phone_number_id" },
-          );
-        }
-
         const stored = localStorage.getItem("zapflow.accounts");
         let list = stored ? JSON.parse(stored) : [];
         list = list.map((a: any) => ({ ...a, active: false })); // deactivate others
@@ -289,12 +275,20 @@ function ConnectModal({
         localStorage.setItem("zapflow.accounts", JSON.stringify(list));
         window.dispatchEvent(new Event("storage"));
         window.dispatchEvent(new Event("accounts-updated"));
-        toast.success(`Conectado: ${acc.name || phoneNumberId} — abrindo chat`);
+        
+        if (res.registrationError) {
+           toast.error(`Conectado, mas erro ao registrar: ${res.registrationError}`);
+        } else if (res.registered) {
+           toast.success(`Conectado e registrado: ${acc.name || phoneNumberId} — abrindo chat`);
+        } else {
+           toast.success(`Conectado: ${acc.name || phoneNumberId} — abrindo chat`);
+        }
+        
         onDone();
         navigate({ to: "/chat" });
       } catch (err: any) {
-        console.error("Erro ao salvar conta:", err);
-        toast.error("Erro ao salvar conta.");
+        console.error("Erro ao salvar conta localmente:", err);
+        toast.error("Erro ao salvar conta localmente.");
       }
     },
     onError: (e: any) => toast.error(e?.message || "Falha ao conectar"),
@@ -346,6 +340,25 @@ function ConnectModal({
             set={setPhoneNumberId}
             ph="987654321098765"
           />
+          <div className="pt-2 border-t border-white/5 mt-4">
+            <h3 className="text-sm font-medium text-slate-300 mb-3">Registro Automático (Opcional)</h3>
+            <div className="space-y-3">
+              <Field
+                label="PIN (Duas Etapas)"
+                value={pin}
+                set={setPin}
+                ph="6 dígitos"
+                type="password"
+              />
+              <Field
+                label="Webhook Verify Token"
+                value={verifyToken}
+                set={setVerifyToken}
+                ph="Token para receber mensagens"
+                type="password"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-2">

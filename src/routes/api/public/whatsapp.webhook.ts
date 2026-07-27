@@ -95,8 +95,18 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                   .eq("active", true)
                   .maybeSingle();
 
+                let dbToken = acc?.access_token;
+                if (dbToken && dbToken.includes(":")) {
+                  const { decrypt } = await import("@/lib/whatsapp/encryption");
+                  try {
+                    dbToken = decrypt(dbToken);
+                  } catch (e) {
+                    console.error("Failed to decrypt webhook token for", row.phone_number_id, e);
+                  }
+                }
+
                 // Fallback to env token if no account is found (for legacy support during migration)
-                const metaToken = acc?.access_token || process.env.META_ACCESS_TOKEN || "";
+                const metaToken = dbToken || process.env.META_ACCESS_TOKEN || "";
                 // If we don't have a specific user_id, flows won't work well, but we pass an empty string or something
                 const userId = acc?.user_id || "";
 
