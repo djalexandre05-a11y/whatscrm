@@ -146,15 +146,15 @@ function TemplatesPage({ apiKey }: { apiKey: string }) {
     const components: any[] = [];
     if (headerFormat !== "NONE") {
       if (headerFormat === "TEXT") {
-        components.push({ type: "HEADER", format: "TEXT", text: mediaUrl || "" });
+        components.push({ type: "header", format: "text", text: mediaUrl || "" });
       } else if (mediaUrl) {
         const example: any = { header_handle: [mediaUrl] };
-        const comp: any = { type: "HEADER", format: headerFormat, example };
+        const comp: any = { type: "header", format: headerFormat.toLowerCase(), example };
         if (headerFormat === "DOCUMENT" && docFilename) comp.example.header_filename = docFilename;
         components.push(comp);
       }
     }
-    components.push({ type: "BODY", text: body });
+    components.push({ type: "body", text: body });
 
     setSaving(true);
     try {
