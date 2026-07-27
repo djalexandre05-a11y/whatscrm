@@ -27,6 +27,7 @@ import {
   markConversationRead,
   listWhatsAppTemplates,
   uploadMediaDirect,
+  deleteConversationMessage,
 } from "@/lib/zernio.functions";
 import { generateDraft } from "@/lib/ai.functions";
 import { Input } from "@/components/ui/input";
@@ -114,6 +115,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const templatesFn = useServerFn(listWhatsAppTemplates);
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
+  const deleteMsgFn = useServerFn(deleteConversationMessage);
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
@@ -346,6 +348,16 @@ function ChatPage({ apiKey }: { apiKey: string }) {
     mutationFn: () =>
       readFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId } }),
     onSuccess: () => convsQ.refetch(),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const deleteMsgMut = useMutation({
+    mutationFn: (messageId: string) =>
+      deleteMsgFn({ data: { apiKey, conversationId: selected!.id, accountId: selected!.accountId, messageId } }),
+    onSuccess: () => {
+      msgsQ.refetch();
+      toast.success("Mensagem apagada!");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -880,8 +892,20 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     return (
                       <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                         <div
-                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
+                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm relative group/msg ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
                         >
+                          <button
+                            onClick={() => {
+                              if (confirm("Apagar esta mensagem?")) {
+                                deleteMsgMut.mutate(m.id);
+                              }
+                            }}
+                            className={`absolute -top-2 ${mine ? "-left-2" : "-right-2"} hidden group-hover/msg:flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg hover:bg-rose-600 disabled:opacity-50 z-10`}
+                            disabled={deleteMsgMut.isPending}
+                            title="Apagar mensagem"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
                           {m.message ? (
                             <div className="whitespace-pre-wrap break-words">
                               <FormatMessage text={m.message} onWaClick={handleWaClick} />
