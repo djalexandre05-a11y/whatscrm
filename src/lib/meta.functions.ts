@@ -1,12 +1,26 @@
 import { createServerFn } from "@tanstack/react-start";
 
+async function getDecryptedToken(token: string) {
+  if (token && token.includes(":")) {
+    const { decrypt } = await import("./whatsapp/encryption");
+    try {
+      return decrypt(token);
+    } catch (e) {
+      console.error("Failed to decrypt token:", e);
+      return token;
+    }
+  }
+  return token;
+}
+
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 export async function metaFetch(token: string, path: string, init: RequestInit = {}) {
+  const decryptedToken = await getDecryptedToken(token);
   const res = await fetch(`${GRAPH}${path}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${decryptedToken}`,
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
     },
@@ -177,7 +191,7 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
   async ({ data }: { data: any }) => {
     // TanStack Start unwraps FormData automatically in some versions, but let's check
     const isForm = data instanceof FormData;
-    const accessToken = isForm ? (data.get("accessToken") as string) : data.accessToken;
+    const accessToken = await getDecryptedToken(isForm ? (data.get("accessToken") as string) : data.accessToken);
     const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const to = isForm ? (data.get("to") as string) : data.to;
     const file = (isForm ? data.get("file") : data.file) as File;
@@ -326,7 +340,7 @@ export const metaUploadMedia = createServerFn({ method: "POST" })
   .inputValidator((d: any) => d)
   .handler(async ({ data }: { data: any }) => {
     const isForm = data instanceof FormData;
-    const accessToken = isForm ? (data.get("accessToken") as string) : data.accessToken;
+    const accessToken = await getDecryptedToken(isForm ? (data.get("accessToken") as string) : data.accessToken);
     const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const file = (isForm ? data.get("file") : data.file) as File;
 
@@ -546,9 +560,10 @@ export const metaBroadcast = createServerFn({ method: "POST" })
 export const metaGetBusinessProfile = createServerFn({ method: "GET" })
   .validator((d: { accessToken: string; phoneNumberId: string }) => d)
   .handler(async ({ data }) => {
+    const accessToken = await getDecryptedToken(data.accessToken);
     const res = await fetch(
       `https://graph.facebook.com/v21.0/${data.phoneNumberId}/whatsapp_business_profile?fields=profile_picture_url,about,description,vertical`,
-      { headers: { Authorization: `Bearer ${data.accessToken}` } },
+      { headers: { Authorization: `Bearer ${accessToken}` } },
     );
     const body = await res.json();
     if (!res.ok) throw new Error(body?.error?.message || "Erro ao buscar perfil");
@@ -564,7 +579,7 @@ export const metaGetBusinessProfile = createServerFn({ method: "GET" })
 export const metaUpdateProfilePicture = createServerFn({ method: "POST" })
   .validator((d: FormData) => d)
   .handler(async ({ data }) => {
-    const accessToken = data.get("accessToken") as string;
+    const accessToken = await getDecryptedToken(data.get("accessToken") as string);
     const phoneNumberId = data.get("phoneNumberId") as string;
     const file = data.get("file") as File;
     const fileBuffer = Buffer.from(await file.arrayBuffer());
