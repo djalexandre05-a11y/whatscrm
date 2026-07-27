@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Send, Calendar } from "lucide-react";
+import { Loader2, Send, Calendar, Square } from "lucide-react";
 import {
   listAccounts,
   listProfiles,
@@ -327,6 +327,19 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
         (async () => {
 
           for (const phone of finalNumbers) {
+            // Check if cancelled by user
+            if (disparosStore.isCancelled()) {
+              logs.unshift(`⛔ Envio interrompido pelo usuário`);
+              disparosStore.setState({
+                total: finalNumbers.length,
+                sent,
+                failed,
+                logs: [...logs],
+                isSending: false,
+              });
+              break;
+            }
+
             try {
               const contact = contacts.find((c) => normalize(c.phone) === phone);
 
@@ -425,7 +438,7 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               isSending: sent + failed < finalNumbers.length,
             });
 
-            if (interval > 0 && sent + failed < finalNumbers.length) {
+            if (interval > 0 && sent + failed < finalNumbers.length && !disparosStore.isCancelled()) {
               await new Promise((r) => setTimeout(r, interval * 1000));
             }
           }
@@ -788,6 +801,19 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   <Calendar className="h-4 w-4" />
                   <span className="ml-2">Agendar</span>
                 </Button>
+                {jobState?.isSending && (
+                  <Button
+                    onClick={() => {
+                      disparosStore.cancel();
+                      disparosStore.setState(null);
+                    }}
+                    variant="ghost"
+                    className="text-red-400 hover:bg-red-500/10 hover:text-red-300 border border-red-500/30"
+                  >
+                    <Square className="h-4 w-4 fill-red-400" />
+                    <span className="ml-2">Parar e Apagar</span>
+                  </Button>
+                )}
               </div>
               <div className="text-sm text-slate-400">
                 {destCount} destinatário{destCount === 1 ? "" : "s"}
