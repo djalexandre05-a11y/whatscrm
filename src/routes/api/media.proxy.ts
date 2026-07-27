@@ -44,7 +44,10 @@ export const Route = createFileRoute("/api/media/proxy")({
               headers["Authorization"] = `Bearer ${apiKey}`;
             } else if (
               finalMetaToken &&
-              (parsedTarget.hostname.includes("fbcdn.net") || parsedTarget.hostname.includes("facebook.com"))
+              (parsedTarget.hostname.includes("fbcdn.net") ||
+                parsedTarget.hostname.includes("facebook.com") ||
+                parsedTarget.hostname.includes("fbsbx.com") ||
+                parsedTarget.hostname.includes("whatsapp.net"))
             ) {
               headers["Authorization"] = `Bearer ${finalMetaToken}`;
             }
