@@ -339,10 +339,9 @@ export const deleteConversationMessage = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     return zfetch(
       data.apiKey,
-      `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages/${encodeURIComponent(data.messageId)}`,
+      `/inbox/conversations/${encodeURIComponent(data.conversationId)}/messages/${encodeURIComponent(data.messageId)}?accountId=${encodeURIComponent(data.accountId)}`,
       {
         method: "DELETE",
-        body: JSON.stringify({ accountId: data.accountId }),
       },
     );
   });

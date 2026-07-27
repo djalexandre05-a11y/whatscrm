@@ -889,15 +889,21 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 ) : (
                   messages.map((m) => {
                     const mine = m.direction === "outgoing";
+                    const safeId = m.id || (m as any)._id || Math.random().toString();
                     return (
-                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                      <div key={safeId} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                         <div
                           className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm relative group/msg ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
                         >
                           <button
                             onClick={() => {
+                              const msgId = m.id || (m as any)._id;
+                              if (!msgId) {
+                                toast.error("Não foi possível identificar o ID da mensagem");
+                                return;
+                              }
                               if (confirm("Apagar esta mensagem?")) {
-                                deleteMsgMut.mutate(m.id);
+                                deleteMsgMut.mutate(msgId);
                               }
                             }}
                             className={`absolute -top-2 ${mine ? "-left-2" : "-right-2"} hidden group-hover/msg:flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg hover:bg-rose-600 disabled:opacity-50 z-10`}
