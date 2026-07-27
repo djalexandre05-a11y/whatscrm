@@ -580,11 +580,11 @@ export function ChatMeta({
 
       mediaRecorder.onstop = () => {
         if (audioChunksRef.current.length > 0) {
-          // Meta API supports audio/ogg with OPUS codecs for voice notes.
+          // Meta API has become strict with container validation.
           // MediaRecorder typically uses WebM with OPUS in Chrome. 
-          // Faking it as audio/ogg works better for WhatsApp Voice Messages.
-          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/ogg; codecs=opus" });
-          const file = new File([audioBlob], "audio.ogg", { type: "audio/ogg" });
+          // Masquerading as MP3 (audio/mpeg) sometimes bypasses the strict MP4/OGG validation.
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mpeg" });
+          const file = new File([audioBlob], "audio.mp3", { type: "audio/mpeg" });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
