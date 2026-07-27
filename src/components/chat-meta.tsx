@@ -203,7 +203,11 @@ export function ChatMeta({
     saveConvs(phoneNumberId, convs);
   }, [phoneNumberId, convs]);
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (scrollRef.current) {
+      setTimeout(() => {
+        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }, 100);
+    }
   }, [selectedId, convs]);
 
   // Poll incoming messages every 5s
