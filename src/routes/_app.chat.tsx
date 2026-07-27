@@ -825,19 +825,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                         active ? "bg-emerald-500/10" : "hover:bg-white/5"
                       }`}
                     >
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm("Apagar esta conversa?")) {
-                            deleteConvMut.mutate(c.id);
-                          }
-                        }}
-                        disabled={deleteConvMut.isPending}
-                        className="absolute right-2 top-2 hidden group-hover/conv:flex h-7 w-7 items-center justify-center rounded bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-colors"
-                        title="Apagar conversa"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+
                       <div className="relative shrink-0">
                         {c.participantPicture ? (
                           <img
@@ -866,9 +854,24 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                               · via {via}
                             </span>
                           )}
-                          <span className="ml-auto shrink-0 text-[10px] text-slate-500">
-                            {c.updatedTime ? relTime(c.updatedTime) : ""}
-                          </span>
+                          <div className="ml-auto flex shrink-0 items-center">
+                            <span className="text-[10px] text-slate-500 group-hover/conv:hidden">
+                              {c.updatedTime ? relTime(c.updatedTime) : ""}
+                            </span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (confirm("Apagar esta conversa?")) {
+                                  deleteConvMut.mutate(c.id);
+                                }
+                              }}
+                              disabled={deleteConvMut.isPending}
+                              className="hidden h-6 w-6 items-center justify-center rounded bg-rose-500/10 text-rose-500 transition-colors hover:bg-rose-500 hover:text-white group-hover/conv:flex"
+                              title="Apagar conversa"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-0.5 flex items-center gap-2">
                           <div className="truncate text-xs text-slate-400">
