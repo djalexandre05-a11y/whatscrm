@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Shield, Plus, Key, Calendar, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 
-export const Route = createFileRoute("/_app/admin")({
+export const Route = createFileRoute("/_app/admin" as any)({
   beforeLoad: ({ context }) => {
     // Only allow admin role. (Checked properly in auth-provider, but we add a safety redirect here if possible)
     // The actual protection logic is in _app.tsx but we can add some here if we have context.

@@ -140,7 +140,7 @@ function AppLayout() {
           })}
           {license?.role === "admin" && (
             <Link
-              to="/admin"
+              to={"/admin" as any}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition mt-4 ${
                 path.startsWith("/admin")
                   ? "bg-purple-500/10 text-purple-400"

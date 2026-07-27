@@ -18,7 +18,7 @@ const updateLicenseSchema = z.object({
 export const listUserLicenses = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await (supabaseAdmin as any)
     .from("user_licenses")
     .select("*")
     .order("created_at", { ascending: false });
@@ -51,7 +51,7 @@ export const createAdminUser = createServerFn({ method: "POST" })
     }
 
     // 2. Create the license
-    const { error: dbError } = await supabaseAdmin.from("user_licenses").insert({
+    const { error: dbError } = await (supabaseAdmin as any).from("user_licenses").insert({
       user_id: authData.user.id,
       email: data.email,
       status: data.status,
@@ -73,7 +73,7 @@ export const updateAdminLicense = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { error } = await supabaseAdmin
+    const { error } = await (supabaseAdmin as any)
       .from("user_licenses")
       .update({
         status: data.status,
