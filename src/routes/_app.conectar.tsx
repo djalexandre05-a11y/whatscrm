@@ -321,7 +321,7 @@ function ConnectModal({
         appId            : '984619687637341',
         autoLogAppEvents : true,
         xfbml            : true,
-        version          : 'v19.0'
+        version          : 'v21.0'
       });
     };
 
@@ -404,10 +404,9 @@ function ConnectModal({
           (async () => {
             let token = "";
             try {
-              // Note: Many times the JS SDK implicitly uses the exact page URL.
-              // Now that App Domains is fixed, window.location.href will perfectly match
-              // the implicit redirect_uri that the JS SDK sends.
-              const redirectUri = window.location.href;
+              // The working implementation (zeromsg) passes an EMPTY redirect_uri when using FB.login (popup)
+              // and exchanges via POST.
+              const redirectUri = "";
               token = await exchangeMetaCode({ data: { code, redirectUri } });
             } catch (err: any) {
                toast.error(err.message || "Falha ao trocar o código do Facebook.");

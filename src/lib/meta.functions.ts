@@ -20,8 +20,23 @@ export const exchangeMetaCode = createServerFn({ method: "POST" })
     const appId = "984619687637341";
     const appSecret = "b5ad57ea50314f77277739931da309c9";
     
-    // Some FB flows require redirect_uri even if using JS SDK. Let's try passing the exact one or an empty one.
-    const res = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&client_secret=${appSecret}&code=${code}&redirect_uri=${encodeURIComponent(redirectUri)}`);
+    const url = "https://graph.facebook.com/v21.0/oauth/access_token";
+    const bodyParams = new URLSearchParams({
+      client_id: appId,
+      client_secret: appSecret,
+      grant_type: "authorization_code",
+      code: code,
+      redirect_uri: redirectUri
+    });
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: bodyParams.toString()
+    });
+    
     const body = await res.json();
     
     if (!res.ok) {
