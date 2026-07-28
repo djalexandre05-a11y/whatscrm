@@ -58,6 +58,19 @@ function AppLayout() {
   const [activeName, setActiveName] = useState<string>("");
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (code) {
+      // Clear the URL so we don't process the code twice
+      window.history.replaceState({}, document.title, window.location.pathname);
+      
+      // Store the code temporarily in localStorage so /conectar can pick it up
+      // or we can just redirect to /conectar?code=...
+      navigate({ to: "/conectar", search: { code } as any });
+    }
+  }, [navigate]);
+
+  useEffect(() => {
     if (accounts && accounts.length > 0) {
       setConnected(true);
       const active = accounts.find((a: any) => a.active) || accounts[0];
