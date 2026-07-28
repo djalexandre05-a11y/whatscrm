@@ -14,13 +14,14 @@ async function getDecryptedToken(token: string) {
 }
 
 export const exchangeMetaCode = createServerFn({ method: "POST" })
-  .inputValidator((code: string) => code)
-  .handler(async ({ data: code }) => {
+  .inputValidator((data: { code: string; redirectUri: string }) => data)
+  .handler(async ({ data: { code, redirectUri } }) => {
     // TODO: Move these to ENV vars in production
     const appId = "984619687637341";
     const appSecret = "b5ad57ea50314f77277739931da309c9";
     
-    const res = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&client_secret=${appSecret}&code=${code}`);
+    // Some FB flows require redirect_uri even if using JS SDK. Let's try passing the exact one or an empty one.
+    const res = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&client_secret=${appSecret}&code=${code}&redirect_uri=${encodeURIComponent(redirectUri)}`);
     const body = await res.json();
     
     if (!res.ok) {

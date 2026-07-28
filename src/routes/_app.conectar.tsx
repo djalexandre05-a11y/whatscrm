@@ -341,7 +341,10 @@ function ConnectModal({
           (async () => {
             let token = "";
             try {
-              token = await exchangeMetaCode({ data: code });
+              // Note: When using JS SDK, the redirect_uri that Facebook expects is usually 
+              // the exact domain root with a trailing slash, or an empty string. We pass the root domain.
+              const redirectUri = window.location.origin + "/";
+              token = await exchangeMetaCode({ data: { code, redirectUri } });
             } catch (err: any) {
                toast.error(err.message || "Falha ao trocar o código do Facebook.");
                return;
