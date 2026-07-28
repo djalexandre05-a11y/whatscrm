@@ -341,9 +341,9 @@ function ConnectModal({
           (async () => {
             let token = "";
             try {
-              // Note: When using JS SDK, the redirect_uri that Facebook expects is usually 
-              // an empty string ("") because the JS SDK handles redirection internally.
-              const redirectUri = "";
+              // Note: Many times the JS SDK implicitly uses the exact page URL.
+              // Let's use window.location.href to ensure it matches whatever FB.login sent.
+              const redirectUri = window.location.href;
               token = await exchangeMetaCode({ data: { code, redirectUri } });
             } catch (err: any) {
                toast.error(err.message || "Falha ao trocar o código do Facebook.");
