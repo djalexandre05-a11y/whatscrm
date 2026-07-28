@@ -202,24 +202,8 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
     const dest = to.replace(/\D/g, "");
 
     // 1. Upload media to Meta
-    let finalBuffer: any = Buffer.from(await file.arrayBuffer());
-    let finalMime = file.type;
-    let finalName = file.name;
-
-    if (finalMime === "audio/webm" || finalName.endsWith(".webm")) {
-      try {
-        const { transcodeWebMToOgg } = await import("./audio-transcoder.server");
-        finalBuffer = await transcodeWebMToOgg(finalBuffer);
-        finalMime = "audio/ogg";
-        finalName = finalName.replace(/\.webm$/, ".ogg");
-      } catch (e) {
-        console.error("Transcode falhou, tentando fallback", e);
-      }
-    }
-
-    const finalFileBlob = new Blob([finalBuffer], { type: finalMime });
     const formData = new FormData();
-    formData.append("file", finalFileBlob, finalName);
+    formData.append("file", file, file.name);
     formData.append("messaging_product", "whatsapp");
 
     const uploadRes = await fetch(`${GRAPH}/${phoneNumberId}/media`, {
@@ -239,9 +223,9 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
 
     // 2. Send media message
     let type = "document";
-    if (finalMime.startsWith("image/")) type = "image";
-    if (finalMime.startsWith("video/")) type = "video";
-    if (finalMime.startsWith("audio/")) type = "audio";
+    if (file.type.startsWith("image/")) type = "image";
+    if (file.type.startsWith("video/")) type = "video";
+    if (file.type.startsWith("audio/")) type = "audio";
 
     const payload: any = {
       messaging_product: "whatsapp",

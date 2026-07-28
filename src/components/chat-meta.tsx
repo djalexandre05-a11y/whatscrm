@@ -160,7 +160,8 @@ export function ChatMeta({
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recorderRef = useRef<any>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
 
@@ -562,36 +563,32 @@ export function ChatMeta({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const streamRef = useRef<MediaStream | null>(null);
-
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
+      
+      const { default: Recorder } = await import("opus-recorder");
+      const recorder = new Recorder({
+        encoderPath: "/opus/encoderWorker.min.js",
+        numberOfChannels: 1,
+        encoderApplication: 2048, // VOIP — tuned for speech
+        encoderSampleRate: 48000,
+        streamPages: false, // one callback with the complete file on stop
+      });
+      
+      recorderRef.current = recorder;
 
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = () => {
-        if (audioChunksRef.current.length > 0) {
-          // Meta API has become strict with container validation.
-          // MediaRecorder typically uses WebM with OPUS in Chrome. 
-          // We will send it as audio/webm and let our backend transcode it to proper OGG/Opus using FFmpeg.
-          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-          const file = new File([audioBlob], "gravacao.webm", { type: "audio/webm" });
+      recorder.ondataavailable = (bytes: Uint8Array) => {
+        // Uint8Array is a valid BlobPart at runtime
+        const audioBlob = new Blob([bytes as unknown as BlobPart], { type: "audio/ogg" });
+        const file = new File([audioBlob], `voice-${Date.now()}.ogg`, { type: "audio/ogg" });
+        if (file.size > 0) {
           mediaMut.mutate(file);
         }
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
       };
 
-      mediaRecorder.start();
+      await recorder.start();
       setIsRecording(true);
       setRecordingTime(0);
 
@@ -605,21 +602,31 @@ export function ChatMeta({
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      if (timerRef.current) window.clearInterval(timerRef.current);
+    if (recorderRef.current && isRecording) {
+      recorderRef.current.stop();
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
     }
+    setIsRecording(false);
+    if (timerRef.current) window.clearInterval(timerRef.current);
+    setRecordingTime(0);
   };
 
   const cancelRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (recorderRef.current && isRecording) {
+      // Just stop, don't send
       audioChunksRef.current = [];
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      setRecordingTime(0);
-      if (timerRef.current) window.clearInterval(timerRef.current);
+      recorderRef.current.stop();
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
     }
+    setIsRecording(false);
+    if (timerRef.current) window.clearInterval(timerRef.current);
+    setRecordingTime(0);
   };
 
   const formatTime = (seconds: number) => {
