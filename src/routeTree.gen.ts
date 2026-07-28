@@ -17,6 +17,7 @@ import { Route as AppChatRouteImport } from './routes/_app.chat'
 import { Route as AppConectarRouteImport } from './routes/_app.conectar'
 import { Route as AppConfigRouteImport } from './routes/_app.config'
 import { Route as AppContatosRouteImport } from './routes/_app.contatos'
+import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
 import { Route as AppDisparosRouteImport } from './routes/_app.disparos'
 import { Route as AppGruposRouteImport } from './routes/_app.grupos'
 import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
@@ -26,10 +27,9 @@ import { Route as AppFluxosFlowIdRouteImport } from './routes/_app.fluxos.$flowI
 import { Route as ApiMediaProxyRouteImport } from './routes/api/media.proxy'
 import { Route as ApiPublicDebugAllRouteImport } from './routes/api/public/debug-all'
 import { Route as ApiPublicGetTokenRouteImport } from './routes/api/public/get-token'
-import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp.webhook'
-import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
-import { Route as ApiPublicSdkSendTextRouteImport } from './routes/api/public/sdk.send-text'
 import { Route as ApiPublicSdkSendTemplateRouteImport } from './routes/api/public/sdk.send-template'
+import { Route as ApiPublicSdkSendTextRouteImport } from './routes/api/public/sdk.send-text'
+import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp.webhook'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -68,6 +68,11 @@ const AppConfigRoute = AppConfigRouteImport.update({
 const AppContatosRoute = AppContatosRouteImport.update({
   id: '/contatos',
   path: '/contatos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDeveloperRoute = AppDeveloperRouteImport.update({
+  id: '/developer',
+  path: '/developer',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDisparosRoute = AppDisparosRouteImport.update({
@@ -115,27 +120,23 @@ const ApiPublicGetTokenRoute = ApiPublicGetTokenRouteImport.update({
   path: '/api/public/get-token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSdkSendTemplateRoute =
+  ApiPublicSdkSendTemplateRouteImport.update({
+    id: '/api/public/sdk/send-template',
+    path: '/api/public/sdk/send-template',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicSdkSendTextRoute = ApiPublicSdkSendTextRouteImport.update({
+  id: '/api/public/sdk/send-text',
+  path: '/api/public/sdk/send-text',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhatsappWebhookRoute =
   ApiPublicWhatsappWebhookRouteImport.update({
     id: '/api/public/whatsapp/webhook',
     path: '/api/public/whatsapp/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
-const AppDeveloperRoute = AppDeveloperRouteImport.update({
-  id: '/developer',
-  path: '/developer',
-  getParentRoute: () => AppRoute,
-} as any)
-const ApiPublicSdkSendTextRoute = ApiPublicSdkSendTextRouteImport.update({
-  id: '/api/public/sdk/send-text',
-  path: '/api/public/sdk/send-text',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicSdkSendTemplateRoute = ApiPublicSdkSendTemplateRouteImport.update({
-  id: '/api/public/sdk/send-template',
-  path: '/api/public/sdk/send-template',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -145,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/conectar': typeof AppConectarRoute
   '/config': typeof AppConfigRoute
   '/contatos': typeof AppContatosRoute
+  '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
@@ -154,10 +156,9 @@ export interface FileRoutesByFullPath {
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
   '/fluxos/': typeof AppFluxosIndexRoute
-  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
-  '/developer': typeof AppDeveloperRoute
-  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
+  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -166,6 +167,7 @@ export interface FileRoutesByTo {
   '/conectar': typeof AppConectarRoute
   '/config': typeof AppConfigRoute
   '/contatos': typeof AppContatosRoute
+  '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
@@ -176,10 +178,9 @@ export interface FileRoutesByTo {
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
   '/fluxos': typeof AppFluxosIndexRoute
-  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
-  '/developer': typeof AppDeveloperRoute
-  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
+  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -190,6 +191,7 @@ export interface FileRoutesById {
   '/_app/conectar': typeof AppConectarRoute
   '/_app/config': typeof AppConfigRoute
   '/_app/contatos': typeof AppContatosRoute
+  '/_app/developer': typeof AppDeveloperRoute
   '/_app/disparos': typeof AppDisparosRoute
   '/_app/grupos': typeof AppGruposRoute
   '/_app/respostas': typeof AppRespostasRoute
@@ -200,10 +202,9 @@ export interface FileRoutesById {
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
   '/_app/fluxos/': typeof AppFluxosIndexRoute
-  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
-  '/_app/developer': typeof AppDeveloperRoute
-  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
+  '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -215,6 +216,7 @@ export interface FileRouteTypes {
     | '/conectar'
     | '/config'
     | '/contatos'
+    | '/developer'
     | '/disparos'
     | '/grupos'
     | '/respostas'
@@ -224,10 +226,9 @@ export interface FileRouteTypes {
     | '/api/public/debug-all'
     | '/api/public/get-token'
     | '/fluxos/'
-    | '/api/public/whatsapp/webhook'
-    | '/developer'
-    | '/api/public/sdk/send-text'
     | '/api/public/sdk/send-template'
+    | '/api/public/sdk/send-text'
+    | '/api/public/whatsapp/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -236,6 +237,7 @@ export interface FileRouteTypes {
     | '/conectar'
     | '/config'
     | '/contatos'
+    | '/developer'
     | '/disparos'
     | '/grupos'
     | '/respostas'
@@ -246,10 +248,9 @@ export interface FileRouteTypes {
     | '/api/public/debug-all'
     | '/api/public/get-token'
     | '/fluxos'
-    | '/api/public/whatsapp/webhook'
-    | '/developer'
-    | '/api/public/sdk/send-text'
     | '/api/public/sdk/send-template'
+    | '/api/public/sdk/send-text'
+    | '/api/public/whatsapp/webhook'
   id:
     | '__root__'
     | '/_app'
@@ -259,6 +260,7 @@ export interface FileRouteTypes {
     | '/_app/conectar'
     | '/_app/config'
     | '/_app/contatos'
+    | '/_app/developer'
     | '/_app/disparos'
     | '/_app/grupos'
     | '/_app/respostas'
@@ -269,10 +271,9 @@ export interface FileRouteTypes {
     | '/api/public/debug-all'
     | '/api/public/get-token'
     | '/_app/fluxos/'
-    | '/api/public/whatsapp/webhook'
-    | '/_app/developer'
-    | '/api/public/sdk/send-text'
     | '/api/public/sdk/send-template'
+    | '/api/public/sdk/send-text'
+    | '/api/public/whatsapp/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,9 +282,9 @@ export interface RootRouteChildren {
   ApiMediaProxyRoute: typeof ApiMediaProxyRoute
   ApiPublicDebugAllRoute: typeof ApiPublicDebugAllRoute
   ApiPublicGetTokenRoute: typeof ApiPublicGetTokenRoute
-  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
-  ApiPublicSdkSendTextRoute: typeof ApiPublicSdkSendTextRoute
   ApiPublicSdkSendTemplateRoute: typeof ApiPublicSdkSendTemplateRoute
+  ApiPublicSdkSendTextRoute: typeof ApiPublicSdkSendTextRoute
+  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -342,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/contatos'
       fullPath: '/contatos'
       preLoaderRoute: typeof AppContatosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/developer': {
+      id: '/_app/developer'
+      path: '/developer'
+      fullPath: '/developer'
+      preLoaderRoute: typeof AppDeveloperRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/disparos': {
@@ -407,19 +415,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGetTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/whatsapp/webhook': {
-      id: '/api/public/whatsapp/webhook'
-      path: '/api/public/whatsapp/webhook'
-      fullPath: '/api/public/whatsapp/webhook'
-      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
+    '/api/public/sdk/send-template': {
+      id: '/api/public/sdk/send-template'
+      path: '/api/public/sdk/send-template'
+      fullPath: '/api/public/sdk/send-template'
+      preLoaderRoute: typeof ApiPublicSdkSendTemplateRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/developer': {
-      id: '/_app/developer'
-      path: '/developer'
-      fullPath: '/developer'
-      preLoaderRoute: typeof AppDeveloperRouteImport
-      parentRoute: typeof AppRoute
     }
     '/api/public/sdk/send-text': {
       id: '/api/public/sdk/send-text'
@@ -428,11 +429,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSdkSendTextRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/sdk/send-template': {
-      id: '/api/public/sdk/send-template'
-      path: '/api/public/sdk/send-template'
-      fullPath: '/api/public/sdk/send-template'
-      preLoaderRoute: typeof ApiPublicSdkSendTemplateRouteImport
+    '/api/public/whatsapp/webhook': {
+      id: '/api/public/whatsapp/webhook'
+      path: '/api/public/whatsapp/webhook'
+      fullPath: '/api/public/whatsapp/webhook'
+      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -444,6 +445,7 @@ interface AppRouteChildren {
   AppConectarRoute: typeof AppConectarRoute
   AppConfigRoute: typeof AppConfigRoute
   AppContatosRoute: typeof AppContatosRoute
+  AppDeveloperRoute: typeof AppDeveloperRoute
   AppDisparosRoute: typeof AppDisparosRoute
   AppGruposRoute: typeof AppGruposRoute
   AppRespostasRoute: typeof AppRespostasRoute
@@ -451,7 +453,6 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppFluxosFlowIdRoute: typeof AppFluxosFlowIdRoute
   AppFluxosIndexRoute: typeof AppFluxosIndexRoute
-  AppDeveloperRoute: typeof AppDeveloperRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -460,6 +461,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConectarRoute: AppConectarRoute,
   AppConfigRoute: AppConfigRoute,
   AppContatosRoute: AppContatosRoute,
+  AppDeveloperRoute: AppDeveloperRoute,
   AppDisparosRoute: AppDisparosRoute,
   AppGruposRoute: AppGruposRoute,
   AppRespostasRoute: AppRespostasRoute,
@@ -467,7 +469,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppFluxosFlowIdRoute: AppFluxosFlowIdRoute,
   AppFluxosIndexRoute: AppFluxosIndexRoute,
-  AppDeveloperRoute: AppDeveloperRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -478,9 +479,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMediaProxyRoute: ApiMediaProxyRoute,
   ApiPublicDebugAllRoute: ApiPublicDebugAllRoute,
   ApiPublicGetTokenRoute: ApiPublicGetTokenRoute,
-  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
-  ApiPublicSdkSendTextRoute: ApiPublicSdkSendTextRoute,
   ApiPublicSdkSendTemplateRoute: ApiPublicSdkSendTemplateRoute,
+  ApiPublicSdkSendTextRoute: ApiPublicSdkSendTextRoute,
+  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
