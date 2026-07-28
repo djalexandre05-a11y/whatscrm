@@ -256,37 +256,20 @@ function ConnectModal({
   
   const connect = useServerFn(connectMetaWhatsApp);
   const [manualPhoneId, setManualPhoneId] = useState("");
-  // Se a página for carregada DENTRO DO POPUP com um código na URL, envia para a janela mãe e fecha o popup.
+  const [accessToken, setAccessToken] = useState("");
+
   useEffect(() => {
-    if (urlCode && window.opener) {
-      window.opener.postMessage({ type: 'FB_OAUTH_CODE', code: urlCode }, window.location.origin);
-      window.close();
-    }
-  }, [urlCode]);
-
-  // Janela mãe escuta a mensagem do popup
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'FB_OAUTH_CODE') {
-        const code = event.data.code;
-        toast.success("Código recebido! Trocando por token de acesso seguro...");
-        setStep(2);
-
-        (async () => {
-          let token = "";
-          try {
-            const redirectUri = window.location.origin + "/conectar";
-            token = await exchangeMetaCode({ data: { code, redirectUri } });
-          } catch (err: any) {
-             toast.error(err.message || "Falha ao trocar o código do Facebook.");
-             setStep(1);
-             return;
-          }
-
+    if (urlCode && step === 1) {
+      setStep(2);
+      toast.success("Código recebido! Trocando por token de acesso seguro...");
+      const redirectUri = window.location.origin + "/conectar";
+      
+      exchangeMetaCode({ data: { code: urlCode, redirectUri } })
+        .then(token => {
           toast.success("Autenticado! Buscando contas na Meta...");
           setAccessToken(token);
 
+          // Fetch WABAs
           fetch(`https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`)
             .then(r => r.json())
             .then(data => {
@@ -294,6 +277,7 @@ function ConnectModal({
                 const wId = data.data[0].id;
                 setWabaId(wId);
                 
+                // Fetch Phone Numbers
                 fetch(`https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`)
                   .then(r => r.json())
                   .then(pData => {
@@ -322,12 +306,31 @@ function ConnectModal({
                setTab("manual");
                setStep(3);
             });
-        })();
-      }
-    };
+        })
+        .catch(err => {
+          toast.error(err.message || "Falha ao trocar o código do Facebook.");
+          setStep(1);
+        });
+    }
+  }, [urlCode, step]);
+
+  // --- FB SDK Init ---
+  useEffect(() => {
+    if (document.getElementById("facebook-jssdk")) return;
     
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    (window as any).fbAsyncInit = function() {
+      (window as any).FB.init({
+        appId            : '984619687637341',
+        autoLogAppEvents : true,
+        xfbml            : true,
+        version          : 'v21.0'
+      });
+    };
+
+    const js = document.createElement("script");
+    js.id = "facebook-jssdk";
+    js.src = "https://connect.facebook.net/pt_BR/sdk.js";
+    document.body.appendChild(js);
   }, []);
 
   const mut = useMutation({
@@ -384,19 +387,89 @@ function ConnectModal({
     onError: (e: any) => toast.error(e?.message || "Falha ao conectar"),
   });
 
-  // --- Handlers for Custom Popup login ---
+  // --- Handlers for Facebook SDK login ---
   const handleFacebookLogin = () => {
-    const appId = "984619687637341";
-    const configId = "1577653617352672";
-    const redirectUri = window.location.origin + "/conectar";
-    const fbUrl = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&config_id=${configId}&override_default_response_type=true`;
-    
-    const width = 600;
-    const height = 700;
-    const left = window.screen.width / 2 - width / 2;
-    const top = window.screen.height / 2 - height / 2;
-    
-    window.open(fbUrl, "MetaDialog", `width=${width},height=${height},top=${top},left=${left}`);
+    if (!(window as any).FB) {
+      toast.error("O SDK do Facebook ainda está carregando. Tente novamente em 2 segundos.");
+      return;
+    }
+
+    const FB = (window as any).FB;
+    FB.login(
+      (response: any) => {
+        if (response.authResponse && response.authResponse.code) {
+          const code = response.authResponse.code;
+          toast.success("Código recebido! Trocando por token de acesso seguro...");
+          
+          setStep(2);
+
+          (async () => {
+            let token = "";
+            try {
+              const redirectUri = window.location.href;
+              token = await exchangeMetaCode({ data: { code, redirectUri } });
+            } catch (err: any) {
+               toast.error(err.message || "Falha ao trocar o código do Facebook.");
+               setStep(1);
+               return;
+            }
+
+            toast.success("Autenticado! Buscando contas na Meta...");
+            setAccessToken(token);
+
+            // Fetch WABAs
+            fetch(`https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`)
+              .then(r => r.json())
+              .then(data => {
+                if (data.data && data.data.length > 0) {
+                  const wId = data.data[0].id;
+                  setWabaId(wId);
+                  
+                  // Fetch Phone Numbers
+                  fetch(`https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`)
+                    .then(r => r.json())
+                    .then(pData => {
+                      if (pData.data && pData.data.length > 0) {
+                        setPhoneNumberId(pData.data[0].id);
+                        toast.success("Conta do WhatsApp localizada com sucesso!");
+                      } else {
+                        toast.info("Não foi possível encontrar um número, preencha manualmente.");
+                      }
+                      setTab("manual");
+                      setStep(3);
+                    })
+                    .catch(() => {
+                      setTab("manual");
+                      setStep(3);
+                    });
+                } else {
+                  toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
+                  setTab("manual");
+                  setStep(3);
+                }
+              })
+              .catch(e => {
+                 console.error("Erro Graph API", e);
+                 toast.info("Preencha o WABA e Phone Number ID manualmente.");
+                 setTab("manual");
+                 setStep(3);
+              });
+          })();
+        } else {
+          toast.error("Login cancelado ou não autorizado.");
+        }
+      },
+      {
+        config_id: "1577653617352672",
+        response_type: "code", // REQUIRED for Embedded Signup
+        override_default_response_type: true,
+        extras: {
+          feature: "whatsapp_embedded_signup",
+          featureType: "only_waba_sharing",
+          version: 2,
+        },
+      }
+    );
   };
 
   return (
