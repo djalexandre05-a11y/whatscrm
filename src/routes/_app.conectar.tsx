@@ -404,9 +404,7 @@ function ConnectModal({
           (async () => {
             let token = "";
             try {
-              // The working implementation (zeromsg) passes an EMPTY redirect_uri when using FB.login (popup)
-              // and exchanges via POST.
-              const redirectUri = "";
+              const redirectUri = window.location.href;
               token = await exchangeMetaCode({ data: { code, redirectUri } });
             } catch (err: any) {
                toast.error(err.message || "Falha ao trocar o código do Facebook.");
