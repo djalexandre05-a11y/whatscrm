@@ -38,6 +38,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      sdk_api_keys: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          key_hash: string;
+          key_prefix: string;
+          last_used_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          key_hash: string;
+          key_prefix: string;
+          last_used_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          key_hash?: string;
+          key_prefix?: string;
+          last_used_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      user_meta_accounts: {
+        Row: {
+          id: string;
+          user_id: string;
+          access_token: string;
+          phone_number_id: string;
+          active: boolean;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          access_token: string;
+          phone_number_id: string;
+          active?: boolean;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          access_token?: string;
+          phone_number_id?: string;
+          active?: boolean;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;

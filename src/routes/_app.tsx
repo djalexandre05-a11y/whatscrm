@@ -13,6 +13,7 @@ import {
   PlugZap,
   Radio,
   Network,
+  Terminal,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
@@ -37,6 +38,7 @@ const NAV: NavItem[] = [
   { to: "/grupos", label: "Grupos", icon: <UsersRound className="h-4 w-4" /> },
   { to: "/respostas", label: "Respostas", icon: <Zap className="h-4 w-4" /> },
   { to: "/fluxos", label: "Fluxos", icon: <Network className="h-4 w-4" /> },
+  { to: "/developer", label: "Developer", icon: <Terminal className="h-4 w-4" /> },
   { to: "/config", label: "Configuração", icon: <Settings className="h-4 w-4" /> },
 ];
 
