@@ -303,9 +303,86 @@ function ConnectModal({
     onError: (e: any) => toast.error(e?.message || "Falha ao conectar"),
   });
 
-  // --- Handlers for Facebook SDK login (Mocked for now) ---
+  // --- FB SDK Init ---
+  useEffect(() => {
+    if (document.getElementById("facebook-jssdk")) return;
+    
+    (window as any).fbAsyncInit = function() {
+      (window as any).FB.init({
+        appId            : '984619687637341',
+        autoLogAppEvents : true,
+        xfbml            : true,
+        version          : 'v19.0'
+      });
+    };
+
+    const js = document.createElement("script");
+    js.id = "facebook-jssdk";
+    js.src = "https://connect.facebook.net/pt_BR/sdk.js";
+    document.body.appendChild(js);
+  }, []);
+
+  // --- Handlers for Facebook SDK login ---
   const handleFacebookLogin = () => {
-    toast.info("Em breve: Embedded Signup SDK do Facebook");
+    if (!(window as any).FB) {
+      toast.error("O SDK do Facebook ainda está carregando. Tente novamente em 2 segundos.");
+      return;
+    }
+
+    const FB = (window as any).FB;
+    FB.login(
+      (response: any) => {
+        if (response.authResponse) {
+          const token = response.authResponse.accessToken;
+          toast.success("Autenticado! Buscando contas na Meta...");
+          setAccessToken(token);
+
+          // Fetch WABAs
+          fetch(`https://graph.facebook.com/v19.0/me/client_whatsapp_business_accounts?access_token=${token}`)
+            .then(r => r.json())
+            .then(data => {
+              if (data.data && data.data.length > 0) {
+                const wId = data.data[0].id;
+                setWabaId(wId);
+                
+                // Fetch Phone Numbers
+                fetch(`https://graph.facebook.com/v19.0/${wId}/phone_numbers?access_token=${token}`)
+                  .then(r => r.json())
+                  .then(pData => {
+                    if (pData.data && pData.data.length > 0) {
+                      setPhoneNumberId(pData.data[0].id);
+                      toast.success("Conta do WhatsApp localizada com sucesso!");
+                    } else {
+                      toast.info("Não foi possível encontrar um número, preencha manualmente.");
+                    }
+                    setTab("manual");
+                    setStep(3);
+                  })
+                  .catch(() => {
+                    setTab("manual");
+                    setStep(3);
+                  });
+              } else {
+                toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
+                setTab("manual");
+                setStep(3);
+              }
+            })
+            .catch(e => {
+               console.error("Erro Graph API", e);
+               toast.info("Preencha o WABA e Phone Number ID manualmente.");
+               setTab("manual");
+               setStep(3);
+            });
+
+        } else {
+          toast.error("Login cancelado ou não autorizado.");
+        }
+      },
+      {
+        scope: "whatsapp_business_management,whatsapp_business_messaging",
+      }
+    );
   };
 
   return (
