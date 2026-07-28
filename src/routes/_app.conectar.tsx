@@ -462,7 +462,9 @@ function ConnectModal({
         response_type: "code", // REQUIRED for Embedded Signup
         override_default_response_type: true,
         extras: {
-          setup: {},
+          feature: "whatsapp_embedded_signup",
+          featureType: "only_waba_sharing",
+          version: 2,
         },
       }
     );
