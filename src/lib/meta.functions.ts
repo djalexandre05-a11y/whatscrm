@@ -13,6 +13,23 @@ async function getDecryptedToken(token: string) {
   return token;
 }
 
+export const exchangeMetaCode = createServerFn({ method: "POST" })
+  .inputValidator((code: string) => code)
+  .handler(async ({ data: code }) => {
+    // TODO: Move these to ENV vars in production
+    const appId = "984619687637341";
+    const appSecret = "b5ad57ea50314f77277739931da309c9";
+    
+    const res = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&client_secret=${appSecret}&code=${code}`);
+    const body = await res.json();
+    
+    if (!res.ok) {
+      throw new Error(`Meta Code Exchange Error: ${body.error?.message || "Unknown error"}`);
+    }
+    
+    return body.access_token as string;
+  });
+
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 export async function metaFetch(token: string, path: string, init: RequestInit = {}) {

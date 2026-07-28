@@ -16,6 +16,7 @@ import {
   Facebook,
   BookOpen,
 } from "lucide-react";
+import { exchangeMetaCode } from "@/lib/meta.functions";
 import { PageHeader } from "@/components/app-ui";
 import { connectMetaWhatsApp } from "@/lib/meta.functions";
 import { useAccounts, type ZapAccount } from "@/lib/account";
@@ -331,9 +332,19 @@ function ConnectModal({
 
     const FB = (window as any).FB;
     FB.login(
-      (response: any) => {
-        if (response.authResponse) {
-          const token = response.authResponse.accessToken;
+      async (response: any) => {
+        if (response.authResponse && response.authResponse.code) {
+          const code = response.authResponse.code;
+          toast.success("Código recebido! Trocando por token de acesso seguro...");
+          
+          let token = "";
+          try {
+            token = await exchangeMetaCode({ data: code });
+          } catch (err: any) {
+             toast.error(err.message || "Falha ao trocar o código do Facebook.");
+             return;
+          }
+
           toast.success("Autenticado! Buscando contas na Meta...");
           setAccessToken(token);
 
@@ -381,7 +392,7 @@ function ConnectModal({
       },
       {
         config_id: "1577653617352672",
-        response_type: "token", // Use token to maintain current flow
+        response_type: "code", // REQUIRED for Embedded Signup
         override_default_response_type: true,
         extras: {
           setup: {},
