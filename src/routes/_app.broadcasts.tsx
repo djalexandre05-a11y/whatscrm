@@ -268,14 +268,10 @@ function BroadcastsMetaUI({ account }: { account: any }) {
         );
         if (headerComponent && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComponent.format)) {
           const defaultUrl = selectedTpl?.defaultMediaUrl as string | null | undefined;
-          const headerHandle = selectedTpl?.headerHandle as string | null | undefined; // URL da mídia salva na Meta
 
-          // Determina a URL a usar como link (header_handle é URL, não ID)
           let headerUrl: string | undefined = undefined;
           if (!mediaId) {
-            if (headerHandle) {
-              headerUrl = headerHandle; // usa URL salva no template da Meta
-            } else if (defaultUrl) {
+            if (defaultUrl) {
               headerUrl = defaultUrl; // usa URL vinculada manualmente
             } else {
               throw new Error(
@@ -574,16 +570,13 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                   !["IMAGE", "VIDEO", "DOCUMENT"].includes(pickedTpl.headerFormat || "")
                 )
                   return null;
-                const hasHandle = !!pickedTpl.headerHandle;
                 const hasDefault = !!pickedTpl.defaultMediaUrl;
 
-                // Se já tem mídia salva no template da Meta → vai direto!
-                if (hasHandle && !file)
+                if (hasDefault && !file)
                   return (
                     <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3">
                       <span className="text-xs text-emerald-400">
-                        ✓ Mídia já salva no template da Meta — o disparo vai direto sem precisar
-                        anexar nada.
+                        ✓ Mídia padrão já vinculada a este template. O disparo será feito com ela.
                       </span>
                       <input
                         type="file"
