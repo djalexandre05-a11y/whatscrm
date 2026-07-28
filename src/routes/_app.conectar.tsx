@@ -256,7 +256,6 @@ function ConnectModal({
   
   const connect = useServerFn(connectMetaWhatsApp);
   const [manualPhoneId, setManualPhoneId] = useState("");
-  const [accessToken, setAccessToken] = useState("");
 
   useEffect(() => {
     if (urlCode && step === 1) {
