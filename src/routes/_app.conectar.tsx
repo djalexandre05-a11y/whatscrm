@@ -13,6 +13,8 @@ import {
   Pencil,
   Trash2,
   CheckCircle2,
+  Facebook,
+  BookOpen,
 } from "lucide-react";
 import { PageHeader } from "@/components/app-ui";
 import { connectMetaWhatsApp } from "@/lib/meta.functions";
@@ -233,11 +235,18 @@ function ConnectModal({
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  
+  // -- State for credentials --
   const [accessToken, setAccessToken] = useState((initial as any)?.accessToken || "");
   const [wabaId, setWabaId] = useState((initial as any)?.wabaId || "");
   const [phoneNumberId, setPhoneNumberId] = useState(initial?.phoneNumberId || "");
   const [pin, setPin] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
+  
+  // -- State for UI --
+  const [tab, setTab] = useState<"facebook" | "manual">("facebook");
+  const [step, setStep] = useState(1);
+  
   const connect = useServerFn(connectMetaWhatsApp);
 
   const mut = useMutation({
@@ -294,90 +303,185 @@ function ConnectModal({
     onError: (e: any) => toast.error(e?.message || "Falha ao conectar"),
   });
 
+  // --- Handlers for Facebook SDK login (Mocked for now) ---
+  const handleFacebookLogin = () => {
+    toast.info("Em breve: Embedded Signup SDK do Facebook");
+  };
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0f1a1c] p-6 shadow-2xl"
+        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121c1f] p-6 shadow-2xl flex flex-col"
       >
-        <div className="mb-4 flex items-start justify-between">
+        <div className="mb-6 flex items-start justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
-              {initial ? "Editar número" : "Conectar WhatsApp Business"}
+            <h2 className="text-xl font-bold text-slate-100">
+              {initial ? "Edit WhatsApp Account" : "Connect WhatsApp Account"}
             </h2>
-            <p className="text-xs text-slate-400">
-              Informe as credenciais da Meta — o nome e telefone são detectados sozinhos.
+            <p className="mt-1 text-sm text-slate-400">
+              Choose your preferred method to link and verify your WhatsApp Business number.
             </p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1 text-slate-400 hover:bg-white/5 hover:text-slate-200"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-emerald-200/80">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-          <div>
-            Após conectar, o chat é liberado com <strong>coexistência</strong> — mensagens do app
-            oficial WhatsApp e do ZapFlow ficam sincronizadas.
-          </div>
+        {/* --- Tabs --- */}
+        <div className="flex gap-4 border-b border-white/10 px-2">
+          <button
+            onClick={() => { setTab("facebook"); setStep(1); }}
+            className={`border-b-2 py-3 text-sm font-semibold transition-all ${
+              tab === "facebook"
+                ? "border-emerald-500 text-emerald-400"
+                : "border-transparent text-slate-500 hover:text-slate-300"
+            }`}
+          >
+            Connect via Facebook (SDK)
+          </button>
+          <button
+            onClick={() => { setTab("manual"); setStep(1); }}
+            className={`border-b-2 py-3 text-sm font-semibold transition-all ${
+              tab === "manual"
+                ? "border-emerald-500 text-emerald-400"
+                : "border-transparent text-slate-500 hover:text-slate-300"
+            }`}
+          >
+            Manual Setup
+          </button>
         </div>
 
-        <div className="space-y-3">
-          <Field
-            label="Access Token"
-            value={accessToken}
-            set={setAccessToken}
-            ph="EAABsbCS…"
-            type="password"
-          />
-          <Field label="WABA ID" value={wabaId} set={setWabaId} ph="123456789012345" />
-          <Field
-            label="Phone Number ID"
-            value={phoneNumberId}
-            set={setPhoneNumberId}
-            ph="987654321098765"
-          />
-          <div className="pt-2 border-t border-white/5 mt-4">
-            <h3 className="text-sm font-medium text-slate-300 mb-3">Registro Automático (Opcional)</h3>
-            <div className="space-y-3">
-              <Field
-                label="PIN (Duas Etapas)"
-                value={pin}
-                set={setPin}
-                ph="6 dígitos"
-                type="password"
-              />
-              <Field
-                label="Webhook Verify Token"
-                value={verifyToken}
-                set={setVerifyToken}
-                ph="Token para receber mensagens"
-                type="password"
-              />
+        {/* --- Content Area --- */}
+        <div className="mt-6 flex-1 min-h-[300px]">
+          {tab === "facebook" && (
+            <div className="flex flex-col items-start gap-4 pt-4">
+              <p className="text-sm text-slate-300 leading-relaxed max-w-md">
+                Log in with your Facebook account to automatically link your WhatsApp Business Accounts (WABA) and phone numbers.
+              </p>
+              <button
+                onClick={handleFacebookLogin}
+                className="mt-2 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+              >
+                <Facebook className="h-5 w-5" />
+                Link via Facebook
+              </button>
             </div>
-          </div>
-        </div>
+          )}
 
-        <div className="mt-6 flex items-center justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"
-          >
-            Cancelar
-          </button>
-          <button
-            onClick={() => mut.mutate()}
-            disabled={
-              mut.isPending || !accessToken.trim() || !wabaId.trim() || !phoneNumberId.trim()
-            }
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50"
-          >
-            {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            {initial ? "Salvar" : "Conectar número"}
-          </button>
+          {tab === "manual" && (
+            <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5 relative">
+              {/* Progress Bar */}
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex gap-2 w-1/3">
+                  <div className={`h-1.5 w-full rounded-full ${step >= 1 ? "bg-emerald-500" : "bg-white/10"}`} />
+                  <div className={`h-1.5 w-full rounded-full ${step >= 2 ? "bg-emerald-500" : "bg-white/10"}`} />
+                  <div className={`h-1.5 w-full rounded-full ${step >= 3 ? "bg-emerald-500" : "bg-white/10"}`} />
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-500">
+                  <BookOpen className="h-4 w-4" /> STEP {step} OF 3
+                </div>
+              </div>
+
+              <div className="flex-1">
+                {step === 1 && (
+                  <div className="space-y-4">
+                    <h3 className="text-base font-bold text-slate-100 mb-4">Create a Meta Developer Application</h3>
+                    <ul className="space-y-4 text-sm text-slate-300">
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
+                        <p>Navigate to the <a href="https://developers.facebook.com" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">Meta for Developers Portal</a> and sign in with your Facebook account.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
+                        <p>Click the <strong>Create App</strong> button in the top-right section of your app console.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
+                        <p>Select <strong>Business</strong> as the application type, type your App name/email, and submit.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">4</span>
+                        <p>Locate the <strong>WhatsApp</strong> product card in the catalog and click <strong>Set Up</strong>.</p>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+                {step === 2 && (
+                  <div className="space-y-4">
+                    <h3 className="text-base font-bold text-slate-100 mb-4">Generate Access Token</h3>
+                    <ul className="space-y-4 text-sm text-slate-300">
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
+                        <p>In the left sidebar, navigate to <strong>WhatsApp &gt; API Setup</strong>.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
+                        <p>Copy your Temporary Access Token (or generate a permanent System User token in Business Settings).</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
+                        <p>Copy your <strong>Phone Number ID</strong> and <strong>WhatsApp Business Account ID (WABA)</strong> from the same page.</p>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+                {step === 3 && (
+                  <div className="space-y-4">
+                    <h3 className="text-base font-bold text-slate-100 mb-2">Enter Credentials</h3>
+                    <p className="text-xs text-slate-400 mb-4">Paste the keys you got from the Meta portal here.</p>
+                    
+                    <div className="space-y-3">
+                      <Field label="Access Token" value={accessToken} set={setAccessToken} ph="EAABsbCS…" type="password" />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Field label="WABA ID" value={wabaId} set={setWabaId} ph="123456789012345" />
+                        <Field label="Phone Number ID" value={phoneNumberId} set={setPhoneNumberId} ph="987654321098765" />
+                      </div>
+                      
+                      <div className="pt-2 border-t border-white/5 mt-4">
+                        <h4 className="text-xs font-medium text-slate-300 mb-3">Automatic Registration (Optional)</h4>
+                        <div className="grid grid-cols-2 gap-3">
+                          <Field label="PIN (Two-Step)" value={pin} set={setPin} ph="6 digits" type="password" />
+                          <Field label="Verify Token" value={verifyToken} set={setVerifyToken} ph="Webhook token" type="password" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Wizard Footer */}
+              <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-4">
+                <button
+                  onClick={() => setStep(step - 1)}
+                  disabled={step === 1}
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent"
+                >
+                  Previous
+                </button>
+                {step < 3 ? (
+                  <button
+                    onClick={() => setStep(step + 1)}
+                    className="rounded-lg border border-emerald-500/30 text-emerald-400 px-4 py-2 text-sm font-medium hover:bg-emerald-500/10"
+                  >
+                    Next Step
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => mut.mutate()}
+                    disabled={mut.isPending || !accessToken.trim() || !wabaId.trim() || !phoneNumberId.trim()}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-2 text-sm font-bold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50"
+                  >
+                    {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {initial ? "Save Changes" : "Connect Account"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -399,13 +503,13 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</label>
+      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</label>
       <input
         type={type}
         value={value}
         onChange={(e) => set(e.target.value)}
         placeholder={ph}
-        className="w-full rounded-lg border border-white/10 bg-[#0b1416] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/50 focus:outline-none"
+        className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/50 focus:outline-none"
       />
     </div>
   );
