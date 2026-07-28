@@ -257,6 +257,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
       if (headerComp && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComp.format?.toUpperCase())) {
         const mediaUrl =
           (selectedTpl as any)?.defaultMediaUrl ||
+          (selectedTpl as any)?.headerHandle ||
+          headerComp.example?.header_handle?.[0] ||
           headerComp.example?.header_url?.[0];
         
         if (mediaUrl) {

@@ -657,6 +657,7 @@ export function ChatMeta({
       let headerUrl: string | undefined; // URL já existente (header_handle ou defaultMediaUrl)
       const requiresMedia = ["IMAGE", "VIDEO", "DOCUMENT"].includes(t.headerFormat);
       const defaultUrl = (t as any).defaultMediaUrl as string | null;
+      const headerHandle = (t as any).headerHandle as string | null; // URL salva na Meta
 
       if (requiresMedia) {
         if (tplFile) {
@@ -686,6 +687,9 @@ export function ChatMeta({
             const uploadRes = await uploadFn({ data: formData as any });
             mediaId = (uploadRes as any).mediaId;
           }
+        } else if (headerHandle) {
+          // Tem URL salva no template da Meta → usa como link direto
+          headerUrl = headerHandle;
         } else if (defaultUrl) {
           // Tem URL vinculada manualmente → usa como link
           headerUrl = defaultUrl;
@@ -1349,11 +1353,14 @@ export function ChatMeta({
                       )
                         return null;
                       const hasDefault = !!(pickedTpl as any).defaultMediaUrl;
-                      if (hasDefault && !tplFile)
+                      const hasHandle = !!(pickedTpl as any).headerHandle;
+                      // Se já tem mídia salva (handle ou URL), não mostra nada — vai direto!
+                      if (hasHandle && !tplFile)
                         return (
                           <div className="flex items-center gap-2 rounded-lg bg-emerald-500/5 border border-emerald-500/20 p-2">
                             <span className="text-[10px] text-emerald-400">
-                              ✓ Mídia padrão já vinculada a este template. O envio será feito com ela.
+                              ✓ Mídia já salva no template da Meta — o envio vai direto sem precisar
+                              anexar nada.
                             </span>
                             <input
                               type="file"
