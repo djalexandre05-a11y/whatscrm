@@ -380,7 +380,12 @@ function ConnectModal({
         }
       },
       {
-        scope: "whatsapp_business_management,whatsapp_business_messaging",
+        config_id: "1577653617352672",
+        response_type: "token", // Use token to maintain current flow
+        override_default_response_type: true,
+        extras: {
+          setup: {},
+        },
       }
     );
   };
