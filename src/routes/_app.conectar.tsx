@@ -342,8 +342,8 @@ function ConnectModal({
             let token = "";
             try {
               // Note: Many times the JS SDK implicitly uses the exact page URL.
-              // Let's use window.location.href to ensure it matches whatever FB.login sent.
-              const redirectUri = window.location.href;
+              // Let's use the exact URL configured in Valid OAuth Redirect URIs to be absolutely sure.
+              const redirectUri = "https://zapflow-app-one.vercel.app/";
               token = await exchangeMetaCode({ data: { code, redirectUri } });
             } catch (err: any) {
                toast.error(err.message || "Falha ao trocar o código do Facebook.");
