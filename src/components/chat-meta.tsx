@@ -582,11 +582,9 @@ export function ChatMeta({
         if (audioChunksRef.current.length > 0) {
           // Meta API has become strict with container validation.
           // MediaRecorder typically uses WebM with OPUS in Chrome. 
-          // Since Meta blocks WebM in an audio payload (Code 131053),
-          // we force the mime type to application/octet-stream so it's treated as a Document.
-          // Documents bypass audio codec validation, ensuring delivery.
-          const audioBlob = new Blob(audioChunksRef.current, { type: "application/octet-stream" });
-          const file = new File([audioBlob], "gravacao.ogg", { type: "application/octet-stream" });
+          // We will send it as audio/webm and let our backend transcode it to proper OGG/Opus using FFmpeg.
+          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+          const file = new File([audioBlob], "gravacao.webm", { type: "audio/webm" });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
