@@ -46,7 +46,6 @@ function NumbersPage() {
   const [localList, setLocalList] = useState<Num[]>([]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Num | null>(null);
-
   const { user } = useAuth();
 
   useEffect(() => {
@@ -91,7 +90,7 @@ function NumbersPage() {
       window.dispatchEvent(new Event("accounts-updated"));
       if (refetch) refetch();
 
-      toast.success("Número removido");
+      toast.success("Número removido com sucesso");
     } catch (e) {
       console.error("Erro ao remover:", e);
       toast.error("Erro ao remover número");
@@ -112,7 +111,7 @@ function NumbersPage() {
               setEditing(null);
               setOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-[#0b1416] hover:bg-emerald-400"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-[#0b1416] hover:bg-emerald-400 transition-colors"
           >
             <Plus className="h-4 w-4" /> Connect WhatsApp Number
           </button>
@@ -183,9 +182,9 @@ function NumbersPage() {
                       <button
                         onClick={() => {
                           navigator.clipboard.writeText(n.phoneNumberId || n.id);
-                          toast.success("Copiado");
+                          toast.success("Copiado para área de transferência");
                         }}
-                        className="text-slate-500 hover:text-slate-200"
+                        className="text-slate-500 hover:text-slate-200 transition-colors"
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </button>
@@ -198,14 +197,14 @@ function NumbersPage() {
                           setEditing(n);
                           setOpen(true);
                         }}
-                        className="rounded-md border border-white/10 bg-white/5 p-2 text-slate-300 hover:bg-white/10"
+                        className="rounded-md border border-white/10 bg-white/5 p-2 text-slate-300 hover:bg-white/10 transition-colors"
                         title="Editar"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
                       <button
                         onClick={() => remove(n)}
-                        className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20"
+                        className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500/20 transition-colors"
                         title="Remover"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -242,87 +241,97 @@ function ConnectModal({
   const navigate = useNavigate();
   const { user } = useAuth();
   const { code: urlCode } = Route.useSearch();
-  
+
   // -- State for credentials --
   const [accessToken, setAccessToken] = useState((initial as any)?.accessToken || "");
   const [wabaId, setWabaId] = useState((initial as any)?.wabaId || "");
   const [phoneNumberId, setPhoneNumberId] = useState(initial?.phoneNumberId || "");
   const [pin, setPin] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
-  
+
   // -- State for UI --
   const [tab, setTab] = useState<"facebook" | "manual">("facebook");
   const [step, setStep] = useState(1);
-  
-  const connect = useServerFn(connectMetaWhatsApp);
-  const [manualPhoneId, setManualPhoneId] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
+  const connect = useServerFn(connectMetaWhatsApp);
+
+  // Handle URL code from Facebook OAuth redirect
   useEffect(() => {
     if (urlCode && step === 1) {
-      setStep(2);
-      toast.success("Código recebido! Trocando por token de acesso seguro...");
-      const redirectUri = window.location.origin + "/conectar";
-      
-      exchangeMetaCode({ data: { code: urlCode, redirectUri } })
-        .then(token => {
-          toast.success("Autenticado! Buscando contas na Meta...");
-          setAccessToken(token);
-
-          // Fetch WABAs
-          fetch(`https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`)
-            .then(r => r.json())
-            .then(data => {
-              if (data.data && data.data.length > 0) {
-                const wId = data.data[0].id;
-                setWabaId(wId);
-                
-                // Fetch Phone Numbers
-                fetch(`https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`)
-                  .then(r => r.json())
-                  .then(pData => {
-                    if (pData.data && pData.data.length > 0) {
-                      setPhoneNumberId(pData.data[0].id);
-                      toast.success("Conta do WhatsApp localizada com sucesso!");
-                    } else {
-                      toast.info("Não foi possível encontrar um número, preencha manualmente.");
-                    }
-                    setTab("manual");
-                    setStep(3);
-                  })
-                  .catch(() => {
-                    setTab("manual");
-                    setStep(3);
-                  });
-              } else {
-                toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
-                setTab("manual");
-                setStep(3);
-              }
-            })
-            .catch(e => {
-               console.error("Erro Graph API", e);
-               toast.info("Preencha o WABA e Phone Number ID manualmente.");
-               setTab("manual");
-               setStep(3);
-            });
-        })
-        .catch(err => {
-          toast.error(err.message || "Falha ao trocar o código do Facebook.");
-          setStep(1);
-        });
+      handleFacebookCodeExchange(urlCode);
     }
-  }, [urlCode, step]);
+  }, [urlCode]);
 
-  // --- FB SDK Init ---
+  const handleFacebookCodeExchange = async (code: string) => {
+    setIsLoading(true);
+    try {
+      setStep(2);
+      toast.success("Código recebido! Trocando por token de acesso...");
+
+      const redirectUri = window.location.origin + "/conectar";
+      const token = await exchangeMetaCode({ data: { code, redirectUri } });
+
+      toast.success("Autenticado! Buscando contas na Meta...");
+      setAccessToken(token);
+
+      await fetchMetaAccounts(token);
+    } catch (err: any) {
+      toast.error(err.message || "Falha ao trocar o código do Facebook.");
+      setStep(1);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchMetaAccounts = async (token: string) => {
+    try {
+      // Fetch WABAs
+      const wabaResponse = await fetch(
+        `https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`
+      );
+      const wabaData = await wabaResponse.json();
+
+      if (wabaData.data && wabaData.data.length > 0) {
+        const wId = wabaData.data[0].id;
+        setWabaId(wId);
+
+        // Fetch Phone Numbers
+        const phoneResponse = await fetch(
+          `https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`
+        );
+        const phoneData = await phoneResponse.json();
+
+        if (phoneData.data && phoneData.data.length > 0) {
+          setPhoneNumberId(phoneData.data[0].id);
+          toast.success("Conta do WhatsApp localizada com sucesso!");
+        } else {
+          toast.info("Nenhum número encontrado. Preencha manualmente.");
+        }
+      } else {
+        toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
+      }
+
+      setTab("manual");
+      setStep(3);
+    } catch (error) {
+      console.error("Erro ao buscar contas Meta:", error);
+      toast.info("Erro ao buscar contas. Preencha os dados manualmente.");
+      setTab("manual");
+      setStep(3);
+    }
+  };
+
+  // -- FB SDK Init --
   useEffect(() => {
     if (document.getElementById("facebook-jssdk")) return;
-    
-    (window as any).fbAsyncInit = function() {
+
+    (window as any).fbAsyncInit = function () {
       (window as any).FB.init({
-        appId            : '984619687637341',
-        autoLogAppEvents : true,
-        xfbml            : true,
-        version          : 'v21.0'
+        appId: '984619687637341',
+        autoLogAppEvents: true,
+        xfbml: true,
+        version: 'v21.0'
       });
     };
 
@@ -332,11 +341,23 @@ function ConnectModal({
     document.body.appendChild(js);
   }, []);
 
-  const mut = useMutation({
+  const mutation = useMutation({
     mutationFn: async () => {
       if (!user?.id) throw new Error("Usuário não autenticado");
+
+      if (!accessToken.trim() || !wabaId.trim() || !phoneNumberId.trim()) {
+        throw new Error("Todos os campos obrigatórios devem ser preenchidos");
+      }
+
       return connect({
-        data: { userId: user.id, accessToken, wabaId, phoneNumberId, pin, verifyToken },
+        data: {
+          userId: user.id,
+          accessToken: accessToken.trim(),
+          wabaId: wabaId.trim(),
+          phoneNumberId: phoneNumberId.trim(),
+          pin: pin.trim() || undefined,
+          verifyToken: verifyToken.trim() || undefined
+        },
       });
     },
     onSuccess: async (res: any) => {
@@ -349,33 +370,39 @@ function ConnectModal({
         provider: "meta",
         token: accessToken,
         apiKey: accessToken,
-        accessToken,
-        wabaId,
-        phoneNumberId,
+        accessToken: accessToken,
+        wabaId: wabaId,
+        phoneNumberId: phoneNumberId,
         active: true,
+        displayName: acc.display_phone_number || acc.name || `WhatsApp ${phoneNumberId}`,
+        status: acc.status || "active",
+        quality: acc.quality_rating || "GREEN",
+        messagingLimit: acc.messaging_limit_tier || "250",
+        registered: res.registered || false,
       };
 
       try {
         const stored = localStorage.getItem("zapflow.accounts");
         let list = stored ? JSON.parse(stored) : [];
-        list = list.map((a: any) => ({ ...a, active: false })); // deactivate others
+        list = list.map((a: any) => ({ ...a, active: false }));
 
-        // Remove if exists
-        list = list.filter((a: any) => a.id !== id && a.phoneNumberId !== phoneNumberId);
+        list = list.filter(
+          (a: any) => a.id !== id && a.phoneNumberId !== phoneNumberId
+        );
         list.push(newAccount);
 
         localStorage.setItem("zapflow.accounts", JSON.stringify(list));
         window.dispatchEvent(new Event("storage"));
         window.dispatchEvent(new Event("accounts-updated"));
-        
+
         if (res.registrationError) {
-           toast.error(`Conectado, mas erro ao registrar: ${res.registrationError}`);
+          toast.warning(`Conectado, mas erro ao registrar: ${res.registrationError}`);
         } else if (res.registered) {
-           toast.success(`Conectado e registrado: ${acc.name || phoneNumberId} — abrindo chat`);
+          toast.success(`Conectado e registrado com sucesso: ${newAccount.displayName}`);
         } else {
-           toast.success(`Conectado: ${acc.name || phoneNumberId} — abrindo chat`);
+          toast.success(`Conectado com sucesso: ${newAccount.displayName}`);
         }
-        
+
         onDone();
         navigate({ to: "/chat" });
       } catch (err: any) {
@@ -383,7 +410,10 @@ function ConnectModal({
         toast.error("Erro ao salvar conta localmente.");
       }
     },
-    onError: (e: any) => toast.error(e?.message || "Falha ao conectar"),
+    onError: (e: any) => {
+      const message = e?.message || "Falha ao conectar. Verifique suas credenciais.";
+      toast.error(message);
+    },
   });
 
   // --- Handlers for Facebook SDK login ---
@@ -396,68 +426,18 @@ function ConnectModal({
     const FB = (window as any).FB;
     FB.login(
       (response: any) => {
-        if (response.authResponse && (response.authResponse.code || response.authResponse.accessToken)) {
-          // Se tiver code, a gente troca. Se já vier o token direto, a gente usa.
+        if (response.authResponse) {
           const code = response.authResponse.code;
           const directToken = response.authResponse.accessToken;
-          
-          setStep(2);
 
-          (async () => {
-            let token = directToken || "";
-            if (!token && code) {
-              toast.success("Código recebido! Trocando por token de acesso seguro...");
-              try {
-                const redirectUri = window.location.href;
-                token = await exchangeMetaCode({ data: { code, redirectUri } });
-              } catch (err: any) {
-                 toast.error(err.message || "Falha ao trocar o código do Facebook.");
-                 setStep(1);
-                 return;
-              }
-            }
-
-            toast.success("Autenticado! Buscando contas na Meta...");
-            setAccessToken(token);
-
-            // Fetch WABAs
-            fetch(`https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`)
-              .then(r => r.json())
-              .then(data => {
-                if (data.data && data.data.length > 0) {
-                  const wId = data.data[0].id;
-                  setWabaId(wId);
-                  
-                  // Fetch Phone Numbers
-                  fetch(`https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`)
-                    .then(r => r.json())
-                    .then(pData => {
-                      if (pData.data && pData.data.length > 0) {
-                        setPhoneNumberId(pData.data[0].id);
-                        toast.success("Conta do WhatsApp localizada com sucesso!");
-                      } else {
-                        toast.info("Não foi possível encontrar um número, preencha manualmente.");
-                      }
-                      setTab("manual");
-                      setStep(3);
-                    })
-                    .catch(() => {
-                      setTab("manual");
-                      setStep(3);
-                    });
-                } else {
-                  toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
-                  setTab("manual");
-                  setStep(3);
-                }
-              })
-              .catch(e => {
-                 console.error("Erro Graph API", e);
-                 toast.info("Preencha o WABA e Phone Number ID manualmente.");
-                 setTab("manual");
-                 setStep(3);
-              });
-          })();
+          if (code) {
+            handleFacebookCodeExchange(code);
+          } else if (directToken) {
+            setAccessToken(directToken);
+            fetchMetaAccounts(directToken);
+          } else {
+            toast.error("Erro ao obter credenciais do Facebook.");
+          }
         } else {
           toast.error("Login cancelado ou não autorizado.");
         }
@@ -468,144 +448,183 @@ function ConnectModal({
     );
   };
 
+  const isStepValid = () => {
+    if (step === 3) {
+      return accessToken.trim() && wabaId.trim() && phoneNumberId.trim();
+    }
+    return true;
+  };
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121c1f] p-6 shadow-2xl flex flex-col"
+        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#121c1f] p-6 shadow-2xl flex flex-col max-h-[90vh]"
       >
-        <div className="mb-6 flex items-start justify-between">
+        <div className="mb-6 flex items-start justify-between shrink-0">
           <div>
             <h2 className="text-xl font-bold text-slate-100">
-              {initial ? "Edit WhatsApp Account" : "Connect WhatsApp Account"}
+              {initial ? "Editar Conta WhatsApp" : "Conectar Conta WhatsApp"}
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Choose your preferred method to link and verify your WhatsApp Business number.
+              Escolha o método preferido para conectar e verificar seu número WhatsApp Business.
             </p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-white/5 hover:text-slate-200 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* --- Tabs --- */}
-        <div className="flex gap-4 border-b border-white/10 px-2">
+        <div className="flex gap-4 border-b border-white/10 px-2 shrink-0">
           <button
             onClick={() => { setTab("facebook"); setStep(1); }}
-            className={`border-b-2 py-3 text-sm font-semibold transition-all ${
-              tab === "facebook"
+            className={`border-b-2 py-3 text-sm font-semibold transition-all ${tab === "facebook"
                 ? "border-emerald-500 text-emerald-400"
                 : "border-transparent text-slate-500 hover:text-slate-300"
-            }`}
+              }`}
           >
-            Connect via Facebook (SDK)
+            Conectar via Facebook
           </button>
           <button
             onClick={() => { setTab("manual"); setStep(1); }}
-            className={`border-b-2 py-3 text-sm font-semibold transition-all ${
-              tab === "manual"
+            className={`border-b-2 py-3 text-sm font-semibold transition-all ${tab === "manual"
                 ? "border-emerald-500 text-emerald-400"
                 : "border-transparent text-slate-500 hover:text-slate-300"
-            }`}
+              }`}
           >
-            Manual Setup
+            Configuração Manual
           </button>
         </div>
 
         {/* --- Content Area --- */}
-        <div className="mt-6 flex-1 min-h-[300px]">
-          {tab === "facebook" && (
+        <div className="mt-6 flex-1 overflow-y-auto min-h-[300px]">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-full">
+              <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+            </div>
+          ) : tab === "facebook" ? (
             <div className="flex flex-col items-start gap-4 pt-4">
               <p className="text-sm text-slate-300 leading-relaxed max-w-md">
-                Log in with your Facebook account to automatically link your WhatsApp Business Accounts (WABA) and phone numbers.
+                Faça login com sua conta do Facebook para conectar automaticamente suas contas
+                WhatsApp Business (WABA) e números de telefone.
               </p>
               <button
                 onClick={handleFacebookLogin}
                 className="mt-2 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
               >
                 <Facebook className="h-5 w-5" />
-                Link via Facebook
+                Conectar via Facebook
               </button>
             </div>
-          )}
-
-          {tab === "manual" && (
-            <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5 relative">
+          ) : (
+            <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5">
               {/* Progress Bar */}
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between shrink-0">
                 <div className="flex gap-2 w-1/3">
                   <div className={`h-1.5 w-full rounded-full ${step >= 1 ? "bg-emerald-500" : "bg-white/10"}`} />
                   <div className={`h-1.5 w-full rounded-full ${step >= 2 ? "bg-emerald-500" : "bg-white/10"}`} />
                   <div className={`h-1.5 w-full rounded-full ${step >= 3 ? "bg-emerald-500" : "bg-white/10"}`} />
                 </div>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-500">
-                  <BookOpen className="h-4 w-4" /> STEP {step} OF 3
+                  <BookOpen className="h-4 w-4" /> PASSO {step} DE 3
                 </div>
               </div>
 
-              <div className="flex-1">
+              <div className="flex-1 overflow-y-auto">
                 {step === 1 && (
                   <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-4">Create a Meta Developer Application</h3>
+                    <h3 className="text-base font-bold text-slate-100 mb-4">Criar Aplicação Meta Developer</h3>
                     <ul className="space-y-4 text-sm text-slate-300">
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
-                        <p>Navigate to the <a href="https://developers.facebook.com" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">Meta for Developers Portal</a> and sign in with your Facebook account.</p>
+                        <p>Acesse o <a href="https://developers.facebook.com" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">Meta for Developers Portal</a> e faça login com sua conta do Facebook.</p>
                       </li>
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
-                        <p>Click the <strong>Create App</strong> button in the top-right section of your app console.</p>
+                        <p>Clique em <strong>Criar App</strong> no canto superior direito do console.</p>
                       </li>
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
-                        <p>Select <strong>Business</strong> as the application type, type your App name/email, and submit.</p>
+                        <p>Selecione <strong>Business</strong> como tipo de aplicação, preencha o nome e email.</p>
                       </li>
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">4</span>
-                        <p>Locate the <strong>WhatsApp</strong> product card in the catalog and click <strong>Set Up</strong>.</p>
+                        <p>Localize o produto <strong>WhatsApp</strong> no catálogo e clique em <strong>Configurar</strong>.</p>
                       </li>
                     </ul>
                   </div>
                 )}
                 {step === 2 && (
                   <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-4">Generate Access Token</h3>
+                    <h3 className="text-base font-bold text-slate-100 mb-4">Gerar Token de Acesso</h3>
                     <ul className="space-y-4 text-sm text-slate-300">
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
-                        <p>In the left sidebar, navigate to <strong>WhatsApp &gt; API Setup</strong>.</p>
+                        <p>No menu lateral, acesse <strong>WhatsApp &gt; API Setup</strong>.</p>
                       </li>
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
-                        <p>Copy your Temporary Access Token (or generate a permanent System User token in Business Settings).</p>
+                        <p>Copie seu <strong>Access Token</strong> (temporário ou permanente do System User).</p>
                       </li>
                       <li className="flex gap-3">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
-                        <p>Copy your <strong>Phone Number ID</strong> and <strong>WhatsApp Business Account ID (WABA)</strong> from the same page.</p>
+                        <p>Copie o <strong>Phone Number ID</strong> e o <strong>WABA ID</strong> da mesma página.</p>
                       </li>
                     </ul>
                   </div>
                 )}
                 {step === 3 && (
                   <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-2">Enter Credentials</h3>
-                    <p className="text-xs text-slate-400 mb-4">Paste the keys you got from the Meta portal here.</p>
-                    
+                    <h3 className="text-base font-bold text-slate-100 mb-2">Inserir Credenciais</h3>
+                    <p className="text-xs text-slate-400 mb-4">Cole as chaves obtidas no portal da Meta.</p>
+
                     <div className="space-y-3">
-                      <Field label="Access Token" value={accessToken} set={setAccessToken} ph="EAABsbCS…" type="password" />
+                      <Field
+                        label="Access Token"
+                        value={accessToken}
+                        set={setAccessToken}
+                        placeholder="EAABsbCS…"
+                        type="password"
+                        required
+                      />
                       <div className="grid grid-cols-2 gap-3">
-                        <Field label="WABA ID" value={wabaId} set={setWabaId} ph="123456789012345" />
-                        <Field label="Phone Number ID" value={phoneNumberId} set={setPhoneNumberId} ph="987654321098765" />
+                        <Field
+                          label="WABA ID"
+                          value={wabaId}
+                          set={setWabaId}
+                          placeholder="123456789012345"
+                          required
+                        />
+                        <Field
+                          label="Phone Number ID"
+                          value={phoneNumberId}
+                          set={setPhoneNumberId}
+                          placeholder="987654321098765"
+                          required
+                        />
                       </div>
-                      
+
                       <div className="pt-2 border-t border-white/5 mt-4">
-                        <h4 className="text-xs font-medium text-slate-300 mb-3">Automatic Registration (Optional)</h4>
+                        <h4 className="text-xs font-medium text-slate-300 mb-3">Registro Automático (Opcional)</h4>
                         <div className="grid grid-cols-2 gap-3">
-                          <Field label="PIN (Two-Step)" value={pin} set={setPin} ph="6 digits" type="password" />
-                          <Field label="Verify Token" value={verifyToken} set={setVerifyToken} ph="Webhook token" type="password" />
+                          <Field
+                            label="PIN (Two-Step)"
+                            value={pin}
+                            set={setPin}
+                            placeholder="6 dígitos"
+                            type="password"
+                          />
+                          <Field
+                            label="Verify Token"
+                            value={verifyToken}
+                            set={setVerifyToken}
+                            placeholder="Token webhook"
+                            type="password"
+                          />
                         </div>
                       </div>
                     </div>
@@ -614,29 +633,29 @@ function ConnectModal({
               </div>
 
               {/* Wizard Footer */}
-              <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-4">
+              <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4 shrink-0">
                 <button
                   onClick={() => setStep(step - 1)}
-                  disabled={step === 1}
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent"
+                  disabled={step === 1 || mutation.isPending}
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
                 >
-                  Previous
+                  Anterior
                 </button>
                 {step < 3 ? (
                   <button
                     onClick={() => setStep(step + 1)}
-                    className="rounded-lg border border-emerald-500/30 text-emerald-400 px-4 py-2 text-sm font-medium hover:bg-emerald-500/10"
+                    className="rounded-lg border border-emerald-500/30 text-emerald-400 px-4 py-2 text-sm font-medium hover:bg-emerald-500/10 transition-colors"
                   >
-                    Next Step
+                    Próximo Passo
                   </button>
                 ) : (
                   <button
-                    onClick={() => mut.mutate()}
-                    disabled={mut.isPending || !accessToken.trim() || !wabaId.trim() || !phoneNumberId.trim()}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-2 text-sm font-bold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50"
+                    onClick={() => mutation.mutate()}
+                    disabled={mutation.isPending || !isStepValid()}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-2 text-sm font-bold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50 transition-colors"
                   >
-                    {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {initial ? "Save Changes" : "Connect Account"}
+                    {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {initial ? "Salvar Alterações" : "Conectar Conta"}
                   </button>
                 )}
               </div>
@@ -652,24 +671,28 @@ function Field({
   label,
   value,
   set,
-  ph,
+  placeholder,
   type = "text",
+  required = false,
 }: {
   label: string;
   value: string;
   set: (v: string) => void;
-  ph: string;
+  placeholder: string;
   type?: string;
+  required?: boolean;
 }) {
   return (
     <div className="space-y-1">
-      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</label>
+      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+        {label} {required && <span className="text-rose-400">*</span>}
+      </label>
       <input
         type={type}
         value={value}
         onChange={(e) => set(e.target.value)}
-        placeholder={ph}
-        className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/50 focus:outline-none"
+        placeholder={placeholder}
+        className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500/50 focus:outline-none transition-colors"
       />
     </div>
   );
