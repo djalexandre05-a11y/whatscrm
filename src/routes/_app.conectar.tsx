@@ -396,21 +396,25 @@ function ConnectModal({
     const FB = (window as any).FB;
     FB.login(
       (response: any) => {
-        if (response.authResponse && response.authResponse.code) {
+        if (response.authResponse && (response.authResponse.code || response.authResponse.accessToken)) {
+          // Se tiver code, a gente troca. Se já vier o token direto, a gente usa.
           const code = response.authResponse.code;
-          toast.success("Código recebido! Trocando por token de acesso seguro...");
+          const directToken = response.authResponse.accessToken;
           
           setStep(2);
 
           (async () => {
-            let token = "";
-            try {
-              const redirectUri = window.location.href;
-              token = await exchangeMetaCode({ data: { code, redirectUri } });
-            } catch (err: any) {
-               toast.error(err.message || "Falha ao trocar o código do Facebook.");
-               setStep(1);
-               return;
+            let token = directToken || "";
+            if (!token && code) {
+              toast.success("Código recebido! Trocando por token de acesso seguro...");
+              try {
+                const redirectUri = window.location.href;
+                token = await exchangeMetaCode({ data: { code, redirectUri } });
+              } catch (err: any) {
+                 toast.error(err.message || "Falha ao trocar o código do Facebook.");
+                 setStep(1);
+                 return;
+              }
             }
 
             toast.success("Autenticado! Buscando contas na Meta...");
@@ -459,14 +463,7 @@ function ConnectModal({
         }
       },
       {
-        config_id: "1003568169115534",
-        response_type: "code", // REQUIRED for Embedded Signup
-        override_default_response_type: true,
-        extras: {
-          feature: "whatsapp_embedded_signup",
-          featureType: "only_waba_sharing",
-          version: 2,
-        },
+        scope: "whatsapp_business_management,whatsapp_business_messaging"
       }
     );
   };
