@@ -240,7 +240,6 @@ function ConnectModal({
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { code: urlCode } = Route.useSearch();
 
   // -- State for credentials --
   const [accessToken, setAccessToken] = useState((initial as any)?.accessToken || "");
@@ -250,96 +249,9 @@ function ConnectModal({
   const [verifyToken, setVerifyToken] = useState("");
 
   // -- State for UI --
-  const [tab, setTab] = useState<"facebook" | "manual">("facebook");
   const [step, setStep] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
 
   const connect = useServerFn(connectMetaWhatsApp);
-
-  // Handle URL code from Facebook OAuth redirect
-  useEffect(() => {
-    if (urlCode && step === 1) {
-      handleFacebookCodeExchange(urlCode);
-    }
-  }, [urlCode]);
-
-  const handleFacebookCodeExchange = async (code: string) => {
-    setIsLoading(true);
-    try {
-      setStep(2);
-      toast.success("Código recebido! Trocando por token de acesso...");
-
-      const redirectUri = window.location.origin + "/conectar";
-      const token = await exchangeMetaCode({ data: { code, redirectUri } });
-
-      toast.success("Autenticado! Buscando contas na Meta...");
-      setAccessToken(token);
-
-      await fetchMetaAccounts(token);
-    } catch (err: any) {
-      toast.error(err.message || "Falha ao trocar o código do Facebook.");
-      setStep(1);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const fetchMetaAccounts = async (token: string) => {
-    try {
-      // Fetch WABAs
-      const wabaResponse = await fetch(
-        `https://graph.facebook.com/v21.0/me/client_whatsapp_business_accounts?access_token=${token}`
-      );
-      const wabaData = await wabaResponse.json();
-
-      if (wabaData.data && wabaData.data.length > 0) {
-        const wId = wabaData.data[0].id;
-        setWabaId(wId);
-
-        // Fetch Phone Numbers
-        const phoneResponse = await fetch(
-          `https://graph.facebook.com/v21.0/${wId}/phone_numbers?access_token=${token}`
-        );
-        const phoneData = await phoneResponse.json();
-
-        if (phoneData.data && phoneData.data.length > 0) {
-          setPhoneNumberId(phoneData.data[0].id);
-          toast.success("Conta do WhatsApp localizada com sucesso!");
-        } else {
-          toast.info("Nenhum número encontrado. Preencha manualmente.");
-        }
-      } else {
-        toast.info("Nenhum WhatsApp Business Account encontrado. Preencha manualmente.");
-      }
-
-      setTab("manual");
-      setStep(3);
-    } catch (error) {
-      console.error("Erro ao buscar contas Meta:", error);
-      toast.info("Erro ao buscar contas. Preencha os dados manualmente.");
-      setTab("manual");
-      setStep(3);
-    }
-  };
-
-  // -- FB SDK Init --
-  useEffect(() => {
-    if (document.getElementById("facebook-jssdk")) return;
-
-    (window as any).fbAsyncInit = function () {
-      (window as any).FB.init({
-        appId: '984619687637341',
-        autoLogAppEvents: true,
-        xfbml: true,
-        version: 'v21.0'
-      });
-    };
-
-    const js = document.createElement("script");
-    js.id = "facebook-jssdk";
-    js.src = "https://connect.facebook.net/pt_BR/sdk.js";
-    document.body.appendChild(js);
-  }, []);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -416,38 +328,6 @@ function ConnectModal({
     },
   });
 
-  // --- Handlers for Facebook SDK login ---
-  const handleFacebookLogin = () => {
-    if (!(window as any).FB) {
-      toast.error("O SDK do Facebook ainda está carregando. Tente novamente em 2 segundos.");
-      return;
-    }
-
-    const FB = (window as any).FB;
-    FB.login(
-      (response: any) => {
-        if (response.authResponse) {
-          const code = response.authResponse.code;
-          const directToken = response.authResponse.accessToken;
-
-          if (code) {
-            handleFacebookCodeExchange(code);
-          } else if (directToken) {
-            setAccessToken(directToken);
-            fetchMetaAccounts(directToken);
-          } else {
-            toast.error("Erro ao obter credenciais do Facebook.");
-          }
-        } else {
-          toast.error("Login cancelado ou não autorizado.");
-        }
-      },
-      {
-        scope: "whatsapp_business_management,whatsapp_business_messaging"
-      }
-    );
-  };
-
   const isStepValid = () => {
     if (step === 3) {
       return accessToken.trim() && wabaId.trim() && phoneNumberId.trim();
@@ -478,49 +358,8 @@ function ConnectModal({
           </button>
         </div>
 
-        {/* --- Tabs --- */}
-        <div className="flex gap-4 border-b border-white/10 px-2 shrink-0">
-          <button
-            onClick={() => { setTab("facebook"); setStep(1); }}
-            className={`border-b-2 py-3 text-sm font-semibold transition-all ${tab === "facebook"
-                ? "border-emerald-500 text-emerald-400"
-                : "border-transparent text-slate-500 hover:text-slate-300"
-              }`}
-          >
-            Conectar via Facebook
-          </button>
-          <button
-            onClick={() => { setTab("manual"); setStep(1); }}
-            className={`border-b-2 py-3 text-sm font-semibold transition-all ${tab === "manual"
-                ? "border-emerald-500 text-emerald-400"
-                : "border-transparent text-slate-500 hover:text-slate-300"
-              }`}
-          >
-            Configuração Manual
-          </button>
-        </div>
-
         {/* --- Content Area --- */}
         <div className="mt-6 flex-1 overflow-y-auto min-h-[300px]">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-full">
-              <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
-            </div>
-          ) : tab === "facebook" ? (
-            <div className="flex flex-col items-start gap-4 pt-4">
-              <p className="text-sm text-slate-300 leading-relaxed max-w-md">
-                Faça login com sua conta do Facebook para conectar automaticamente suas contas
-                WhatsApp Business (WABA) e números de telefone.
-              </p>
-              <button
-                onClick={handleFacebookLogin}
-                className="mt-2 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
-              >
-                <Facebook className="h-5 w-5" />
-                Conectar via Facebook
-              </button>
-            </div>
-          ) : (
             <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5">
               {/* Progress Bar */}
               <div className="mb-4 flex items-center justify-between shrink-0">
@@ -660,7 +499,6 @@ function ConnectModal({
                 )}
               </div>
             </div>
-          )}
         </div>
       </div>
     </div>
