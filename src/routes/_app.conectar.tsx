@@ -459,7 +459,7 @@ function ConnectModal({
         }
       },
       {
-        config_id: "1577653617352672",
+        config_id: "1003568169115534",
         response_type: "code", // REQUIRED for Embedded Signup
         override_default_response_type: true,
         extras: {
