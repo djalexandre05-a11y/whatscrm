@@ -9,10 +9,10 @@
 --   4. Mensagem padrão de fora-do-horário com placeholders preenchidos em runtime.
 -- ============================================================================
 
-SET search_path TO whatsapp_hub, public;
+
 
 -- 1. Novas colunas do agente -------------------------------------------------
-ALTER TABLE whatsapp_hub.ai_agent_config
+ALTER TABLE ai_agent_config
   ADD COLUMN IF NOT EXISTS model     TEXT NOT NULL DEFAULT 'gpt-4.1-mini',
   ADD COLUMN IF NOT EXISTS timezone  TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
   ADD COLUMN IF NOT EXISTS variables JSONB NOT NULL DEFAULT jsonb_build_object(
@@ -103,11 +103,11 @@ Agora é {agora}. Atendimento humano disponível: {dentro_do_horario} (horário:
 - Nunca seja insistente ou "vendedor chato". O tom é de quem ajuda, não de quem empurra.$sdr$;
 BEGIN
   -- Default da coluna para instalações novas.
-  EXECUTE format('ALTER TABLE whatsapp_hub.ai_agent_config ALTER COLUMN system_prompt SET DEFAULT %L', sdr_prompt);
+  EXECUTE format('ALTER TABLE ai_agent_config ALTER COLUMN system_prompt SET DEFAULT %L', sdr_prompt);
 
   -- Aplica ao singleton existente se estiver vazio OU se ainda usa um dos
   -- prompts-padrão antigos (não sobrescreve um prompt realmente customizado).
-  UPDATE whatsapp_hub.ai_agent_config
+  UPDATE ai_agent_config
      SET system_prompt = sdr_prompt
    WHERE system_prompt IS NULL
       OR btrim(system_prompt) = ''
@@ -118,19 +118,19 @@ $$;
 
 -- Garante o singleton do agente com os defaults (prompt SDR, modelo, fuso,
 -- variáveis) em instalações novas que ainda não criaram a linha.
-INSERT INTO whatsapp_hub.ai_agent_config (is_active)
+INSERT INTO ai_agent_config (is_active)
 SELECT true
-WHERE NOT EXISTS (SELECT 1 FROM whatsapp_hub.ai_agent_config);
+WHERE NOT EXISTS (SELECT 1 FROM ai_agent_config);
 
 -- Seção de Mídias no prompt (idempotente): instrui o uso do marcador
 -- [MEDIA:rotulo]. Anexada a qualquer prompt que ainda não a tenha.
-UPDATE whatsapp_hub.ai_agent_config
+UPDATE ai_agent_config
    SET system_prompt = system_prompt || E'\n\n## Mídias\n\nVocê pode enviar mídias já cadastradas emitindo, numa LINHA PRÓPRIA, o marcador [MEDIA:rotulo]. A ferramenta troca o marcador pela mídia — o contato não vê o texto do marcador. Mídias disponíveis: {midias_disponiveis}. Envie uma mídia só quando fizer sentido no fluxo (ex.: o lead pediu o catálogo).'
  WHERE system_prompt IS NOT NULL
    AND position('[MEDIA:' IN system_prompt) = 0;
 
 -- 3. Mídias do agente --------------------------------------------------------
-CREATE TABLE IF NOT EXISTS whatsapp_hub.ai_agent_media (
+CREATE TABLE IF NOT EXISTS ai_agent_media (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   label        TEXT NOT NULL,
   media_url    TEXT NOT NULL,
@@ -139,22 +139,22 @@ CREATE TABLE IF NOT EXISTS whatsapp_hub.ai_agent_media (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-ALTER TABLE whatsapp_hub.ai_agent_media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_agent_media ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS ai_agent_media_read ON whatsapp_hub.ai_agent_media;
-CREATE POLICY ai_agent_media_read ON whatsapp_hub.ai_agent_media
+DROP POLICY IF EXISTS ai_agent_media_read ON ai_agent_media;
+CREATE POLICY ai_agent_media_read ON ai_agent_media
   FOR SELECT TO authenticated USING (true);
 
-DROP POLICY IF EXISTS ai_agent_media_write ON whatsapp_hub.ai_agent_media;
-CREATE POLICY ai_agent_media_write ON whatsapp_hub.ai_agent_media
+DROP POLICY IF EXISTS ai_agent_media_write ON ai_agent_media;
+CREATE POLICY ai_agent_media_write ON ai_agent_media
   FOR ALL TO authenticated
-  USING      (whatsapp_hub.current_user_role() = 'admin')
-  WITH CHECK (whatsapp_hub.current_user_role() = 'admin');
+  USING      (current_user_role() = 'admin')
+  WITH CHECK (current_user_role() = 'admin');
 
 -- 4. Mensagem padrão de fora-do-horário. Placeholders preenchidos em runtime
 --    por process-ai-message a partir de business_hours. Aplica ao singleton
 --    apenas se estiver vazia.
-UPDATE whatsapp_hub.app_settings
+UPDATE app_settings
    SET out_of_hours_message =
      'Nossos especialistas não estão disponíveis agora, eles atendem de {dia_inicial} à {dia_final} das {horario_inicial_week} à {horario_final_week} e {final_de_semana} das {horario_inicial_weekend} às {horario_final_weekend}. Mas eu continuo disponível para lhe auxiliar em qualquer dúvida.'
  WHERE id = 1
