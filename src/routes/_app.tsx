@@ -40,7 +40,6 @@ const NAV: NavItem[] = [
   { to: "/grupos", label: "Grupos", icon: <UsersRound className="h-4 w-4" /> },
   { to: "/respostas", label: "Respostas", icon: <Zap className="h-4 w-4" /> },
   { to: "/funil", label: "Funil", icon: <SquareKanban className="h-4 w-4" /> },
-  { to: "/ai-agent", label: "Agente IA", icon: <Bot className="h-4 w-4" /> },
   { to: "/developer", label: "Developer", icon: <Terminal className="h-4 w-4" /> },
   { to: "/config", label: "Configuração", icon: <Settings className="h-4 w-4" /> },
 ];
