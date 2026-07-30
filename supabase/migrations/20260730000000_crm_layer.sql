@@ -70,7 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_stages_pipeline ON stages(pipeline_id, position);
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS deals (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  contact_id     UUID NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  contact_id     UUID NOT NULL REFERENCES user_contacts(id) ON DELETE CASCADE,
   pipeline_id    UUID REFERENCES pipelines(id) ON DELETE SET NULL,
   stage_id       UUID REFERENCES stages(id) ON DELETE SET NULL,
   title          TEXT NOT NULL,
@@ -94,7 +94,7 @@ CREATE TRIGGER trg_deals_updated_at BEFORE UPDATE ON deals
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS projects (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  contact_id    UUID NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  contact_id    UUID NOT NULL REFERENCES user_contacts(id) ON DELETE CASCADE,
   deal_id       UUID REFERENCES deals(id) ON DELETE SET NULL,
   pipeline_id   UUID REFERENCES pipelines(id) ON DELETE SET NULL,
   stage_id      UUID REFERENCES stages(id) ON DELETE SET NULL,
@@ -145,7 +145,7 @@ CREATE INDEX IF NOT EXISTS idx_classes_course ON classes(course_id);
 
 CREATE TABLE IF NOT EXISTS enrollments (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  contact_id  UUID NOT NULL REFERENCES contacts(id) ON DELETE CASCADE,
+  contact_id  UUID NOT NULL REFERENCES user_contacts(id) ON DELETE CASCADE,
   class_id    UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
   status      crm_enrollment_status NOT NULL DEFAULT 'active',
   progress    INT NOT NULL DEFAULT 0,
@@ -161,7 +161,7 @@ CREATE INDEX IF NOT EXISTS idx_enrollments_class   ON enrollments(class_id);
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS crm_activities (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  contact_id UUID REFERENCES contacts(id) ON DELETE CASCADE,
+  contact_id UUID REFERENCES user_contacts(id) ON DELETE CASCADE,
   deal_id    UUID REFERENCES deals(id) ON DELETE CASCADE,
   project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
   type       crm_activity_type NOT NULL DEFAULT 'task',
@@ -180,7 +180,7 @@ CREATE INDEX IF NOT EXISTS idx_crm_activities_due     ON crm_activities(due_at) 
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS crm_ai_actions (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  contact_id  UUID REFERENCES contacts(id) ON DELETE CASCADE,
+  contact_id  UUID REFERENCES user_contacts(id) ON DELETE CASCADE,
   action_type TEXT NOT NULL,
   description TEXT,
   payload     JSONB NOT NULL DEFAULT '{}'::jsonb,
