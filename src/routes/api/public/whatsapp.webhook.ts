@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { dispatchInboundToFlows } from "@/lib/flows/engine";
 
 // Handles Meta WhatsApp Cloud API webhook: GET verify + POST message delivery.
 export const Route = createFileRoute("/api/public/whatsapp/webhook")({
@@ -111,25 +110,10 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                 const userId = acc?.user_id || "";
 
                 if (metaToken && userId) {
-                  console.log(`[Webhook Meta] Dispatching to flows for ${row.from_number} (userId: ${userId})`);
-                  await dispatchInboundToFlows(
-                    row.from_number,
-                    row.message_text,
-                    metaToken,
-                    row.phone_number_id,
-                    userId,
-                    "meta"
-                  );
+                  console.log(`[Webhook Meta] Recebido mensagem de ${row.from_number} (userId: ${userId}) - IA Agent será acionado em breve`);
+                  // TODO: Acionar o Agente IA do Mega CRM aqui
                 } else if (metaToken) {
-                  console.log(`[Webhook Meta] Legacy fallback for ${row.from_number} (no userId found for phone_number_id ${row.phone_number_id})`);
-                  await dispatchInboundToFlows(
-                    row.from_number,
-                    row.message_text,
-                    metaToken,
-                    row.phone_number_id,
-                    "",
-                    "meta"
-                  );
+                  console.log(`[Webhook Meta] Legacy fallback para ${row.from_number}`);
                 }
               }
             }
