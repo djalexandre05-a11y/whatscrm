@@ -57,7 +57,6 @@ export function AIAgentSettings() {
   const [maxTokens, setMaxTokens] = useState(1000);
   const [activeWhatsapp, setActiveWhatsapp] = useState(true);
   const [activeInstagram, setActiveInstagram] = useState(false);
-  const [autoMoveLeads, setAutoMoveLeads] = useState(true);
   const [model, setModel] = useState('gpt-4.1-mini');
   const [timezone, setTimezone] = useState('America/Sao_Paulo');
   const [variables, setVariables] = useState<VarRow[]>(toRows(DEFAULT_VARIABLES));
@@ -83,7 +82,6 @@ export function AIAgentSettings() {
           setMaxTokens(Number(data.max_tokens ?? 1000));
           setActiveWhatsapp(Boolean(data.active_whatsapp ?? true));
           setActiveInstagram(Boolean(data.active_instagram ?? false));
-          setAutoMoveLeads(Boolean(data.auto_move_leads ?? true));
           setModel((data.model as string) ?? 'gpt-4.1-mini');
           setTimezone((data.timezone as string) ?? 'America/Sao_Paulo');
           setVariables(toRows(data.variables as Record<string, string> | null));
@@ -151,7 +149,6 @@ export function AIAgentSettings() {
       is_active: true,
       active_whatsapp: activeWhatsapp,
       active_instagram: activeInstagram,
-      auto_move_leads: autoMoveLeads,
       model,
       timezone,
       variables: varsObj,
@@ -301,26 +298,7 @@ export function AIAgentSettings() {
           </div>
         </div>
 
-        {/* Movimento automático de leads no funil (Módulo 8) */}
-        <div className="space-y-2">
-          <Label>Funil</Label>
-          <label className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-lg border border-[rgba(59,130,246,0.2)] bg-white/[0.03] cursor-pointer max-w-2xl">
-            <input
-              type="checkbox"
-              checked={autoMoveLeads}
-              onChange={(e) => setAutoMoveLeads(e.target.checked)}
-              disabled={saving}
-              className="accent-[var(--accent-primary)] h-4 w-4 shrink-0"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">
-              Mover leads no funil automaticamente
-              <span className="block text-[11px] text-[var(--color-text-secondary)]">
-                Com sinal claro, a IA move o card entre estágios (que tenham critério definido) e
-                registra no histórico. Reversível arrastando de volta.
-              </span>
-            </span>
-          </label>
-        </div>
+
 
         {/* Configurações Avançadas */}
         <div className="rounded-xl border border-[rgba(59,130,246,0.12)] bg-white/[0.02]">

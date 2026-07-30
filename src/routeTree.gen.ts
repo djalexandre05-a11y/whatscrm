@@ -20,7 +20,6 @@ import { Route as AppConfigRouteImport } from './routes/_app.config'
 import { Route as AppContatosRouteImport } from './routes/_app.contatos'
 import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
 import { Route as AppDisparosRouteImport } from './routes/_app.disparos'
-import { Route as AppFunilRouteImport } from './routes/_app.funil'
 import { Route as AppGruposRouteImport } from './routes/_app.grupos'
 import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
@@ -85,11 +84,6 @@ const AppDisparosRoute = AppDisparosRouteImport.update({
   path: '/disparos',
   getParentRoute: () => AppRoute,
 } as any)
-const AppFunilRoute = AppFunilRouteImport.update({
-  id: '/funil',
-  path: '/funil',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppGruposRoute = AppGruposRouteImport.update({
   id: '/grupos',
   path: '/grupos',
@@ -149,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/contatos': typeof AppContatosRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
-  '/funil': typeof AppFunilRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
@@ -170,7 +163,6 @@ export interface FileRoutesByTo {
   '/contatos': typeof AppContatosRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
-  '/funil': typeof AppFunilRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
@@ -194,7 +186,6 @@ export interface FileRoutesById {
   '/_app/contatos': typeof AppContatosRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/disparos': typeof AppDisparosRoute
-  '/_app/funil': typeof AppFunilRoute
   '/_app/grupos': typeof AppGruposRoute
   '/_app/respostas': typeof AppRespostasRoute
   '/_app/templates': typeof AppTemplatesRoute
@@ -219,7 +210,6 @@ export interface FileRouteTypes {
     | '/contatos'
     | '/developer'
     | '/disparos'
-    | '/funil'
     | '/grupos'
     | '/respostas'
     | '/templates'
@@ -240,7 +230,6 @@ export interface FileRouteTypes {
     | '/contatos'
     | '/developer'
     | '/disparos'
-    | '/funil'
     | '/grupos'
     | '/respostas'
     | '/templates'
@@ -263,7 +252,6 @@ export interface FileRouteTypes {
     | '/_app/contatos'
     | '/_app/developer'
     | '/_app/disparos'
-    | '/_app/funil'
     | '/_app/grupos'
     | '/_app/respostas'
     | '/_app/templates'
@@ -366,13 +354,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDisparosRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/funil': {
-      id: '/_app/funil'
-      path: '/funil'
-      fullPath: '/funil'
-      preLoaderRoute: typeof AppFunilRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/grupos': {
       id: '/_app/grupos'
       path: '/grupos'
@@ -448,7 +429,6 @@ interface AppRouteChildren {
   AppContatosRoute: typeof AppContatosRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppDisparosRoute: typeof AppDisparosRoute
-  AppFunilRoute: typeof AppFunilRoute
   AppGruposRoute: typeof AppGruposRoute
   AppRespostasRoute: typeof AppRespostasRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
@@ -464,7 +444,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppContatosRoute: AppContatosRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppDisparosRoute: AppDisparosRoute,
-  AppFunilRoute: AppFunilRoute,
   AppGruposRoute: AppGruposRoute,
   AppRespostasRoute: AppRespostasRoute,
   AppTemplatesRoute: AppTemplatesRoute,
@@ -486,13 +465,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
