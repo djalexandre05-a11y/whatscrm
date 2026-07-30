@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { GripVertical, Plus, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAppUser } from '@/app/providers/AppUserProvider';
 import { useOperators } from '@/hooks/useOperators';
 
@@ -23,7 +23,6 @@ export function LeadAssignmentSettings() {
 
   useEffect(() => {
     if (!userId) return;
-    const supabase = getSupabase();
     void (async () => {
       const [cfgRes, queueRes] = await Promise.all([
         supabase.from('app_settings').select('auto_assign_enabled').eq('id', 1).maybeSingle(),
@@ -44,7 +43,6 @@ export function LeadAssignmentSettings() {
 
   const toggleEnabled = async (next: boolean) => {
     setEnabled(next);
-    const supabase = getSupabase();
     const { error } = await supabase.from('app_settings').update({ auto_assign_enabled: next }).eq('id', 1);
     if (error) {
       setEnabled(!next);
@@ -56,7 +54,6 @@ export function LeadAssignmentSettings() {
 
   // Persiste a ordem inteira (positions = índice) — batch, como reorderStages.
   const persistOrder = async (order: string[]) => {
-    const supabase = getSupabase();
     const { error } = await supabase
       .schema('whatsapp_hub')
       .from('lead_assignment_queue')
@@ -67,7 +64,6 @@ export function LeadAssignmentSettings() {
   const addToQueue = async (uid: string) => {
     const next = [...queue, uid];
     setQueue(next);
-    const supabase = getSupabase();
     const { error } = await supabase
       .schema('whatsapp_hub')
       .from('lead_assignment_queue')
@@ -81,7 +77,6 @@ export function LeadAssignmentSettings() {
   const removeFromQueue = async (uid: string) => {
     const next = queue.filter((u) => u !== uid);
     setQueue(next);
-    const supabase = getSupabase();
     const { error } = await supabase
       .schema('whatsapp_hub')
       .from('lead_assignment_queue')

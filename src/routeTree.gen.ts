@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
+import { Route as AppAiAgentRouteImport } from './routes/_app.ai-agent'
 import { Route as AppBroadcastsRouteImport } from './routes/_app.broadcasts'
 import { Route as AppChatRouteImport } from './routes/_app.chat'
 import { Route as AppConectarRouteImport } from './routes/_app.conectar'
@@ -19,11 +20,10 @@ import { Route as AppConfigRouteImport } from './routes/_app.config'
 import { Route as AppContatosRouteImport } from './routes/_app.contatos'
 import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
 import { Route as AppDisparosRouteImport } from './routes/_app.disparos'
+import { Route as AppFunilRouteImport } from './routes/_app.funil'
 import { Route as AppGruposRouteImport } from './routes/_app.grupos'
 import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
-import { Route as AppFluxosIndexRouteImport } from './routes/_app.fluxos.index'
-import { Route as AppFluxosFlowIdRouteImport } from './routes/_app.fluxos.$flowId'
 import { Route as ApiMediaProxyRouteImport } from './routes/api/media.proxy'
 import { Route as ApiPublicDebugAllRouteImport } from './routes/api/public/debug-all'
 import { Route as ApiPublicGetTokenRouteImport } from './routes/api/public/get-token'
@@ -43,6 +43,11 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAiAgentRoute = AppAiAgentRouteImport.update({
+  id: '/ai-agent',
+  path: '/ai-agent',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBroadcastsRoute = AppBroadcastsRouteImport.update({
@@ -80,6 +85,11 @@ const AppDisparosRoute = AppDisparosRouteImport.update({
   path: '/disparos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFunilRoute = AppFunilRouteImport.update({
+  id: '/funil',
+  path: '/funil',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGruposRoute = AppGruposRouteImport.update({
   id: '/grupos',
   path: '/grupos',
@@ -93,16 +103,6 @@ const AppRespostasRoute = AppRespostasRouteImport.update({
 const AppTemplatesRoute = AppTemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppFluxosIndexRoute = AppFluxosIndexRouteImport.update({
-  id: '/fluxos/',
-  path: '/fluxos/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppFluxosFlowIdRoute = AppFluxosFlowIdRouteImport.update({
-  id: '/fluxos/$flowId',
-  path: '/fluxos/$flowId',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiMediaProxyRoute = ApiMediaProxyRouteImport.update({
@@ -141,6 +141,7 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/ai-agent': typeof AppAiAgentRoute
   '/broadcasts': typeof AppBroadcastsRoute
   '/chat': typeof AppChatRoute
   '/conectar': typeof AppConectarRoute
@@ -148,20 +149,20 @@ export interface FileRoutesByFullPath {
   '/contatos': typeof AppContatosRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
+  '/funil': typeof AppFunilRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
-  '/fluxos/$flowId': typeof AppFluxosFlowIdRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
-  '/fluxos/': typeof AppFluxosIndexRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
   '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/ai-agent': typeof AppAiAgentRoute
   '/broadcasts': typeof AppBroadcastsRoute
   '/chat': typeof AppChatRoute
   '/conectar': typeof AppConectarRoute
@@ -169,15 +170,14 @@ export interface FileRoutesByTo {
   '/contatos': typeof AppContatosRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
+  '/funil': typeof AppFunilRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
   '/': typeof AppIndexRoute
-  '/fluxos/$flowId': typeof AppFluxosFlowIdRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
-  '/fluxos': typeof AppFluxosIndexRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
   '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -186,6 +186,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/ai-agent': typeof AppAiAgentRoute
   '/_app/broadcasts': typeof AppBroadcastsRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/conectar': typeof AppConectarRoute
@@ -193,15 +194,14 @@ export interface FileRoutesById {
   '/_app/contatos': typeof AppContatosRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/disparos': typeof AppDisparosRoute
+  '/_app/funil': typeof AppFunilRoute
   '/_app/grupos': typeof AppGruposRoute
   '/_app/respostas': typeof AppRespostasRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/fluxos/$flowId': typeof AppFluxosFlowIdRoute
   '/api/media/proxy': typeof ApiMediaProxyRoute
   '/api/public/debug-all': typeof ApiPublicDebugAllRoute
   '/api/public/get-token': typeof ApiPublicGetTokenRoute
-  '/_app/fluxos/': typeof AppFluxosIndexRoute
   '/api/public/sdk/send-template': typeof ApiPublicSdkSendTemplateRoute
   '/api/public/sdk/send-text': typeof ApiPublicSdkSendTextRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -211,6 +211,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/ai-agent'
     | '/broadcasts'
     | '/chat'
     | '/conectar'
@@ -218,20 +219,20 @@ export interface FileRouteTypes {
     | '/contatos'
     | '/developer'
     | '/disparos'
+    | '/funil'
     | '/grupos'
     | '/respostas'
     | '/templates'
-    | '/fluxos/$flowId'
     | '/api/media/proxy'
     | '/api/public/debug-all'
     | '/api/public/get-token'
-    | '/fluxos/'
     | '/api/public/sdk/send-template'
     | '/api/public/sdk/send-text'
     | '/api/public/whatsapp/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/ai-agent'
     | '/broadcasts'
     | '/chat'
     | '/conectar'
@@ -239,15 +240,14 @@ export interface FileRouteTypes {
     | '/contatos'
     | '/developer'
     | '/disparos'
+    | '/funil'
     | '/grupos'
     | '/respostas'
     | '/templates'
     | '/'
-    | '/fluxos/$flowId'
     | '/api/media/proxy'
     | '/api/public/debug-all'
     | '/api/public/get-token'
-    | '/fluxos'
     | '/api/public/sdk/send-template'
     | '/api/public/sdk/send-text'
     | '/api/public/whatsapp/webhook'
@@ -255,6 +255,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
+    | '/_app/ai-agent'
     | '/_app/broadcasts'
     | '/_app/chat'
     | '/_app/conectar'
@@ -262,15 +263,14 @@ export interface FileRouteTypes {
     | '/_app/contatos'
     | '/_app/developer'
     | '/_app/disparos'
+    | '/_app/funil'
     | '/_app/grupos'
     | '/_app/respostas'
     | '/_app/templates'
     | '/_app/'
-    | '/_app/fluxos/$flowId'
     | '/api/media/proxy'
     | '/api/public/debug-all'
     | '/api/public/get-token'
-    | '/_app/fluxos/'
     | '/api/public/sdk/send-template'
     | '/api/public/sdk/send-text'
     | '/api/public/whatsapp/webhook'
@@ -308,6 +308,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ai-agent': {
+      id: '/_app/ai-agent'
+      path: '/ai-agent'
+      fullPath: '/ai-agent'
+      preLoaderRoute: typeof AppAiAgentRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/broadcasts': {
@@ -359,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDisparosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/funil': {
+      id: '/_app/funil'
+      path: '/funil'
+      fullPath: '/funil'
+      preLoaderRoute: typeof AppFunilRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/grupos': {
       id: '/_app/grupos'
       path: '/grupos'
@@ -378,20 +392,6 @@ declare module '@tanstack/react-router' {
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof AppTemplatesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/fluxos/': {
-      id: '/_app/fluxos/'
-      path: '/fluxos'
-      fullPath: '/fluxos/'
-      preLoaderRoute: typeof AppFluxosIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/fluxos/$flowId': {
-      id: '/_app/fluxos/$flowId'
-      path: '/fluxos/$flowId'
-      fullPath: '/fluxos/$flowId'
-      preLoaderRoute: typeof AppFluxosFlowIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/media/proxy': {
@@ -440,6 +440,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAiAgentRoute: typeof AppAiAgentRoute
   AppBroadcastsRoute: typeof AppBroadcastsRoute
   AppChatRoute: typeof AppChatRoute
   AppConectarRoute: typeof AppConectarRoute
@@ -447,15 +448,15 @@ interface AppRouteChildren {
   AppContatosRoute: typeof AppContatosRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppDisparosRoute: typeof AppDisparosRoute
+  AppFunilRoute: typeof AppFunilRoute
   AppGruposRoute: typeof AppGruposRoute
   AppRespostasRoute: typeof AppRespostasRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppFluxosFlowIdRoute: typeof AppFluxosFlowIdRoute
-  AppFluxosIndexRoute: typeof AppFluxosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAiAgentRoute: AppAiAgentRoute,
   AppBroadcastsRoute: AppBroadcastsRoute,
   AppChatRoute: AppChatRoute,
   AppConectarRoute: AppConectarRoute,
@@ -463,12 +464,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppContatosRoute: AppContatosRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppDisparosRoute: AppDisparosRoute,
+  AppFunilRoute: AppFunilRoute,
   AppGruposRoute: AppGruposRoute,
   AppRespostasRoute: AppRespostasRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppIndexRoute: AppIndexRoute,
-  AppFluxosFlowIdRoute: AppFluxosFlowIdRoute,
-  AppFluxosIndexRoute: AppFluxosIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

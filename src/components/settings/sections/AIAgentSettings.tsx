@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/auth-provider';
 
 const DEFAULT_PROMPT = `Você é um assistente virtual de atendimento via WhatsApp.
@@ -71,7 +71,6 @@ export function AIAgentSettings() {
 
   useEffect(() => {
     if (!userId) return;
-    const supabase = getSupabase();
     supabase
       .from('ai_agent_config')
       .select('*')
@@ -144,7 +143,6 @@ export function AIAgentSettings() {
       if (k) varsObj[k] = value;
     }
     setSaving(true);
-    const supabase = getSupabase();
     const payload = {
       system_prompt: systemPrompt,
       temperature,

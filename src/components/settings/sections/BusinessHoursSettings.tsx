@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/auth-provider';
 
 type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -65,8 +65,7 @@ export function BusinessHoursSettings() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!userId) return;
-    const supabase = getSupabase();
+    if (!userId) return;
     supabase
       .from('app_settings')
       .select('business_hours, out_of_hours_message')
@@ -88,8 +87,7 @@ export function BusinessHoursSettings() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!userId) return;
-    setSaving(true);
-    const supabase = getSupabase();
+    setSaving(true);
     const { error } = await supabase
       .from('app_settings')
       .update({

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { isNotifSoundEnabled, setNotifSoundEnabled } from '@/lib/soundPrefs';
 
@@ -35,8 +35,7 @@ export function AccountSettings() {
       toast.error('Esse já é o e-mail atual.');
       return;
     }
-    setUpdatingEmail(true);
-    const supabase = getSupabase();
+    setUpdatingEmail(true);
     const { error } = await supabase.auth.updateUser({ email: target });
     setUpdatingEmail(false);
     if (error) {
@@ -57,8 +56,7 @@ export function AccountSettings() {
       toast.error('As senhas não coincidem.');
       return;
     }
-    setUpdatingPassword(true);
-    const supabase = getSupabase();
+    setUpdatingPassword(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     setUpdatingPassword(false);
     if (error) {

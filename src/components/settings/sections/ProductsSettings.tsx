@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Loader2, Package, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 // Configurações → Produtos. Catálogo de produtos atribuíveis a leads/negócios
 // (via deal_products no drawer do lead). Quantidade (estoque) só para Físico —
@@ -41,7 +41,6 @@ export function ProductsSettings() {
   const [quantity, setQuantity] = useState('');
 
   const reload = useCallback(async () => {
-    const supabase = getSupabase();
     const { data, error } = await supabase
       .from('products')
       .select('*')
@@ -62,7 +61,6 @@ export function ProductsSettings() {
       return;
     }
     setSaving(true);
-    const supabase = getSupabase();
     const { error } = await supabase.from('products').insert({
       name: trimmed,
       product_type: type,
@@ -85,7 +83,6 @@ export function ProductsSettings() {
 
   const removeProduct = async (p: Product) => {
     if (!confirm(`Remover "${p.name}"? Ele será desvinculado dos negócios.`)) return;
-    const supabase = getSupabase();
     const { error } = await supabase.from('products').delete().eq('id', p.id);
     if (error) {
       toast.error('Falha ao remover', { description: error.message });
@@ -96,7 +93,6 @@ export function ProductsSettings() {
 
   const updateQuantity = async (p: Product, raw: string) => {
     const q = raw === '' ? null : Math.max(0, Number(raw) || 0);
-    const supabase = getSupabase();
     const { error } = await supabase.from('products').update({ quantity: q }).eq('id', p.id);
     if (error) {
       toast.error('Falha ao atualizar quantidade', { description: error.message });

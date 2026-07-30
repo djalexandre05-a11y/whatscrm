@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, createFileRoute } from '@tanstack/react-router';
 import { ChevronDown, Clock, SquareKanban, Plus, Settings2, X } from 'lucide-react';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { usePipeline } from '@/hooks/usePipeline';
 import { useAuth } from '@/components/auth-provider';
 import { LoadErrorBanner } from '@/components/LoadErrorBanner';
@@ -51,7 +51,6 @@ function FunilPage() {
   }, [deals]);
 
   useEffect(() => {
-    const supabase = getSupabase();
     void supabase
       .from('contacts')
       .select('id, name, phone')

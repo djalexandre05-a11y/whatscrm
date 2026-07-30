@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@tanstack/react-router';
 import { Check, ChevronDown, Building2, Mail, MessageSquare, Phone, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useDealDetail } from '@/hooks/useDealDetail';
 import { useOperators } from '@/hooks/useOperators';
 import { useNextActions } from '@/hooks/useNextActions';
@@ -97,8 +97,7 @@ export function DealDrawer({ deal, stages, pipelines, isAdmin, onClose, onStageC
     void saveDealField({ status: 'open' }, 'Negócio reaberto.');
   };
 
-  const changePipeline = async (pipelineId: string) => {
-    const supabase = getSupabase();
+  const changePipeline = async (pipelineId: string) => {
     const { data: st } = await supabase.from('stages').select('id').eq('pipeline_id', pipelineId).order('position').limit(1);
     const firstStage = (st?.[0] as { id: string } | undefined)?.id ?? null;
     const err = await detail.saveDeal({ pipeline_id: pipelineId, stage_id: firstStage });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import type { ActionType, Pipeline, Stage, Deal, Tag } from '@/types/crm';
 
 const DEAL_SELECT =
@@ -78,8 +78,7 @@ export function usePipeline(): UsePipelineResult {
 
   // Carrega a lista de funis comerciais. Mantém a seleção atual se ainda existir,
   // senão cai no default (ou no primeiro).
-  const loadPipelines = useCallback(async () => {
-    const supabase = getSupabase();
+  const loadPipelines = useCallback(async () => {
     const { data, error: err } = await supabase
       .from('pipelines')
       .select('*')
@@ -106,8 +105,7 @@ export function usePipeline(): UsePipelineResult {
       setLoading(false);
       return;
     }
-    setLoading(true);
-    const supabase = getSupabase();
+    setLoading(true);
     const [{ data: st }, { data: dl, error: dErr }] = await Promise.all([
       supabase.from('stages').select('*').eq('pipeline_id', pipelineId).order('position'),
       supabase.from('deals').select(DEAL_SELECT).eq('pipeline_id', pipelineId).order('created_at', { ascending: false }),
@@ -164,8 +162,7 @@ export function usePipeline(): UsePipelineResult {
 
   // Realtime dos deals do funil ativo.
   useEffect(() => {
-    if (!selectedId) return;
-    const supabase = getSupabase();
+    if (!selectedId) return;
     const channel = supabase
       .channel(`pipeline-${selectedId}-${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'whatsapp_hub', table: 'deals' }, (payload) => {
@@ -194,8 +191,7 @@ export function usePipeline(): UsePipelineResult {
       const patch: Partial<Deal> = { stage_id: stageId };
       if (stage?.is_won) patch.status = 'won';
       else if (stage?.is_lost) patch.status = 'lost';
-      else patch.status = 'open';
-      const supabase = getSupabase();
+      else patch.status = 'open';
       const { error: err } = await supabase.from('deals').update(patch).eq('id', dealId);
       if (err) {
         setError(err.message);
@@ -218,8 +214,7 @@ export function usePipeline(): UsePipelineResult {
 
   const createDeal = useCallback<UsePipelineResult['createDeal']>(
     async (input) => {
-      if (!selectedId) return;
-      const supabase = getSupabase();
+      if (!selectedId) return;
       const { data, error: err } = await supabase
         .from('deals')
         .insert({
@@ -243,8 +238,7 @@ export function usePipeline(): UsePipelineResult {
   );
 
   // ---- Gestão de funis ------------------------------------------------------
-  const createPipeline = useCallback<UsePipelineResult['createPipeline']>(async (name) => {
-    const supabase = getSupabase();
+  const createPipeline = useCallback<UsePipelineResult['createPipeline']>(async (name) => {
     const nextPos = pipelines.reduce((m, p) => Math.max(m, p.position), -1) + 1;
     const { data, error: err } = await supabase
       .from('pipelines')
@@ -268,8 +262,7 @@ export function usePipeline(): UsePipelineResult {
     return pipe;
   }, [pipelines, loadPipelines]);
 
-  const renamePipeline = useCallback(async (id: string, name: string) => {
-    const supabase = getSupabase();
+  const renamePipeline = useCallback(async (id: string, name: string) => {
     setPipelines((cur) => cur.map((p) => (p.id === id ? { ...p, name } : p)));
     const { error: err } = await supabase.from('pipelines').update({ name: name.trim() }).eq('id', id);
     if (err) setError(err.message);
@@ -277,8 +270,7 @@ export function usePipeline(): UsePipelineResult {
 
   const deletePipeline = useCallback<UsePipelineResult['deletePipeline']>(
     async (id) => {
-      if (pipelines.length <= 1) return { ok: false, error: 'Não é possível excluir o único funil.' };
-      const supabase = getSupabase();
+      if (pipelines.length <= 1) return { ok: false, error: 'Não é possível excluir o único funil.' };
       const { count } = await supabase
         .from('deals')
         .select('id', { count: 'exact', head: true })
@@ -295,8 +287,7 @@ export function usePipeline(): UsePipelineResult {
     [pipelines, selectedId, loadPipelines],
   );
 
-  const setDefaultPipeline = useCallback(async (id: string) => {
-    const supabase = getSupabase();
+  const setDefaultPipeline = useCallback(async (id: string) => {
     setPipelines((cur) => cur.map((p) => ({ ...p, is_default: p.id === id })));
     await supabase.from('pipelines').update({ is_default: false }).neq('id', id);
     await supabase.from('pipelines').update({ is_default: true }).eq('id', id);
@@ -304,8 +295,7 @@ export function usePipeline(): UsePipelineResult {
 
   // ---- Editor de estágios ---------------------------------------------------
   const addStage = useCallback(async (name: string) => {
-    if (!selectedId) return;
-    const supabase = getSupabase();
+    if (!selectedId) return;
     const nextPos = stages.reduce((m, s) => Math.max(m, s.position), -1) + 1;
     const { data, error: err } = await supabase
       .from('stages')
@@ -319,31 +309,27 @@ export function usePipeline(): UsePipelineResult {
     setStages((cur) => [...cur, data as Stage]);
   }, [selectedId, stages]);
 
-  const renameStage = useCallback(async (id: string, name: string) => {
-    const supabase = getSupabase();
+  const renameStage = useCallback(async (id: string, name: string) => {
     setStages((cur) => cur.map((s) => (s.id === id ? { ...s, name } : s)));
     const { error: err } = await supabase.from('stages').update({ name: name.trim() }).eq('id', id);
     if (err) setError(err.message);
   }, []);
 
-  const setStageColor = useCallback(async (id: string, color: string | null) => {
-    const supabase = getSupabase();
+  const setStageColor = useCallback(async (id: string, color: string | null) => {
     setStages((cur) => cur.map((s) => (s.id === id ? { ...s, color } : s)));
     const { error: err } = await supabase.from('stages').update({ color }).eq('id', id);
     if (err) setError(err.message);
   }, []);
 
   const setStageProbability = useCallback(async (id: string, probability: number) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(probability)));
-    const supabase = getSupabase();
+    const clamped = Math.max(0, Math.min(100, Math.round(probability)));
     setStages((cur) => cur.map((s) => (s.id === id ? { ...s, probability: clamped } : s)));
     const { error: err } = await supabase.from('stages').update({ probability: clamped }).eq('id', id);
     if (err) setError(err.message);
   }, []);
 
   const setStageAiCriteria = useCallback(async (id: string, criteria: string | null) => {
-    const value = criteria && criteria.trim() ? criteria.trim() : null;
-    const supabase = getSupabase();
+    const value = criteria && criteria.trim() ? criteria.trim() : null;
     setStages((cur) => cur.map((s) => (s.id === id ? { ...s, ai_criteria: value } : s)));
     const { error: err } = await supabase.from('stages').update({ ai_criteria: value }).eq('id', id);
     if (err) setError(err.message);
@@ -353,15 +339,13 @@ export function usePipeline(): UsePipelineResult {
     setStages((cur) => {
       const byId = new Map(cur.map((s) => [s.id, s]));
       return orderedIds.map((id, i) => ({ ...(byId.get(id) as Stage), position: i }));
-    });
-    const supabase = getSupabase();
+    });
     await Promise.all(orderedIds.map((id, i) => supabase.from('stages').update({ position: i }).eq('id', id)));
   }, []);
 
   const removeStage = useCallback<UsePipelineResult['removeStage']>(
     async (id, moveToStageId) => {
-      if (stages.length <= 1) return { ok: false, error: 'O funil precisa de ao menos um estágio.' };
-      const supabase = getSupabase();
+      if (stages.length <= 1) return { ok: false, error: 'O funil precisa de ao menos um estágio.' };
       // Move os deals do estágio para o destino escolhido antes de excluir.
       const { error: mvErr } = await supabase.from('deals').update({ stage_id: moveToStageId }).eq('stage_id', id);
       if (mvErr) return { ok: false, error: mvErr.message };

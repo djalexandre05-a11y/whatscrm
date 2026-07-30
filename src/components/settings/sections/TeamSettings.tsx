@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { useAppUser } from '@/app/providers/AppUserProvider';
 
 type Role = 'admin' | 'operator';
@@ -48,8 +48,7 @@ export function TeamSettings() {
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const loadAll = async () => {
-    if (!userId) return;
-    const supabase = getSupabase();
+    if (!userId) return;
 
     // app_users tem só user_id; os e-mails vêm da RPC list_operators (join com
     // auth.users, SECURITY DEFINER). Merge por user_id.
@@ -95,8 +94,7 @@ export function TeamSettings() {
       return;
     }
 
-    setInviting(true);
-    const supabase = getSupabase();
+    setInviting(true);
     const { data, error } = await supabase.functions.invoke('invite-team-member', {
       // app_url = domínio atual (produção na Vercel) para o link do e-mail não
       // cair em localhost.
@@ -123,8 +121,7 @@ export function TeamSettings() {
     const label = member.email ?? member.user_id;
     if (!window.confirm(`Remover ${label} da equipe? Esta ação é irreversível.`)) return;
 
-    setRemovingId(member.user_id);
-    const supabase = getSupabase();
+    setRemovingId(member.user_id);
     const { data, error } = await supabase.functions.invoke('delete-team-member', {
       body: { user_id: member.user_id },
     });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from '@tanstack/react-router';
 import { ChevronDown, Copy, KeyRound, Loader2, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { CredentialField } from '@/components/credentials/CredentialField';
@@ -45,7 +45,7 @@ export default function CredentialsPage() {
     if (!session) return;
     void (async () => {
       const { getSupabase } = await import('@/lib/supabase');
-      const { data } = await getSupabase().from('app_settings').select('demo_mode').eq('id', 1).maybeSingle();
+      const { data } = await supabase.from('app_settings').select('demo_mode').eq('id', 1).maybeSingle();
       setDemoMode(Boolean((data as { demo_mode?: boolean } | null)?.demo_mode));
     })();
   }, [session]);
@@ -54,7 +54,7 @@ export default function CredentialsPage() {
     const next = !demoMode;
     setDemoMode(next);
     const { getSupabase } = await import('@/lib/supabase');
-    const { error } = await getSupabase().from('app_settings').update({ demo_mode: next }).eq('id', 1);
+    const { error } = await supabase.from('app_settings').update({ demo_mode: next }).eq('id', 1);
     if (error) {
       setDemoMode(!next);
       toast.error('Falha ao alterar o modo de demonstração.');

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { getSupabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 const BUCKET = 'whatsapp-hub-agent-media';
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -36,7 +36,6 @@ export function AgentMediaSettings() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
-    const supabase = getSupabase();
     const { data, error } = await supabase
       .from('ai_agent_media')
       .select('id, label, media_url, content_type, usage_note, storage_path')
@@ -75,7 +74,6 @@ export function AgentMediaSettings() {
       return;
     }
     setSaving(true);
-    const supabase = getSupabase();
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
     const path = `${crypto.randomUUID()}.${ext}`;
 
@@ -112,7 +110,6 @@ export function AgentMediaSettings() {
   };
 
   const remove = async (m: MediaRow) => {
-    const supabase = getSupabase();
     if (m.storage_path) {
       await supabase.storage.from(BUCKET).remove([m.storage_path]);
     }
