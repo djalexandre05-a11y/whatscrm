@@ -3,30 +3,13 @@ import { supabase } from '@/lib/supabase';
 import type { ActionType, Pipeline, Stage, Deal, Tag } from '@/types/crm';
 
 const DEAL_SELECT =
-  '*, contact:contact_id(id, name, phone, email, conversations(channel)), deal_tags(tag:tag_id(id, name, color)), deal_products(product:product_id(id, name)), custom_field_values(custom_field_id, value)';
+  '*, contact:contact_id(id, name, phone)';
 
 // Normaliza os deal_tags aninhados do PostgREST em Deal.tags.
 function normalizeDeal(row: Record<string, unknown>): Deal {
-  const dt = (row.deal_tags as Array<{ tag: Tag | null }> | undefined) ?? [];
-  const tags = dt.map((x) => x.tag).filter((t): t is Tag => Boolean(t));
-  const dp = (row.deal_products as Array<{ product: { id: string; name: string } | null }> | undefined) ?? [];
-  const products = dp.map((x) => x.product).filter((p): p is { id: string; name: string } => Boolean(p));
-  const cfv = (row.custom_field_values as Array<{ custom_field_id: string; value: string | null }> | undefined) ?? [];
-  const field_values: Record<string, string> = {};
-  for (const v of cfv) field_values[v.custom_field_id] = v.value ?? '';
-  // Canal de mensageria (WhatsApp/Instagram/Uazapi) vem da conversa do contato.
-  // conversations.contact_id é UNIQUE, então o PostgREST embute o recurso como
-  // relação 1-para-1 → devolve um OBJETO (não array). Tratamos os dois casos.
-  const contactObj = row.contact as {
-    conversations?: { channel: string | null } | Array<{ channel: string | null }> | null;
-  } | null;
-  const convEmbed = contactObj?.conversations;
-  const channel = Array.isArray(convEmbed)
-    ? convEmbed[0]?.channel ?? null
-    : convEmbed?.channel ?? null;
-  if (contactObj && 'conversations' in contactObj) delete (contactObj as Record<string, unknown>).conversations;
-  const { deal_tags: _omit, deal_products: _omit2, custom_field_values: _omit3, ...rest } = row;
-  return { ...(rest as unknown as Deal), tags, products, field_values, channel };
+  const { contact, ...rest } = row;
+  const channel = null; // Zapflow não tem isso no DB
+  return { ...(rest as unknown as Deal), tags: [], products: [], field_values: {}, channel };
 }
 
 interface CreateDealInput {
