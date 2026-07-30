@@ -1,7 +1,5 @@
 -- Ajustes 2+4: funis personalizáveis + campos ricos do lead (deal).
 -- Adaptado ao schema single-org whatsapp_hub (deal = lead; reusa catálogo tags).
-SET search_path TO whatsapp_hub;
-
 ALTER TABLE pipelines ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false;
 ALTER TABLE stages ADD COLUMN IF NOT EXISTS color text;
 
