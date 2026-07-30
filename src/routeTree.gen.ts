@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
-import { Route as AppAiAgentRouteImport } from './routes/_app.ai-agent'
 import { Route as AppBroadcastsRouteImport } from './routes/_app.broadcasts'
 import { Route as AppChatRouteImport } from './routes/_app.chat'
 import { Route as AppConectarRouteImport } from './routes/_app.conectar'
@@ -42,11 +41,6 @@ const LoginRoute = LoginRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppAiAgentRoute = AppAiAgentRouteImport.update({
-  id: '/ai-agent',
-  path: '/ai-agent',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBroadcastsRoute = AppBroadcastsRouteImport.update({
@@ -135,7 +129,6 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/ai-agent': typeof AppAiAgentRoute
   '/broadcasts': typeof AppBroadcastsRoute
   '/chat': typeof AppChatRoute
   '/conectar': typeof AppConectarRoute
@@ -155,7 +148,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/ai-agent': typeof AppAiAgentRoute
   '/broadcasts': typeof AppBroadcastsRoute
   '/chat': typeof AppChatRoute
   '/conectar': typeof AppConectarRoute
@@ -178,7 +170,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/ai-agent': typeof AppAiAgentRoute
   '/_app/broadcasts': typeof AppBroadcastsRoute
   '/_app/chat': typeof AppChatRoute
   '/_app/conectar': typeof AppConectarRoute
@@ -202,7 +193,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/ai-agent'
     | '/broadcasts'
     | '/chat'
     | '/conectar'
@@ -222,7 +212,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/ai-agent'
     | '/broadcasts'
     | '/chat'
     | '/conectar'
@@ -244,7 +233,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/login'
-    | '/_app/ai-agent'
     | '/_app/broadcasts'
     | '/_app/chat'
     | '/_app/conectar'
@@ -296,13 +284,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/ai-agent': {
-      id: '/_app/ai-agent'
-      path: '/ai-agent'
-      fullPath: '/ai-agent'
-      preLoaderRoute: typeof AppAiAgentRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/broadcasts': {
@@ -421,7 +402,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppAiAgentRoute: typeof AppAiAgentRoute
   AppBroadcastsRoute: typeof AppBroadcastsRoute
   AppChatRoute: typeof AppChatRoute
   AppConectarRoute: typeof AppConectarRoute
@@ -436,7 +416,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAiAgentRoute: AppAiAgentRoute,
   AppBroadcastsRoute: AppBroadcastsRoute,
   AppChatRoute: AppChatRoute,
   AppConectarRoute: AppConectarRoute,
