@@ -10,21 +10,24 @@ export function PageHeader({
   right?: ReactNode;
 }) {
   return (
-    <header className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-6 py-4">
+    <header className="flex flex-col justify-between gap-3 border-b border-white/[0.06] bg-[#0f1d38]/80 px-6 py-4 backdrop-blur-md sm:flex-row sm:items-center">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{title}</h1>
-        {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+        <h1 className="text-xl font-semibold tracking-tight text-slate-50">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
       </div>
-      {right}
+      {right && <div className="flex items-center gap-2">{right}</div>}
     </header>
   );
 }
 
 const ACCENTS: Record<string, string> = {
-  emerald: "text-emerald-400 bg-emerald-500/10",
-  sky: "text-sky-400 bg-sky-500/10",
-  violet: "text-violet-400 bg-violet-500/10",
-  amber: "text-amber-400 bg-amber-500/10",
+  emerald:
+    "text-emerald-300 bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 ring-1 ring-inset ring-emerald-400/15",
+  sky: "text-sky-300 bg-gradient-to-br from-sky-500/15 to-sky-500/5 ring-1 ring-inset ring-sky-400/15",
+  violet:
+    "text-violet-300 bg-gradient-to-br from-violet-500/15 to-violet-500/5 ring-1 ring-inset ring-violet-400/15",
+  amber:
+    "text-amber-300 bg-gradient-to-br from-amber-500/15 to-amber-500/5 ring-1 ring-inset ring-amber-400/15",
 };
 
 export function StatCard({
@@ -40,12 +43,18 @@ export function StatCard({
 }) {
   const a = ACCENTS[accent] ?? ACCENTS.emerald;
   return (
-    <div className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-wide text-slate-500">{label}</span>
-        <span className={`grid h-8 w-8 place-items-center rounded-lg ${a}`}>{icon}</span>
+    <div className="premium-card group p-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <span className="text-label">{label}</span>
+          <div className="mt-3 text-3xl font-bold tracking-tight text-slate-50">{value}</div>
+        </div>
+        <span
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-105 ${a}`}
+        >
+          {icon}
+        </span>
       </div>
-      <div className="mt-2 text-2xl font-bold text-slate-100">{value}</div>
     </div>
   );
 }
@@ -60,10 +69,10 @@ export function Card({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
+    <section className="premium-card p-5">
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between">
-          {title && <h2 className="text-sm font-semibold text-slate-200">{title}</h2>}
+        <div className="mb-4 flex items-center justify-between">
+          {title && <h2 className="text-sm font-semibold tracking-tight text-slate-200">{title}</h2>}
           {action}
         </div>
       )}
@@ -83,12 +92,12 @@ export function EmptyState({
 }) {
   return (
     <div className="grid flex-1 place-items-center p-10 text-center">
-      <div>
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-400">
+      <div className="fade-in">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 text-emerald-300 ring-1 ring-inset ring-emerald-400/15">
           {icon}
         </div>
-        <h3 className="mt-4 text-lg font-semibold text-slate-100">{title}</h3>
-        <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>
+        <h3 className="mt-5 text-lg font-semibold tracking-tight text-slate-100">{title}</h3>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">{description}</p>
       </div>
     </div>
   );
