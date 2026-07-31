@@ -6,6 +6,7 @@ import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea
 import { toast } from "sonner";
 import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
 import { getCrmContacts, updateCrmContactStage, deleteCrmContact } from "@/lib/crm.functions";
+import { CrmQuickReply } from "@/components/crm-quick-reply";
 import { useAccounts } from "@/lib/account";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -79,43 +80,6 @@ function CrmPage() {
     );
 
     updateMut.mutate({ id: draggableId, stage: destination.droppableId });
-  };
-
-  const [replyText, setReplyText] = useState("");
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-
-  const handleSend = async (contact: any) => {
-    if (!replyText.trim() || !activeAccount) return;
-    setSending(true);
-    try {
-      if (activeAccount.provider === "meta") {
-        await sendMetaFn({
-          data: {
-            accessToken: activeAccount.accessToken!,
-            phoneNumberId: activeAccount.phoneNumberId!,
-            to: contact.phone,
-            message: replyText
-          }
-        });
-      } else {
-        await sendZernioFn({
-          data: {
-            apiKey: activeAccount.apiKey!,
-            accountId: contact.account_id,
-            conversationId: contact.phone,
-            message: replyText
-          }
-        });
-      }
-      toast.success("Mensagem enviada!");
-      setReplyText("");
-      setReplyingTo(null);
-    } catch (e: any) {
-      toast.error(e.message || "Erro ao enviar mensagem");
-    } finally {
-      setSending(false);
-    }
   };
 
   if (isLoading) {
@@ -194,36 +158,7 @@ function CrmPage() {
                               
                               <div className="absolute top-2 right-2 flex items-center gap-1">
                                 
-                                <Popover open={replyingTo === contact.id} onOpenChange={(o) => {
-                                  if(o) { setReplyingTo(contact.id); setReplyText(""); }
-                                  else { setReplyingTo(null); }
-                                }}>
-                                  <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10">
-                                      <MessageCircle className="h-4 w-4" />
-                                    </Button>
-                                  </PopoverTrigger>
-                                  <PopoverContent className="w-80 p-3 bg-slate-900 border-slate-700 shadow-xl" align="end" sideOffset={8}>
-                                    <div className="flex flex-col gap-2">
-                                      <span className="text-xs font-semibold text-slate-300">Responder para {contact.name || contact.phone}</span>
-                                      <Textarea
-                                        value={replyText}
-                                        onChange={(e) => setReplyText(e.target.value)}
-                                        placeholder="Digite a mensagem..."
-                                        className="resize-none h-20 text-sm bg-slate-950 border-slate-800 focus-visible:ring-emerald-500"
-                                      />
-                                      <Button 
-                                        size="sm" 
-                                        className="self-end bg-emerald-500 hover:bg-emerald-600 text-white"
-                                        onClick={() => handleSend(contact)}
-                                        disabled={sending || !replyText.trim()}
-                                      >
-                                        {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-                                        {sending ? "" : "Enviar"}
-                                      </Button>
-                                    </div>
-                                  </PopoverContent>
-                                </Popover>
+                                <CrmQuickReply contact={contact} activeAccount={activeAccount} />
                                 <Button 
                                   variant="ghost" 
                                   size="icon" 
