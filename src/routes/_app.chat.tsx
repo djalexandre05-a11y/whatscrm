@@ -685,8 +685,6 @@ function ChatPage({ apiKey }: { apiKey: string }) {
             </div>
           </div>
         </div>
-      </div>
-
       <div className="grid min-h-0 flex-1 grid-cols-[340px_1fr]">
         {/* Conversation list */}
         <div className="flex min-h-0 flex-col border-r border-white/5 bg-[#0F172A]">
