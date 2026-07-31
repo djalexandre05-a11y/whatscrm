@@ -629,11 +629,17 @@ function ChatPage({ apiKey }: { apiKey: string }) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <PageHeader
-        title="Chat"
-        subtitle="Inbox WhatsApp"
-        right={
-          <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between border-b border-white/5 bg-[#0B1120] px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#172033] text-blue-500 shadow-sm border border-white/5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Seção</p>
+            <h1 className="text-2xl font-bold text-white tracking-tight">Inbox</h1>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
             <div className="w-44">
               <Select
                 value={profileId}
@@ -643,7 +649,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                   setSelected(null);
                 }}
               >
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                <SelectTrigger className="h-9 border-white/10 bg-[#0B1120]">
                   <SelectValue placeholder="Perfil" />
                 </SelectTrigger>
                 <SelectContent>
@@ -664,7 +670,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 }}
                 disabled={!profileId}
               >
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                <SelectTrigger className="h-9 border-white/10 bg-[#0B1120]">
                   <SelectValue placeholder="Todas as contas" />
                 </SelectTrigger>
                 <SelectContent>
@@ -678,26 +684,26 @@ function ChatPage({ apiKey }: { apiKey: string }) {
               </Select>
             </div>
           </div>
-        }
-      />
+        </div>
+      </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-[340px_1fr]">
         {/* Conversation list */}
-        <div className="flex min-h-0 flex-col border-r border-white/5 bg-[#0f1b1e]">
+        <div className="flex min-h-0 flex-col border-r border-white/5 bg-[#0F172A]">
           <div className="space-y-2 border-b border-white/5 p-3">
             <div className="flex gap-2">
               <Input
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
                 placeholder="Digite o número"
-                className="h-9 flex-1 border-white/10 bg-[#0b1416] text-sm"
+                className="h-9 flex-1 border-white/10 bg-[#0B1120] text-sm"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") createConv();
                 }}
               />
               <Button
                 onClick={() => createConv()}
-                className="h-9 bg-emerald-500 px-4 font-semibold text-[#0b1416] hover:bg-emerald-400"
+                className="h-9 bg-blue-600 px-4 font-semibold text-white hover:bg-blue-500"
               >
                 Abrir
               </Button>
@@ -709,7 +715,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar conversa…"
-                className="h-9 border-white/10 bg-[#0b1416] pl-8 text-sm"
+                className="h-9 border-white/10 bg-[#0B1120] pl-8 text-sm"
               />
             </div>
 
@@ -719,7 +725,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
               </span>
               <div className="flex items-center gap-1.5">
                 <Select value={sort} onValueChange={(v) => setSort(v as typeof sort)}>
-                  <SelectTrigger className="h-7 border-white/10 bg-[#0b1416] px-2 text-xs">
+                  <SelectTrigger className="h-7 border-white/10 bg-[#0B1120] px-2 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -772,7 +778,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                       key={c.id}
                       onClick={() => setSelected({ id: c.id, accountId: c.accountId })}
                       className={`flex w-full items-start gap-3 border-b border-white/5 px-3 py-3 text-left transition ${
-                        active ? "bg-emerald-500/10" : "hover:bg-white/5"
+                        active ? "bg-[#172033] border-l-2 border-blue-500" : "hover:bg-white/5"
                       }`}
                     >
                       <div className="relative shrink-0">
@@ -783,12 +789,12 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                             className="h-10 w-10 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="grid h-10 w-10 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
+                          <div className="grid h-10 w-10 place-items-center rounded-full bg-blue-600 text-sm font-bold text-white">
                             {initial}
                           </div>
                         )}
                         {c.platform && (
-                          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-[#0f1b1e] bg-emerald-400 text-[8px] font-bold uppercase text-[#0b1416]">
+                          <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border border-[#0f1b1e] bg-blue-500 text-[8px] font-bold uppercase text-white">
                             {c.platform.charAt(0)}
                           </span>
                         )}
@@ -812,7 +818,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                             {c.lastMessage || "—"}
                           </div>
                           {c.unreadCount ? (
-                            <Badge className="ml-auto shrink-0 bg-emerald-500 px-1.5 py-0 text-[10px] text-[#0b1416] hover:bg-emerald-500">
+                            <Badge className="ml-auto shrink-0 bg-blue-600 px-1.5 py-0 text-[10px] text-white hover:bg-blue-600">
                               {c.unreadCount}
                             </Badge>
                           ) : null}
@@ -827,11 +833,11 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         </div>
 
         {/* Thread */}
-        <div className="flex min-h-0 flex-col bg-[#0b1416]">
+        <div className="flex min-h-0 flex-col bg-[#0B1120]">
           {!selected ? (
             <div className="grid flex-1 place-items-center text-center">
               <div>
-                <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-400">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#172033] border-l-2 border-blue-500">
                   <MessageCircle className="h-8 w-8" />
                 </div>
                 <p className="mt-4 text-sm text-slate-500">Selecione uma conversa para abrir.</p>
@@ -839,9 +845,9 @@ function ChatPage({ apiKey }: { apiKey: string }) {
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-4 py-3">
+              <div className="flex items-center justify-between border-b border-white/5 bg-[#0F172A] px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-[#0b1416]">
+                  <div className="grid h-9 w-9 place-items-center rounded-full bg-blue-600 text-sm font-bold text-white">
                     {(activeConv?.participantName || "?").charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -881,7 +887,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                     return (
                       <div key={safeId} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                         <div
-                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm relative group/msg ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
+                          className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm relative group/msg ${mine ? "bg-blue-600/90 text-white" : "bg-[#1E293B] text-slate-100"}`}
                         >
                           {m.message ? (
                             <div className="whitespace-pre-wrap break-words">
@@ -897,7 +903,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           ))}
                           {m.createdAt && (
                             <div
-                              className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}
+                              className={`mt-1 text-right text-[10px] ${mine ? "text-blue-50/70" : "text-slate-500"}`}
                             >
                               {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
                                 hour: "2-digit",
@@ -913,13 +919,13 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                 <div ref={messagesEndRef} />
               </div>
 
-              <div className="border-t border-white/5 bg-[#0f1b1e] p-3">
+              <div className="border-t border-white/5 bg-[#0F172A] p-3">
                 {outOfWindow ? (
                   <div className="flex flex-col gap-3">
                     <div className="flex gap-2">
                       <div className="flex-1">
                         <Select value={tplPick} onValueChange={setTplPick}>
-                          <SelectTrigger className="h-11 border-white/10 bg-[#0b1416]">
+                          <SelectTrigger className="h-11 border-white/10 bg-[#0B1120]">
                             <SelectValue
                               placeholder={
                                 tplQ.isLoading
@@ -942,7 +948,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                       <Button
                         onClick={() => tplMut.mutate()}
                         disabled={tplMut.isPending || !tplPick}
-                        className="h-11 bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                        className="h-11 bg-blue-600 px-5 text-white hover:bg-blue-500"
                       >
                         {tplMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enviar"}
                       </Button>
@@ -1002,7 +1008,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                                     <SelectTrigger className="border-white/10 bg-black/20 text-slate-200 w-[140px]">
                                       <SelectValue placeholder="Campo..." />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-[#0f1b1e] border-white/10 text-slate-200">
+                                    <SelectContent className="bg-[#0F172A] border-white/10 text-slate-200">
                                       <SelectItem value="name">Nome (Contato)</SelectItem>
                                       <SelectItem value="phone">Telefone (Contato)</SelectItem>
                                       <SelectItem value="custom">Texto Livre...</SelectItem>
@@ -1041,16 +1047,16 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                         >
                           <Trash2 className="h-5 w-5" />
                         </Button>
-                        <div className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-md border border-white/10 bg-[#0b1416] text-emerald-500">
+                        <div className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-md border border-white/10 bg-[#0B1120] text-blue-600">
                           <span className="relative flex h-3 w-3">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                            <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500"></span>
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-500 opacity-75"></span>
+                            <span className="relative inline-flex h-3 w-3 rounded-full bg-blue-600"></span>
                           </span>
                           <span className="font-mono text-sm">{formatTime(recordingTime)}</span>
                         </div>
                         <Button
                           onClick={stopRecording}
-                          className="h-[52px] bg-emerald-500 px-5 text-[#0b1416] hover:bg-emerald-400"
+                          className="h-[52px] bg-blue-600 px-5 text-white hover:bg-blue-500"
                         >
                           <Send className="h-5 w-5" />
                         </Button>
@@ -1079,7 +1085,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                         <Button
                           onClick={() => fileRef.current?.click()}
                           disabled={mediaMut.isPending}
-                          className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white"
+                          className="border border-white/10 bg-[#0B1120] px-3 text-slate-400 hover:bg-white/5 hover:text-white"
                           title="Anexar arquivo"
                         >
                           {mediaMut.isPending ? (
@@ -1093,7 +1099,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           value={reply}
                           onChange={(e) => setReply(e.target.value)}
                           placeholder="Escreva uma resposta…"
-                          className="min-h-[52px] border-white/10 bg-[#0b1416]"
+                          className="min-h-[52px] border-white/10 bg-[#0B1120]"
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                               e.preventDefault();
@@ -1105,7 +1111,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                           <Button
                             onClick={() => sendMut.mutate()}
                             disabled={sendMut.isPending}
-                            className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
+                            className="bg-blue-600 px-4 text-white hover:bg-blue-500"
                           >
                             {sendMut.isPending ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -1116,7 +1122,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
                         ) : (
                           <Button
                             onClick={startRecording}
-                            className="bg-emerald-500 px-4 text-[#0b1416] hover:bg-emerald-400"
+                            className="bg-blue-600 px-4 text-white hover:bg-blue-500"
                           >
                             <Mic className="h-5 w-5" />
                           </Button>

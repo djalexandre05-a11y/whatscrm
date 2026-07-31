@@ -10,7 +10,7 @@ export function PageHeader({
   right?: ReactNode;
 }) {
   return (
-    <header className="flex items-center justify-between border-b border-white/5 bg-[#0f1b1e] px-6 py-4">
+    <header className="flex items-center justify-between border-b border-white/5 bg-[#0B1120] px-6 py-4">
       <div>
         <h1 className="text-xl font-semibold text-slate-100">{title}</h1>
         {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
@@ -21,7 +21,7 @@ export function PageHeader({
 }
 
 const ACCENTS: Record<string, string> = {
-  emerald: "text-emerald-400 bg-emerald-500/10",
+  emerald: "text-blue-400 bg-blue-500/10",
   sky: "text-sky-400 bg-sky-500/10",
   violet: "text-violet-400 bg-violet-500/10",
   amber: "text-amber-400 bg-amber-500/10",
@@ -40,7 +40,7 @@ export function StatCard({
 }) {
   const a = ACCENTS[accent] ?? ACCENTS.emerald;
   return (
-    <div className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
+    <div className="rounded-xl border border-white/5 bg-[#0B1120] p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs uppercase tracking-wide text-slate-500">{label}</span>
         <span className={`grid h-8 w-8 place-items-center rounded-lg ${a}`}>{icon}</span>
@@ -60,7 +60,7 @@ export function Card({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-white/5 bg-[#0f1b1e] p-4">
+    <section className="rounded-xl border border-white/5 bg-[#0B1120] p-4">
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between">
           {title && <h2 className="text-sm font-semibold text-slate-200">{title}</h2>}
@@ -84,7 +84,7 @@ export function EmptyState({
   return (
     <div className="grid flex-1 place-items-center p-10 text-center">
       <div>
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-400">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-500/10 text-blue-400">
           {icon}
         </div>
         <h3 className="mt-4 text-lg font-semibold text-slate-100">{title}</h3>

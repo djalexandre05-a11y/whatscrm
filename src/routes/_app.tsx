@@ -84,23 +84,24 @@ function AppLayout() {
 
   if (isLoading || !user) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#0b1416] text-slate-400">
+      <div className="flex h-screen items-center justify-center bg-[#0B1120] text-slate-400">
         Carregando...
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#0b1416] text-slate-100">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-white/5 bg-[#0f1b1e]">
-        <div className="flex items-center gap-2 px-5 py-5">
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
-            <MessageCircle className="h-5 w-5 text-[#0b1416]" />
+    <div className="flex h-screen w-full overflow-hidden bg-[#0B1120] text-slate-100 font-sans">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-white/5 bg-[#0B1120]">
+        <div className="flex items-center gap-3 px-5 py-6">
+          <div className="grid h-8 w-8 place-items-center rounded bg-white text-[#0B1120]">
+            {/* Minimalist Logo Icon */}
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.53l-1-1a3.1 3.1 0 0 0-4 0l-1 1A2.7 2.7 0 0 1 11 12v0a2.7 2.7 0 0 1-1.41-.53l-1-1a3.1 3.1 0 0 0-4 0l-1 1A2.7 2.7 0 0 1 2 12v-3"/></svg>
           </div>
-          <div className="text-lg font-bold tracking-tight">
-            ZapFlow{" "}
-            <span className="ml-1 text-[11px] font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-1.5 py-0.5">
-              v1.0
+          <div className="flex flex-col">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">Agentise</span>
+            <span className="text-sm font-bold tracking-tight text-white leading-tight">
+              MEGACRM
             </span>
           </div>
         </div>
@@ -112,14 +113,14 @@ function AppLayout() {
               <Link
                 key={it.to}
                 to={it.to}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition font-medium ${
                   active
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                    ? "bg-[#172033] text-white"
+                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
                 }`}
               >
-                <span className={active ? "text-emerald-400" : "text-slate-500"}>{it.icon}</span>
-                <span className="font-medium">{it.label}</span>
+                <span className={active ? "text-blue-500" : "text-slate-500"}>{it.icon}</span>
+                <span>{it.label}</span>
               </Link>
             );
           })}
@@ -143,7 +144,7 @@ function AppLayout() {
           <div className="px-3 pt-2 text-xs text-slate-500">
             <div className="flex items-center gap-2">
               <span
-                className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400 shadow-[0_0_8px_theme(colors.emerald.400)]" : "bg-slate-500"}`}
+                className={`h-2 w-2 rounded-full ${connected ? "bg-blue-500 shadow-[0_0_8px_theme(colors.blue.500)]" : "bg-slate-600"}`}
               />
               <span className={connected ? "text-slate-300" : "text-slate-500"}>
                 {connected ? "Conectado" : "Desconectado"}
