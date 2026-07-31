@@ -46,8 +46,10 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         // Meta Media Upload
         const form = new FormData();
         form.append("messaging_product", "whatsapp");
+        form.append("accessToken", activeAccount.accessToken!);
+        form.append("phoneNumberId", activeAccount.phoneNumberId!);
         form.append("file", file);
-        const res = await uploadMetaFn({ data: { accessToken: activeAccount.accessToken!, form } });
+        const res = await uploadMetaFn({ data: form as any });
         
         if (!res.mediaId) throw new Error("Erro no upload (Meta)");
         
