@@ -126,11 +126,15 @@ export function ChatMeta({
   const [convs, setConvs] = useState<Conv[]>(() => loadConvs(phoneNumberId));
 
   const [isRinging, setIsRinging] = useState(false);
-  const prevUnreadRef = useRef<number>(0);
+  const prevTotalIncomingRef = useRef<number>(-1);
 
   useEffect(() => {
-    const currentUnread = convs.reduce((acc, c) => acc + (c.unread || 0), 0);
-    if (currentUnread > prevUnreadRef.current) {
+    const currentTotalIncoming = convs.reduce(
+      (acc, c) => acc + c.messages.filter((m) => m.direction === "incoming").length,
+      0,
+    );
+
+    if (prevTotalIncomingRef.current !== -1 && currentTotalIncoming > prevTotalIncomingRef.current) {
       setIsRinging(true);
       try {
         const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -155,7 +159,7 @@ export function ChatMeta({
       } catch (err) {}
       setTimeout(() => setIsRinging(false), 3000);
     }
-    prevUnreadRef.current = currentUnread;
+    prevTotalIncomingRef.current = currentTotalIncoming;
   }, [convs]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
