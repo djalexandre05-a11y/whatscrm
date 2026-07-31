@@ -18,6 +18,8 @@ import {
   File as FileIcon,
   X,
   Camera,
+  Bell,
+  BellRing,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 
@@ -114,6 +116,7 @@ export function ChatMeta({
 
   const profilePicRef = useRef<HTMLInputElement>(null);
 
+
   const profileQ = useQuery({
     queryKey: ["meta-business-profile", phoneNumberId],
     queryFn: () => getProfileFn({ data: { accessToken, phoneNumberId } }),
@@ -121,6 +124,39 @@ export function ChatMeta({
   });
 
   const [convs, setConvs] = useState<Conv[]>(() => loadConvs(phoneNumberId));
+
+  const [isRinging, setIsRinging] = useState(false);
+  const prevUnreadRef = useRef<number>(0);
+
+  useEffect(() => {
+    const currentUnread = convs.reduce((acc, c) => acc + (c.unread || 0), 0);
+    if (currentUnread > prevUnreadRef.current) {
+      setIsRinging(true);
+      try {
+        const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioContext) {
+          const ctx = new AudioContext();
+          const osc = ctx.createOscillator();
+          const gainNode = ctx.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(600, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.05);
+
+          gainNode.gain.setValueAtTime(0, ctx.currentTime);
+          gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.01);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+          osc.connect(gainNode);
+          gainNode.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.2);
+        }
+      } catch (err) {}
+      setTimeout(() => setIsRinging(false), 3000);
+    }
+    prevUnreadRef.current = currentUnread;
+  }, [convs]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -836,6 +872,16 @@ export function ChatMeta({
         subtitle={`WhatsApp · ${account.name}`}
         right={
           <div className="flex items-center gap-3">
+            <div className="relative flex h-9 w-9 items-center justify-center">
+              {isRinging ? (
+                <>
+                  <BellRing className="h-5 w-5 text-emerald-500 animate-bounce" />
+                  <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+                </>
+              ) : (
+                <Bell className="h-5 w-5 text-slate-400" />
+              )}
+            </div>
             {/* Foto de perfil + botão trocar */}
             <input
               type="file"
