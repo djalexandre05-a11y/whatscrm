@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { validateSdkKey } from "@/lib/sdk.functions";
 
 export const Route = createFileRoute("/api/public/sdk/send-text")({
   server: {
@@ -16,6 +15,7 @@ export const Route = createFileRoute("/api/public/sdk/send-text")({
           );
         }
 
+        const { validateSdkKey } = await import("@/lib/sdk-auth.server");
         const auth = await validateSdkKey(bearerToken);
         if (!auth) {
           return Response.json(

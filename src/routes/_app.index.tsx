@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listAccounts, listProfiles, listConversations } from "@/lib/zernio.functions";
 import { fetchIncomingMessages } from "@/lib/incoming.functions";
 import { PageHeader, StatCard, Card } from "@/components/app-ui";
-import { MessageCircle, Users, Radio, CheckCircle2 } from "lucide-react";
+import { MessageCircle, Users, Radio, CheckCircle2, ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { ApiGate } from "@/components/api-gate";
 import { useActiveAccount, type ZapAccount } from "@/lib/account";
@@ -36,7 +36,7 @@ function MetaDashboard({ account }: { account: ZapAccount }) {
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader title="Dashboard" subtitle={`WhatsApp · ${account.name}`} />
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Mensagens recebidas"
             value={rows.length}
@@ -63,49 +63,45 @@ function MetaDashboard({ account }: { account: ZapAccount }) {
           />
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Card title="Conta Meta">
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span>Nome</span>
-                <span className="text-slate-400">{account.name}</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span>Phone Number ID</span>
-                <span className="text-slate-400">{account.phoneNumberId}</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                <span>WABA ID</span>
-                <span className="text-slate-400">{account.wabaId}</span>
-              </li>
+            <ul className="space-y-2.5 text-sm">
+              {[
+                { label: "Nome", value: account.name },
+                { label: "Phone Number ID", value: account.phoneNumberId },
+                { label: "WABA ID", value: account.wabaId },
+              ].map((item) => (
+                <li
+                  key={item.label}
+                  className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-4 py-2.5 transition-colors hover:bg-white/[0.05]"
+                >
+                  <span className="text-slate-400">{item.label}</span>
+                  <span className="font-medium text-slate-200">{item.value}</span>
+                </li>
+              ))}
             </ul>
           </Card>
           <Card title="Ações rápidas">
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <Link
-                to="/chat"
-                className="rounded-lg bg-emerald-500/10 px-3 py-3 text-center text-emerald-300 hover:bg-emerald-500/20"
-              >
-                Abrir Chat
-              </Link>
-              <Link
-                to="/templates"
-                className="rounded-lg bg-white/5 px-3 py-3 text-center hover:bg-white/10"
-              >
-                Templates
-              </Link>
-              <Link
-                to="/disparos"
-                className="rounded-lg bg-white/5 px-3 py-3 text-center hover:bg-white/10"
-              >
-                Disparos
-              </Link>
-              <Link
-                to="/contatos"
-                className="rounded-lg bg-white/5 px-3 py-3 text-center hover:bg-white/10"
-              >
-                Contatos
-              </Link>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              {[
+                { to: "/chat", label: "Abrir Chat", accent: true },
+                { to: "/templates", label: "Templates", accent: false },
+                { to: "/disparos", label: "Disparos", accent: false },
+                { to: "/contatos", label: "Contatos", accent: false },
+              ].map((action) => (
+                <Link
+                  key={action.to}
+                  to={action.to}
+                  className={`group flex items-center justify-between rounded-lg px-4 py-3 transition-all ${
+                    action.accent
+                      ? "border border-emerald-500/20 bg-gradient-to-br from-emerald-500/12 to-emerald-500/4 text-emerald-300 hover:from-emerald-500/18 hover:to-emerald-500/6"
+                      : "border border-white/[0.06] bg-white/[0.03] text-slate-200 hover:bg-white/[0.05]"
+                  }`}
+                >
+                  <span className="font-medium">{action.label}</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              ))}
             </div>
           </Card>
         </div>
@@ -158,7 +154,7 @@ function Dashboard({ apiKey }: { apiKey: string }) {
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader title="Dashboard" subtitle="Visão geral das suas contas e conversas" />
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Conversas"
             value={convs.length}
@@ -185,18 +181,18 @@ function Dashboard({ apiKey }: { apiKey: string }) {
           />
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Card title="Perfis ZapFlow">
             {profiles.length === 0 ? (
               <p className="text-sm text-slate-500">Nenhum perfil encontrado.</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {profiles.map((p) => (
                   <li
                     key={p._id}
-                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.05]"
                   >
-                    <span>{p.name}</span>
+                    <span className="font-medium text-slate-200">{p.name}</span>
                     <span className="text-xs text-slate-500">{p._id.slice(-6)}</span>
                   </li>
                 ))}
@@ -207,14 +203,16 @@ function Dashboard({ apiKey }: { apiKey: string }) {
             {accounts.length === 0 ? (
               <p className="text-sm text-slate-500">Nenhuma conta.</p>
             ) : (
-              <ul className="max-h-72 space-y-2 overflow-y-auto">
+              <ul className="max-h-72 space-y-2.5 overflow-y-auto">
                 {accounts.map((a) => (
                   <li
                     key={a._id}
-                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-sm"
+                    className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.05]"
                   >
-                    <span className="truncate">{a.displayName || a.username || a._id}</span>
-                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase text-emerald-400">
+                    <span className="truncate font-medium text-slate-200">
+                      {a.displayName || a.username || a._id}
+                    </span>
+                    <span className="rounded-full border border-emerald-500/15 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
                       {a.platform}
                     </span>
                   </li>
