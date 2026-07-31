@@ -4,8 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
-import { Loader2, MessageCircle, Send } from "lucide-react";
-import { getCrmContacts, updateCrmContactStage } from "@/lib/crm.functions";
+import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
+import { getCrmContacts, updateCrmContactStage, deleteCrmContact } from "@/lib/crm.functions";
 import { useAccounts } from "@/lib/account";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ function CrmPage() {
   const queryClient = useQueryClient();
   const getCrmFn = useServerFn(getCrmContacts);
   const updateStageFn = useServerFn(updateCrmContactStage);
+  const deleteFn = useServerFn(deleteCrmContact);
   const sendMetaFn = useServerFn(metaSendText);
   const sendZernioFn = useServerFn(sendConversationMessage);
 
@@ -47,6 +48,18 @@ function CrmPage() {
     onError: () => {
       toast.error("Erro ao mover cliente");
       queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+    },
+  });
+
+  
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      toast.success("Contato apagado do CRM!");
+    },
+    onError: () => {
+      toast.error("Erro ao apagar contato");
     },
   });
 
@@ -179,7 +192,8 @@ function CrmPage() {
                                 </div>
                               </div>
                               
-                              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="absolute top-2 right-2 flex items-center gap-1">
+                                
                                 <Popover open={replyingTo === contact.id} onOpenChange={(o) => {
                                   if(o) { setReplyingTo(contact.id); setReplyText(""); }
                                   else { setReplyingTo(null); }
@@ -210,6 +224,20 @@ function CrmPage() {
                                     </div>
                                   </PopoverContent>
                                 </Popover>
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-7 w-7 text-red-400 hover:text-red-300 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if(confirm("Deseja remover este contato do CRM?")) {
+                                      deleteMut.mutate(contact.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+
                               </div>
 
                             </div>

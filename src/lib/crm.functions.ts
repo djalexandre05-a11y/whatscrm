@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+﻿import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "./supabase";
 
 export const getCrmContacts = createServerFn()
@@ -76,4 +76,14 @@ export const syncCrmContact = createServerFn()
       if (error) throw new Error(error.message);
       return inserted;
     }
+  });
+export const deleteCrmContact = createServerFn()
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data: { id } }) => {
+    const { error } = await supabase
+      .from("crm_contacts")
+      .delete()
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+    return { success: true };
   });
