@@ -13,6 +13,7 @@ import {
   PlugZap,
   Radio,
   Terminal,
+  Kanban,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "@/lib/theme";
@@ -28,6 +29,7 @@ type NavItem = { to: string; label: string; icon: ReactNode };
 
 const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+  { to: "/crm", label: "CRM", icon: <Kanban className="h-4 w-4" /> },
   { to: "/chat", label: "Chat", icon: <MessageCircle className="h-4 w-4" /> },
   { to: "/conectar", label: "Conectar WhatsApp", icon: <PlugZap className="h-4 w-4" /> },
   { to: "/contatos", label: "Contatos", icon: <Users className="h-4 w-4" /> },

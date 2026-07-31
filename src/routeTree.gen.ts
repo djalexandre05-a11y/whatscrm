@@ -17,6 +17,7 @@ import { Route as AppChatRouteImport } from './routes/_app.chat'
 import { Route as AppConectarRouteImport } from './routes/_app.conectar'
 import { Route as AppConfigRouteImport } from './routes/_app.config'
 import { Route as AppContatosRouteImport } from './routes/_app.contatos'
+import { Route as AppCrmRouteImport } from './routes/_app.crm'
 import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
 import { Route as AppDisparosRouteImport } from './routes/_app.disparos'
 import { Route as AppGruposRouteImport } from './routes/_app.grupos'
@@ -66,6 +67,11 @@ const AppConfigRoute = AppConfigRouteImport.update({
 const AppContatosRoute = AppContatosRouteImport.update({
   id: '/contatos',
   path: '/contatos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCrmRoute = AppCrmRouteImport.update({
+  id: '/crm',
+  path: '/crm',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDeveloperRoute = AppDeveloperRouteImport.update({
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/conectar': typeof AppConectarRoute
   '/config': typeof AppConfigRoute
   '/contatos': typeof AppContatosRoute
+  '/crm': typeof AppCrmRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
   '/grupos': typeof AppGruposRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/conectar': typeof AppConectarRoute
   '/config': typeof AppConfigRoute
   '/contatos': typeof AppContatosRoute
+  '/crm': typeof AppCrmRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
   '/grupos': typeof AppGruposRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/_app/conectar': typeof AppConectarRoute
   '/_app/config': typeof AppConfigRoute
   '/_app/contatos': typeof AppContatosRoute
+  '/_app/crm': typeof AppCrmRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/disparos': typeof AppDisparosRoute
   '/_app/grupos': typeof AppGruposRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/conectar'
     | '/config'
     | '/contatos'
+    | '/crm'
     | '/developer'
     | '/disparos'
     | '/grupos'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/conectar'
     | '/config'
     | '/contatos'
+    | '/crm'
     | '/developer'
     | '/disparos'
     | '/grupos'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/_app/conectar'
     | '/_app/config'
     | '/_app/contatos'
+    | '/_app/crm'
     | '/_app/developer'
     | '/_app/disparos'
     | '/_app/grupos'
@@ -319,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/contatos'
       fullPath: '/contatos'
       preLoaderRoute: typeof AppContatosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/crm': {
+      id: '/_app/crm'
+      path: '/crm'
+      fullPath: '/crm'
+      preLoaderRoute: typeof AppCrmRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/developer': {
@@ -407,6 +426,7 @@ interface AppRouteChildren {
   AppConectarRoute: typeof AppConectarRoute
   AppConfigRoute: typeof AppConfigRoute
   AppContatosRoute: typeof AppContatosRoute
+  AppCrmRoute: typeof AppCrmRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppDisparosRoute: typeof AppDisparosRoute
   AppGruposRoute: typeof AppGruposRoute
@@ -421,6 +441,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConectarRoute: AppConectarRoute,
   AppConfigRoute: AppConfigRoute,
   AppContatosRoute: AppContatosRoute,
+  AppCrmRoute: AppCrmRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppDisparosRoute: AppDisparosRoute,
   AppGruposRoute: AppGruposRoute,

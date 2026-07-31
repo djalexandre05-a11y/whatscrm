@@ -35,6 +35,7 @@ import {
 } from "@/lib/meta.functions";
 import { fetchIncomingMessages, deleteIncomingConversation } from "@/lib/incoming.functions";
 import { generateDraft } from "@/lib/ai.functions";
+import { syncCrmContact } from "@/lib/crm.functions";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/auth-provider";
 import { Input } from "@/components/ui/input";
@@ -112,6 +113,7 @@ export function ChatMeta({
   const sendMediaByIdFn = useServerFn(metaSendMediaById);
   const updateProfilePicFn = useServerFn(metaUpdateProfilePicture);
   const getProfileFn = useServerFn(metaGetBusinessProfile);
+  const syncCrmFn = useServerFn(syncCrmContact);
   const queryClient = useQueryClient();
 
   const profilePicRef = useRef<HTMLInputElement>(null);
@@ -269,6 +271,25 @@ export function ChatMeta({
           received_at: string;
         }> = res?.messages ?? [];
         if (!alive || rows.length === 0) return;
+
+        // Sync with CRM
+        for (const r of rows) {
+          const isOut = r.wa_message_id.startsWith("OUT_");
+          if (!isOut) {
+            const phone = r.from_number.replace(/\D/g, "");
+            const isOpen = selectedIdRef.current === phone;
+            syncCrmFn({
+              data: {
+                accountId: phoneNumberId,
+                phone,
+                name: r.from_name || undefined,
+                isIncoming: true,
+                unreadIncrement: isOpen ? 0 : 1,
+              },
+            }).catch(console.error);
+          }
+        }
+
         setConvs((prev) => {
           const map = new Map(prev.map((c) => [c.id, c] as const));
           for (const r of rows) {
