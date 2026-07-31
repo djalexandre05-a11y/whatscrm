@@ -44,6 +44,7 @@ import { PageHeader } from "@/components/app-ui";
 import { ApiGate } from "@/components/api-gate";
 import { ChatMeta } from "@/components/chat-meta";
 import { useActiveAccount, useAccounts } from "@/lib/account";
+import { syncCrmContact } from "@/lib/crm.functions";
 
 export const Route = createFileRoute("/_app/chat")({
   component: ChatRoute,
@@ -114,6 +115,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const templatesFn = useServerFn(listWhatsAppTemplates);
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
+  const syncCrmFn = useServerFn(syncCrmContact);
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
@@ -207,13 +209,39 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   };
 
   const prevUnreadRef = useRef<number>(0);
+  const prevUpdateTimesRef = useRef<Record<string, string>>({});
+  const initializedRef = useRef(false);
+
   useEffect(() => {
-    const currentUnread = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+    let currentUnread = 0;
+    
+    conversations.forEach((c) => {
+      currentUnread += c.unreadCount || 0;
+      
+      const prevTime = prevUpdateTimesRef.current[c.id];
+      if (initializedRef.current && c.updatedTime && prevTime && c.updatedTime !== prevTime) {
+        // Sync CRM
+        syncCrmFn({
+          data: {
+            accountId: c.accountId,
+            phone: c.participantId || c.id,
+            name: c.participantName || undefined,
+            profilePictureUrl: c.participantPicture || undefined,
+            isIncoming: true, // we assume it's incoming or outgoing, sync updates the last_message_at
+            unreadIncrement: c.unreadCount || 0,
+          },
+        }).catch(console.error);
+      }
+      
+      prevUpdateTimesRef.current[c.id] = c.updatedTime || "";
+    });
+
     if (currentUnread > prevUnreadRef.current) {
       playNotificationSound();
     }
     prevUnreadRef.current = currentUnread;
-  }, [conversations]);
+    initializedRef.current = true;
+  }, [conversations, syncCrmFn]);
 
   const msgsQ = useQuery({
     queryKey: ["z", "msgs", selected?.id, selected?.accountId],
