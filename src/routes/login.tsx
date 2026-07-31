@@ -51,16 +51,16 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0b1416] px-4 text-slate-100">
-      <div className="w-full max-w-sm rounded-2xl border border-white/5 bg-[#0f1b1e] p-8 shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-[#0B1120] px-4 text-slate-100">
+      <div className="w-full max-w-sm rounded-2xl border border-white/5 bg-[#0F172A] p-8 shadow-2xl">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
-            <MessageCircle className="h-6 w-6 text-[#0b1416]" />
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-blue-600 shadow-lg shadow-blue-600/30">
+            <MessageCircle className="h-6 w-6 text-white" />
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight">
             ZapFlow{" "}
-            <span className="ml-1 align-middle text-sm font-medium text-emerald-500/80 rounded bg-emerald-500/10 px-2 py-0.5">
-              v1.0
+            <span className="ml-1 align-middle text-sm font-medium text-blue-400 bg-blue-400/10 rounded px-2 py-0.5">
+              v1.1
             </span>
           </h1>
           <p className="mt-2 text-sm text-slate-400">Entre com sua conta para continuar</p>
@@ -74,7 +74,7 @@ function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seu@email.com"
-              className="h-11 border-white/10 bg-[#0b1416] text-slate-100"
+              className="h-11 border-white/10 bg-[#0B1120] text-slate-100"
               required
             />
           </div>
@@ -85,7 +85,7 @@ function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="h-11 border-white/10 bg-[#0b1416] text-slate-100"
+              className="h-11 border-white/10 bg-[#0B1120] text-slate-100"
               required
             />
           </div>
@@ -93,7 +93,7 @@ function LoginPage() {
           <Button
             type="submit"
             disabled={loading}
-            className="mt-2 h-11 w-full bg-emerald-500 text-base font-semibold text-[#0b1416] transition-colors hover:bg-emerald-400"
+            className="mt-2 h-11 w-full bg-blue-600 text-base font-semibold text-white transition-colors hover:bg-blue-500"
           >
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Entrar no sistema"}
           </Button>
