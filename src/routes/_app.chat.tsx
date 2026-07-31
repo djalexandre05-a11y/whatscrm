@@ -181,6 +181,40 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const conversations: Conversation[] =
     (convsQ.data as { data?: Conversation[] } | undefined)?.data ?? [];
 
+  const playNotificationSound = () => {
+    try {
+      const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(600, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.05);
+
+      gainNode.gain.setValueAtTime(0, ctx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.01);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch (err) {
+      console.error("Audio error", err);
+    }
+  };
+
+  const prevUnreadRef = useRef<number>(0);
+  useEffect(() => {
+    const currentUnread = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+    if (currentUnread > prevUnreadRef.current) {
+      playNotificationSound();
+    }
+    prevUnreadRef.current = currentUnread;
+  }, [conversations]);
+
   const msgsQ = useQuery({
     queryKey: ["z", "msgs", selected?.id, selected?.accountId],
     queryFn: () =>
