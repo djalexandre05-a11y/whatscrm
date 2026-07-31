@@ -4,10 +4,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Loader2, MessageCircle, Send } from "lucide-react";
 import { getCrmContacts, updateCrmContactStage } from "@/lib/crm.functions";
-import { useAuth } from "@/components/auth-provider";
-import { supabase } from "@/lib/supabase";
+import { useAccounts } from "@/lib/account";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { metaSendText } from "@/lib/meta.functions";
+import { sendConversationMessage } from "@/lib/zernio.functions";
 
 export const Route = createFileRoute("/_app/crm")({
   component: CrmPage,
@@ -21,26 +25,18 @@ const COLUMNS = [
 ];
 
 function CrmPage() {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const getCrmFn = useServerFn(getCrmContacts);
   const updateStageFn = useServerFn(updateCrmContactStage);
+  const sendMetaFn = useServerFn(metaSendText);
+  const sendZernioFn = useServerFn(sendConversationMessage);
 
-  const [accountId, setAccountId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    const fetchAcc = async () => {
-      const { data } = await supabase.from("user_meta_accounts").select("phone_number_id").eq("user_id", user.id).single();
-      if (data?.phone_number_id) setAccountId(data.phone_number_id);
-    };
-    fetchAcc();
-  }, [user]);
+  const { accounts } = useAccounts();
+  const activeAccount = accounts.find(a => a.active) || accounts[0];
 
   const { data: contacts, isLoading } = useQuery({
-    queryKey: ["crm-contacts", accountId],
-    queryFn: () => getCrmFn({ data: { accountId: accountId! } }),
-    enabled: !!accountId,
+    queryKey: ["crm-contacts"],
+    queryFn: () => getCrmFn({ data: { accountId: "" } }),
   });
 
   const updateMut = useMutation({
@@ -65,12 +61,48 @@ function CrmPage() {
     const { source, destination, draggableId } = result;
     if (source.droppableId === destination.droppableId) return;
 
-    // Optimistic UI update
     setLocalData((prev) =>
       prev.map((c) => (c.id === draggableId ? { ...c, stage: destination.droppableId } : c))
     );
 
     updateMut.mutate({ id: draggableId, stage: destination.droppableId });
+  };
+
+  const [replyText, setReplyText] = useState("");
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  const handleSend = async (contact: any) => {
+    if (!replyText.trim() || !activeAccount) return;
+    setSending(true);
+    try {
+      if (activeAccount.provider === "meta") {
+        await sendMetaFn({
+          data: {
+            accessToken: activeAccount.accessToken!,
+            phoneNumberId: activeAccount.phoneNumberId!,
+            to: contact.phone,
+            message: replyText
+          }
+        });
+      } else {
+        await sendZernioFn({
+          data: {
+            apiKey: activeAccount.apiKey!,
+            accountId: contact.account_id,
+            conversationId: contact.phone,
+            message: replyText
+          }
+        });
+      }
+      toast.success("Mensagem enviada!");
+      setReplyText("");
+      setReplyingTo(null);
+    } catch (e: any) {
+      toast.error(e.message || "Erro ao enviar mensagem");
+    } finally {
+      setSending(false);
+    }
   };
 
   if (isLoading) {
@@ -115,7 +147,7 @@ function CrmPage() {
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               {...provided.dragHandleProps}
-                              className={`mb-3 rounded-lg border bg-slate-950 p-4 shadow-sm transition-all ${
+                              className={`mb-3 rounded-lg border bg-slate-950 p-4 shadow-sm transition-all relative group ${
                                 snapshot.isDragging ? "border-emerald-500/50 shadow-emerald-500/10 rotate-2 scale-105" : "border-slate-800 hover:border-slate-700"
                               }`}
                             >
@@ -146,6 +178,40 @@ function CrmPage() {
                                   </div>
                                 </div>
                               </div>
+                              
+                              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Popover open={replyingTo === contact.id} onOpenChange={(o) => {
+                                  if(o) { setReplyingTo(contact.id); setReplyText(""); }
+                                  else { setReplyingTo(null); }
+                                }}>
+                                  <PopoverTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10">
+                                      <MessageCircle className="h-4 w-4" />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-80 p-3 bg-slate-900 border-slate-700 shadow-xl" align="end" sideOffset={8}>
+                                    <div className="flex flex-col gap-2">
+                                      <span className="text-xs font-semibold text-slate-300">Responder para {contact.name || contact.phone}</span>
+                                      <Textarea
+                                        value={replyText}
+                                        onChange={(e) => setReplyText(e.target.value)}
+                                        placeholder="Digite a mensagem..."
+                                        className="resize-none h-20 text-sm bg-slate-950 border-slate-800 focus-visible:ring-emerald-500"
+                                      />
+                                      <Button 
+                                        size="sm" 
+                                        className="self-end bg-emerald-500 hover:bg-emerald-600 text-white"
+                                        onClick={() => handleSend(contact)}
+                                        disabled={sending || !replyText.trim()}
+                                      >
+                                        {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+                                        {sending ? "" : "Enviar"}
+                                      </Button>
+                                    </div>
+                                  </PopoverContent>
+                                </Popover>
+                              </div>
+
                             </div>
                           )}
                         </Draggable>

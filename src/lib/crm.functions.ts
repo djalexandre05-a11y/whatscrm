@@ -3,11 +3,10 @@ import { supabase } from "./supabase";
 
 export const getCrmContacts = createServerFn()
   .validator((d: { accountId: string }) => d)
-  .handler(async ({ data: { accountId } }) => {
+  .handler(async () => {
     const { data, error } = await supabase
       .from("crm_contacts")
       .select("*")
-      .eq("account_id", accountId)
       .order("last_message_at", { ascending: false });
 
     if (error) throw new Error(error.message);
