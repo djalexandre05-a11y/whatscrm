@@ -4,41 +4,118 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
-import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
-import { getCrmContacts, updateCrmContactStage, deleteCrmContact } from "@/lib/crm.functions";
+import { Loader2, Plus, Edit2, Trash2, MoreVertical } from "lucide-react";
+import { 
+  getCrmContacts, 
+  updateCrmContactStage, 
+  deleteCrmContact,
+  getCrmColumns,
+  createCrmColumn,
+  updateCrmColumn,
+  deleteCrmColumn
+} from "@/lib/crm.functions";
 import { CrmQuickReply } from "@/components/crm-quick-reply";
 import { useAccounts } from "@/lib/account";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { metaSendText } from "@/lib/meta.functions";
-import { sendConversationMessage } from "@/lib/zernio.functions";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_app/crm")({
   component: CrmPage,
 });
 
-const COLUMNS = [
-  { id: "novos", title: "Novos", color: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
-  { id: "atendimento", title: "Em Atendimento", color: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20" },
-  { id: "proposta", title: "Proposta Enviada", color: "bg-purple-500/10 text-purple-500 border-purple-500/20" },
-  { id: "fechado", title: "Fechado/Ganho", color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" },
+const COLORS = [
+  { value: "bg-blue-500/10 text-blue-500 border-blue-500/20", label: "Azul" },
+  { value: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20", label: "Amarelo" },
+  { value: "bg-purple-500/10 text-purple-500 border-purple-500/20", label: "Roxo" },
+  { value: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20", label: "Verde" },
+  { value: "bg-red-500/10 text-red-500 border-red-500/20", label: "Vermelho" },
+  { value: "bg-slate-500/10 text-slate-500 border-slate-500/20", label: "Cinza" },
 ];
+
+function ColumnDialog({ open, onOpenChange, initialData, onSubmit }) {
+  const [title, setTitle] = useState(initialData?.title || "");
+  const [color, setColor] = useState(initialData?.color || COLORS[0].value);
+
+  useEffect(() => {
+    if (open) {
+      setTitle(initialData?.title || "");
+      setColor(initialData?.color || COLORS[0].value);
+    }
+  }, [open, initialData]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onSubmit({ title, color });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px] bg-slate-950 border-slate-800 text-slate-200">
+        <DialogHeader>
+          <DialogTitle>{initialData ? "Editar Coluna" : "Nova Coluna"}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Nome da Coluna</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ex: Novos Leads"
+              className="bg-slate-900 border-slate-800 text-slate-200"
+              autoFocus
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Cor</Label>
+            <div className="flex flex-wrap gap-2">
+              {COLORS.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => setColor(c.value)}
+                  className={`h-8 w-8 rounded-full border-2 ${c.value.split(" ")[0]} ${color === c.value ? "border-white" : "border-transparent"}`}
+                  title={c.label}
+                />
+              ))}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="submit">Salvar</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function CrmPage() {
   const queryClient = useQueryClient();
   const getCrmFn = useServerFn(getCrmContacts);
   const updateStageFn = useServerFn(updateCrmContactStage);
   const deleteFn = useServerFn(deleteCrmContact);
-  const sendMetaFn = useServerFn(metaSendText);
-  const sendZernioFn = useServerFn(sendConversationMessage);
+  const getColsFn = useServerFn(getCrmColumns);
+  const createColFn = useServerFn(createCrmColumn);
+  const updateColFn = useServerFn(updateCrmColumn);
+  const deleteColFn = useServerFn(deleteCrmColumn);
 
   const { accounts } = useAccounts();
   const activeAccount = accounts.find(a => a.active) || accounts[0];
 
-  const { data: contacts, isLoading } = useQuery({
+  const { data: contacts, isLoading: contactsLoading } = useQuery({
     queryKey: ["crm-contacts"],
     queryFn: () => getCrmFn({ data: { accountId: "" } }),
+  });
+
+  const { data: columns = [], isLoading: colsLoading } = useQuery({
+    queryKey: ["crm-columns"],
+    queryFn: () => getColsFn(),
   });
 
   const updateMut = useMutation({
@@ -52,7 +129,6 @@ function CrmPage() {
     },
   });
 
-  
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
     onSuccess: () => {
@@ -64,7 +140,34 @@ function CrmPage() {
     },
   });
 
+  const createColMut = useMutation({
+    mutationFn: (vars: { title: string; color: string; orderIndex: number }) => createColFn({ data: vars }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
+      toast.success("Coluna criada!");
+    },
+  });
+
+  const updateColMut = useMutation({
+    mutationFn: (vars: { id: string; title: string; color: string }) => updateColFn({ data: vars }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
+      toast.success("Coluna atualizada!");
+    },
+  });
+
+  const deleteColMut = useMutation({
+    mutationFn: (id: string) => deleteColFn({ data: { id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      toast.success("Coluna apagada!");
+    },
+  });
+
   const [localData, setLocalData] = useState<any[]>([]);
+  const [colDialogOpen, setColDialogOpen] = useState(false);
+  const [editingCol, setEditingCol] = useState<any>(null);
 
   useEffect(() => {
     if (contacts) setLocalData(contacts);
@@ -82,7 +185,25 @@ function CrmPage() {
     updateMut.mutate({ id: draggableId, stage: destination.droppableId });
   };
 
-  if (isLoading) {
+  const openCreateCol = () => {
+    setEditingCol(null);
+    setColDialogOpen(true);
+  };
+
+  const openEditCol = (col) => {
+    setEditingCol(col);
+    setColDialogOpen(true);
+  };
+
+  const handleColSubmit = (data) => {
+    if (editingCol) {
+      updateColMut.mutate({ id: editingCol.id, ...data });
+    } else {
+      createColMut.mutate({ ...data, orderIndex: columns.length });
+    }
+  };
+
+  if (contactsLoading || colsLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -99,15 +220,46 @@ function CrmPage() {
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="flex flex-1 gap-6 overflow-x-auto pb-4">
-          {COLUMNS.map((col) => {
-            const columnContacts = localData.filter((c) => (c.stage || "novos") === col.id);
+          {columns.map((col) => {
+            // First column as default if stage is undefined or "novos" (legacy) and "novos" col doesn't exist
+            // Let's just strictly match col.id, except if the contact has stage="novos" and col is the first one
+            const isLegacyNovos = col.id === columns[0]?.id;
+            const columnContacts = localData.filter((c) => {
+              const stage = c.stage || "novos";
+              return stage === col.id || (isLegacyNovos && stage === "novos");
+            });
+
             return (
               <div key={col.id} className="flex h-full w-[320px] shrink-0 flex-col rounded-xl bg-slate-900/50 border border-slate-800">
-                <div className={`p-4 border-b ${col.color}`}>
-                  <h3 className="font-medium flex items-center justify-between">
+                <div className={`p-4 border-b flex items-center justify-between group transition-colors ${col.color}`}>
+                  <h3 className="font-medium flex items-center gap-2">
                     {col.title}
-                    <span className="text-xs bg-black/20 px-2 py-1 rounded-full">{columnContacts.length}</span>
+                    <span className="text-xs bg-black/20 px-2 py-1 rounded-full text-current">{columnContacts.length}</span>
                   </h3>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuItem onClick={() => openEditCol(col)}>
+                        <Edit2 className="h-4 w-4 mr-2" /> Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => {
+                          if(confirm("Deseja mesmo apagar esta coluna? Os contatos serão movidos para a primeira coluna.")) {
+                            deleteColMut.mutate(col.id);
+                          }
+                        }}
+                        className="text-red-500 focus:text-red-500"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" /> Apagar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
                 </div>
 
                 <Droppable droppableId={col.id}>
@@ -157,7 +309,6 @@ function CrmPage() {
                               </div>
                               
                               <div className="absolute top-2 right-2 flex items-center gap-1">
-                                
                                 <CrmQuickReply contact={contact} activeAccount={activeAccount} />
                                 <Button 
                                   variant="ghost" 
@@ -172,9 +323,7 @@ function CrmPage() {
                                 >
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
-
                               </div>
-
                             </div>
                           )}
                         </Draggable>
@@ -186,8 +335,28 @@ function CrmPage() {
               </div>
             );
           })}
+
+          {/* Add Column Button */}
+          <div className="flex h-full w-[320px] shrink-0 flex-col pb-4">
+            <Button 
+              variant="outline" 
+              className="h-full border-dashed bg-transparent border-slate-800 text-slate-400 hover:text-slate-300 hover:border-slate-700 flex-col gap-2 rounded-xl"
+              onClick={openCreateCol}
+            >
+              <Plus className="h-8 w-8 text-slate-500" />
+              <span className="font-medium">Nova Coluna</span>
+            </Button>
+          </div>
+
         </div>
       </DragDropContext>
+
+      <ColumnDialog 
+        open={colDialogOpen} 
+        onOpenChange={setColDialogOpen}
+        initialData={editingCol}
+        onSubmit={handleColSubmit}
+      />
     </div>
   );
 }
