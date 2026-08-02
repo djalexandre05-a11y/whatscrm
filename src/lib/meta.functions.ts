@@ -116,14 +116,27 @@ export async function logOutgoing(
   from_number: string,
   message_text: string,
   res: any,
+  contact_name?: string,
 ) {
   try {
     const wa_message_id = res?.messages?.[0]?.id || `local-${Date.now()}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    
+    // Try to find contact name from saved contacts if not provided
+    let resolvedName = contact_name;
+    if (!resolvedName) {
+      const { data: contact } = await supabaseAdmin
+        .from("user_contacts")
+        .select("name")
+        .eq("phone", from_number)
+        .maybeSingle();
+      resolvedName = contact?.name || from_number;
+    }
+
     await supabaseAdmin.from("wa_incoming").insert({
       phone_number_id,
       from_number,
-      from_name: "Bot",
+      from_name: resolvedName,
       message_text,
       wa_message_id: `OUT_${wa_message_id}`,
     });
