@@ -9,10 +9,10 @@ import {
   getCrmContacts, 
   updateCrmContactStage, 
   deleteCrmContact,
-  getCrmColumns,
   createCrmColumn,
   updateCrmColumn,
-  deleteCrmColumn
+  deleteCrmColumn,
+  clearCrmColumnContacts
 } from "@/lib/crm.functions";
 import { CrmQuickReply } from "@/components/crm-quick-reply";
 import { useAccounts } from "@/lib/account";
@@ -112,6 +112,7 @@ function CrmPage() {
   const createColFn = useServerFn(createCrmColumn);
   const updateColFn = useServerFn(updateCrmColumn);
   const deleteColFn = useServerFn(deleteCrmColumn);
+  const clearColContactsFn = useServerFn(clearCrmColumnContacts);
 
   const { accounts } = useAccounts();
   const activeAccount = accounts.find(a => a.active) || accounts[0];
@@ -174,6 +175,17 @@ function CrmPage() {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
       toast.success("Coluna apagada!");
+    },
+  });
+
+  const clearColContactsMut = useMutation({
+    mutationFn: (stageId: string) => clearColContactsFn({ data: { stageId, userId } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      toast.success("Contatos apagados com sucesso!");
+    },
+    onError: () => {
+      toast.error("Erro ao apagar contatos");
     },
   });
 
@@ -255,9 +267,19 @@ function CrmPage() {
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end" className="w-48">
                       <DropdownMenuItem onClick={() => openEditCol(col)}>
-                        <Edit2 className="h-4 w-4 mr-2" /> Editar
+                        <Edit2 className="h-4 w-4 mr-2" /> Editar Coluna
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => {
+                          if(confirm("Deseja mesmo apagar TODOS os leads desta coluna? Esta ação não pode ser desfeita.")) {
+                            clearColContactsMut.mutate(col.id);
+                          }
+                        }}
+                        className="text-orange-500 focus:text-orange-500"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" /> Limpar Leads
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => {
@@ -267,7 +289,7 @@ function CrmPage() {
                         }}
                         className="text-red-500 focus:text-red-500"
                       >
-                        <Trash2 className="h-4 w-4 mr-2" /> Apagar
+                        <Trash2 className="h-4 w-4 mr-2" /> Apagar Coluna
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

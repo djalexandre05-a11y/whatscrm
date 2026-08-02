@@ -204,3 +204,17 @@ export const deleteCrmColumn = createServerFn()
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
+export const clearCrmColumnContacts = createServerFn()
+  .validator((d: { stageId: string; userId: string }) => d)
+  .handler(async ({ data: { stageId, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("crm_contacts")
+      .delete()
+      .eq("stage", stageId)
+      .eq("user_id", userId);
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
