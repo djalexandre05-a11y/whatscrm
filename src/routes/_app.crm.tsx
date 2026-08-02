@@ -124,6 +124,7 @@ function CrmPage() {
     queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId],
     queryFn: () => getCrmFn({ data: { accountId: activeAccount?.phoneNumberId || "", userId } }),
     enabled: !!userId,
+    refetchInterval: 15000,
   });
 
   const { data: columns = [], isLoading: colsLoading } = useQuery({
@@ -135,18 +136,18 @@ function CrmPage() {
   const updateMut = useMutation({
     mutationFn: (vars: { id: string; stage: string }) => updateStageFn({ data: { ...vars, userId } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId] });
     },
     onError: () => {
       toast.error("Erro ao mover cliente");
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId] });
     },
   });
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id, userId } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId] });
       toast.success("Contato apagado do CRM!");
     },
     onError: () => {
@@ -174,7 +175,7 @@ function CrmPage() {
     mutationFn: (id: string) => deleteColFn({ data: { id, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId] });
       toast.success("Coluna apagada!");
     },
   });
@@ -182,7 +183,7 @@ function CrmPage() {
   const clearColContactsMut = useMutation({
     mutationFn: (stageId: string) => clearColContactsFn({ data: { stageId, userId } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId] });
       toast.success("Contatos apagados com sucesso!");
     },
     onError: () => {
