@@ -138,10 +138,25 @@ function FluxosPage() {
                   <div className="text-xs font-medium text-muted-foreground mb-2">Ações: {flow.steps?.length || 0}</div>
                   <div className="flex flex-col gap-1.5">
                     {flow.steps?.slice(0, 3).map((step: FlowStep, i: number) => (
-                      <div key={i} className="text-xs bg-muted p-2 rounded flex items-center gap-2">
-                        {step.type === 'send_text' && <><MessageSquare className="h-3 w-3" /> <span className="truncate">{step.message}</span></>}
-                        {step.type === 'wait' && <><Clock className="h-3 w-3" /> Aguardar {step.delay_seconds}s</>}
-                        {step.type === 'send_template' && <><FileText className="h-3 w-3" /> Template: {step.templateName}</>}
+                      <div key={`step-${i}`} className="text-xs bg-muted p-2 rounded flex items-center gap-2">
+                        {step.type === 'send_text' && (
+                          <span className="flex items-center gap-1.5 min-w-0 truncate">
+                            <MessageSquare className="h-3 w-3 shrink-0 text-blue-500" />
+                            <span className="truncate">{step.message || "(sem mensagem)"}</span>
+                          </span>
+                        )}
+                        {step.type === 'wait' && (
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            <Clock className="h-3 w-3 shrink-0 text-orange-500" />
+                            <span>Aguardar {step.delay_seconds || 0}s</span>
+                          </span>
+                        )}
+                        {step.type === 'send_template' && (
+                          <span className="flex items-center gap-1.5 truncate">
+                            <FileText className="h-3 w-3 shrink-0 text-purple-500" />
+                            <span className="truncate">Template: {step.templateName}</span>
+                          </span>
+                        )}
                       </div>
                     ))}
                     {flow.steps?.length > 3 && <div className="text-xs text-center text-muted-foreground">+{flow.steps.length - 3} ações...</div>}
