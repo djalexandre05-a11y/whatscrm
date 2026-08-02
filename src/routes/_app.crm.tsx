@@ -36,7 +36,14 @@ const COLORS = [
   { value: "bg-slate-500/10 text-slate-500 border-slate-500/20", label: "Cinza" },
 ];
 
-function ColumnDialog({ open, onOpenChange, initialData, onSubmit }) {
+type ColumnDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialData?: any;
+  onSubmit: (data: { title: string; color: string }) => void;
+};
+
+function ColumnDialog({ open, onOpenChange, initialData, onSubmit }: ColumnDialogProps) {
   const [title, setTitle] = useState(initialData?.title || "");
   const [color, setColor] = useState(initialData?.color || COLORS[0].value);
 
@@ -47,7 +54,7 @@ function ColumnDialog({ open, onOpenChange, initialData, onSubmit }) {
     }
   }, [open, initialData]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
     onSubmit({ title, color });
@@ -195,12 +202,12 @@ function CrmPage() {
     setColDialogOpen(true);
   };
 
-  const openEditCol = (col) => {
+  const openEditCol = (col: any) => {
     setEditingCol(col);
     setColDialogOpen(true);
   };
 
-  const handleColSubmit = (data) => {
+  const handleColSubmit = (data: { title: string; color: string }) => {
     if (editingCol) {
       updateColMut.mutate({ id: editingCol.id, ...data });
     } else {
