@@ -326,7 +326,7 @@ function CrmPage() {
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex-1 min-w-0">
+                                <div className="flex-1 min-w-0 pr-16">
                                   <h4 className="truncate font-medium text-slate-200">
                                     {contact.name || contact.phone}
                                   </h4>
