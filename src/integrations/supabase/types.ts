@@ -8,6 +8,73 @@ export type Database = {
   };
   public: {
     Tables: {
+      crm_contacts: {
+        Row: {
+          id: string;
+          account_id: string;
+          user_id: string;
+          phone: string;
+          name: string | null;
+          stage: string;
+          unread_count: number;
+          last_message_at: string;
+          created_at: string;
+          profile_picture_url: string | null;
+        };
+        Insert: {
+          id?: string;
+          account_id: string;
+          user_id: string;
+          phone: string;
+          name?: string | null;
+          stage?: string;
+          unread_count?: number;
+          last_message_at?: string;
+          created_at?: string;
+          profile_picture_url?: string | null;
+        };
+        Update: {
+          id?: string;
+          account_id?: string;
+          user_id?: string;
+          phone?: string;
+          name?: string | null;
+          stage?: string;
+          unread_count?: number;
+          last_message_at?: string;
+          created_at?: string;
+          profile_picture_url?: string | null;
+        };
+        Relationships: [];
+      };
+      crm_columns: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          color: string;
+          order_index: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          color: string;
+          order_index?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          color?: string;
+          order_index?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
       wa_incoming: {
         Row: {
           from_name: string | null;
