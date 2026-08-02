@@ -277,7 +277,8 @@ export function ChatMeta({
         // Sync with CRM
         for (const r of rows) {
           const isOut = r.wa_message_id.startsWith("OUT_");
-          if (!isOut) {
+          const isError = r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
+          if (!isOut && !isError) {
             const phone = r.from_number.replace(/\D/g, "");
             const isOpen = selectedIdRef.current === phone;
             syncCrmFn({
@@ -310,7 +311,7 @@ export function ChatMeta({
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 ...existing,
-                name: existing.name === existing.id ? r.from_name || existing.name : existing.name,
+                name: existing.name === existing.id && r.from_name !== "Sistema (Erro Meta)" ? r.from_name || existing.name : existing.name,
                 messages: [...existing.messages, msg].sort(
                   (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
                 ),
@@ -321,7 +322,7 @@ export function ChatMeta({
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 id: phone,
-                name: r.from_name || phone,
+                name: (r.from_name !== "Sistema (Erro Meta)" ? r.from_name : null) || phone,
                 messages: [msg],
                 updatedAt: r.received_at,
                 unread: isOpen ? 0 : 1,
