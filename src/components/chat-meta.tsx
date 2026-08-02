@@ -167,7 +167,7 @@ export function ChatMeta({
   }, [convs]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "errors">("all");
   const [reply, setReply] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
@@ -277,17 +277,19 @@ export function ChatMeta({
         // Sync with CRM
         for (const r of rows) {
           const isOut = r.wa_message_id.startsWith("OUT_");
-          if (!isOut) {
+          const isError = r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
+          
+          if (!isError) {
             const phone = r.from_number.replace(/\D/g, "");
             const isOpen = selectedIdRef.current === phone;
             syncCrmFn({
               data: {
-                accountId: phoneNumberId,
+                accountId: account.id,
                 userId: user?.id || "",
-                phone,
-                name: r.from_name || undefined,
-                isIncoming: true,
-                unreadIncrement: isOpen ? 0 : 1,
+                phone: phone,
+                name: r.from_name && r.from_name !== "Sistema (Erro Meta)" ? r.from_name : undefined,
+                isIncoming: !isOut,
+                unreadIncrement: (isOpen || isOut) ? 0 : 1,
               },
             }).catch(console.error);
           }
@@ -310,7 +312,7 @@ export function ChatMeta({
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 ...existing,
-                name: existing.name === existing.id ? r.from_name || existing.name : existing.name,
+                name: existing.name === existing.id && r.from_name !== "Sistema (Erro Meta)" ? r.from_name || existing.name : existing.name,
                 messages: [...existing.messages, msg].sort(
                   (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
                 ),
@@ -321,7 +323,7 @@ export function ChatMeta({
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 id: phone,
-                name: r.from_name || phone,
+                name: (r.from_name !== "Sistema (Erro Meta)" ? r.from_name : null) || phone,
                 messages: [msg],
                 updatedAt: r.received_at,
                 unread: isOpen ? 0 : 1,
@@ -877,6 +879,10 @@ export function ChatMeta({
   const filtered = convs
     .filter((c) => {
       if (filter === "unread" && c.unread === 0) return false;
+      if (filter === "errors") {
+        const lastMsg = c.messages[c.messages.length - 1];
+        if (!lastMsg || !lastMsg.message.startsWith("[ERRO")) return false;
+      }
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return c.name.toLowerCase().includes(q) || c.id.includes(q);
@@ -1123,6 +1129,12 @@ export function ChatMeta({
                 className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "unread" ? "bg-emerald-500/20 text-emerald-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
               >
                 Não lidas
+              </button>
+              <button
+                onClick={() => setFilter("errors")}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "errors" ? "bg-rose-500/20 text-rose-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
+              >
+                Erros
               </button>
             </div>
 
