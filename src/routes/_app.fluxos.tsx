@@ -24,6 +24,7 @@ function FluxosPage() {
   const queryClient = useQueryClient();
 
   const [isCreating, setIsCreating] = useState(false);
+  const [editingFlow, setEditingFlow] = useState<Flow | null>(null);
 
   const phoneId = activeAccount?.phoneNumberId || activeAccount?.id || "default";
 
@@ -76,17 +77,21 @@ function FluxosPage() {
         </Button>
       </div>
 
-      {isCreating && (
+      {(isCreating || editingFlow) && (
         <FlowEditor 
           userId={user!.id} 
           phoneNumberId={phoneId}
-          onClose={() => setIsCreating(false)} 
+          flow={editingFlow || undefined}
+          onClose={() => {
+            setIsCreating(false);
+            setEditingFlow(null);
+          }} 
         />
       )}
 
       {isLoading ? (
         <div>Carregando fluxos...</div>
-      ) : flows?.length === 0 && !isCreating ? (
+      ) : flows?.length === 0 && !isCreating && !editingFlow ? (
         <div className="text-center p-12 border border-dashed rounded-lg bg-muted/20">
           <GitBranch className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-50" />
           <h3 className="text-lg font-medium">Nenhum fluxo criado</h3>
@@ -163,7 +168,10 @@ function FluxosPage() {
                   </div>
                 </div>
                 
-                <div className="flex justify-end pt-2">
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button variant="ghost" size="sm" className="text-blue-500 hover:text-blue-600 hover:bg-blue-50" onClick={() => setEditingFlow(flow)}>
+                    <Settings2 className="h-4 w-4 mr-1" /> Editar
+                  </Button>
                   <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => {
                     if(confirm("Tem certeza que deseja apagar este fluxo?")) {
                       deleteMutation.mutate(flow.id);
@@ -182,33 +190,42 @@ function FluxosPage() {
 }
 
 // Simple Flow Editor Component
-function FlowEditor({ userId, phoneNumberId, onClose }: { userId: string, phoneNumberId: string, onClose: () => void }) {
-  const [name, setName] = useState("Novo Fluxo");
-  const [triggerType, setTriggerType] = useState<"any_message" | "keyword" | "first_message">("first_message");
-  const [keywords, setKeywords] = useState("");
-  const [cooldown, setCooldown] = useState("24");
-  const [steps, setSteps] = useState<FlowStep[]>([{ type: "send_text", delay_seconds: 0, message: "Olá! Como posso ajudar?" }]);
+function FlowEditor({ userId, phoneNumberId, onClose, flow }: { userId: string, phoneNumberId: string, onClose: () => void, flow?: Flow }) {
+  const [name, setName] = useState(flow?.name || "Novo Fluxo");
+  const [triggerType, setTriggerType] = useState<"any_message" | "keyword" | "first_message">(flow?.trigger_type || "first_message");
+  const [keywords, setKeywords] = useState(flow?.trigger_keywords?.join(", ") || "");
+  const [cooldown, setCooldown] = useState(flow?.cooldown_hours?.toString() || "24");
+  const [steps, setSteps] = useState<FlowStep[]>(flow?.steps || [{ type: "send_text", delay_seconds: 0, message: "Olá! Como posso ajudar?" }]);
 
   const queryClient = useQueryClient();
 
-  const createMutation = useMutation({
-    mutationFn: () => createFlow({ data: {
-      userId,
-      phone_number_id: phoneNumberId || "default",
-      name,
-      active: true,
-      trigger_type: triggerType,
-      trigger_keywords: keywords.split(",").map(k => k.trim()).filter(Boolean),
-      cooldown_hours: Math.max(0, parseInt(cooldown) || 0),
-      steps,
-    }}),
+  const isEditing = !!flow?.id;
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const data = {
+        userId,
+        phone_number_id: phoneNumberId || "default",
+        name,
+        active: flow?.active ?? true,
+        trigger_type: triggerType,
+        trigger_keywords: keywords.split(",").map(k => k.trim()).filter(Boolean),
+        cooldown_hours: Math.max(0, parseInt(cooldown) || 0),
+        steps,
+      };
+
+      if (isEditing) {
+        return updateFlow({ data: { ...data, id: flow!.id } });
+      }
+      return createFlow({ data });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flows"] });
-      toast.success("Fluxo salvo e ativado com sucesso!");
+      toast.success(isEditing ? "Fluxo atualizado com sucesso!" : "Fluxo salvo e ativado com sucesso!");
       onClose();
     },
     onError: (err: any) => {
-      console.error("Create flow error:", err);
+      console.error("Save flow error:", err);
       toast.error(err?.message || "Erro ao salvar fluxo");
     }
   });
@@ -325,9 +342,9 @@ function FlowEditor({ userId, phoneNumberId, onClose }: { userId: string, phoneN
         </div>
 
         <div className="flex justify-end gap-2 pt-4 border-t">
-          <Button variant="outline" onClick={onClose} disabled={createMutation.isPending}>Cancelar</Button>
-          <Button onClick={() => createMutation.mutate()} disabled={createMutation.isPending}>
-            {createMutation.isPending ? "Salvando..." : "Salvar e Ativar Fluxo"}
+          <Button variant="outline" onClick={onClose} disabled={saveMutation.isPending}>Cancelar</Button>
+          <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? "Salvando..." : isEditing ? "Salvar Alterações" : "Salvar e Ativar Fluxo"}
           </Button>
         </div>
       </CardContent>
