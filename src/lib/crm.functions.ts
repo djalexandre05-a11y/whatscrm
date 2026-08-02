@@ -76,8 +76,23 @@ export const syncCrmContact = createServerFn()
         .order("order_index", { ascending: true })
         .limit(1)
         .maybeSingle();
-      
-      const defaultStage = firstCol ? firstCol.id : "novos";
+      let defaultStage = firstCol?.id;
+
+      if (!defaultStage) {
+        // Se o usuário não tem nenhuma coluna, vamos criar uma "Novos" automaticamente.
+        const { data: newCol } = await supabaseAdmin
+          .from("crm_columns")
+          .insert({
+            user_id: data.userId,
+            title: "Novos",
+            color: "blue",
+            order_index: 0,
+          })
+          .select("id")
+          .single();
+        
+        defaultStage = newCol ? newCol.id : "novos"; // fallback safety
+      }
 
       const { data: inserted, error } = await supabaseAdmin
         .from("crm_contacts")
