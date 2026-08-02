@@ -281,6 +281,7 @@ export function ChatMeta({
             syncCrmFn({
               data: {
                 accountId: phoneNumberId,
+                userId: user?.id || "",
                 phone,
                 name: r.from_name || undefined,
                 isIncoming: true,
