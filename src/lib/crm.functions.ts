@@ -52,7 +52,7 @@ export const syncCrmContact = createServerFn()
       .eq("account_id", data.accountId)
       .eq("user_id", data.userId)
       .eq("phone", data.phone)
-      .single();
+      .maybeSingle();
 
     if (existing) {
       const { data: updated, error } = await supabaseAdmin
