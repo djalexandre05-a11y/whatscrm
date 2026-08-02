@@ -16,6 +16,7 @@ import {
   Mic,
   Trash2,
 } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
 
 import {
   listAccounts,
@@ -116,6 +117,8 @@ function ChatPage({ apiKey }: { apiKey: string }) {
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
   const syncCrmFn = useServerFn(syncCrmContact);
+  
+  const { user } = useAuth();
 
   const profilesQ = useQuery({
     queryKey: ["z", "profiles", apiKey],
