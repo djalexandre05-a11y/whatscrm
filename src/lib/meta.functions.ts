@@ -13,6 +13,12 @@ async function getDecryptedToken(token: string) {
   return token;
 }
 
+export const getDecryptedTokenForClient = createServerFn({ method: "POST" })
+  .inputValidator((d: { accessToken: string }) => d)
+  .handler(async ({ data }) => {
+    return getDecryptedToken(data.accessToken);
+  });
+
 export const exchangeMetaCode = createServerFn({ method: "POST" })
   .inputValidator((data: { code: string; redirectUri: string }) => data)
   .handler(async ({ data: { code, redirectUri } }) => {

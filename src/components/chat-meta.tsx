@@ -32,6 +32,7 @@ import {
   metaUploadMedia,
   metaUpdateProfilePicture,
   metaGetBusinessProfile,
+  getDecryptedTokenForClient,
 } from "@/lib/meta.functions";
 import { fetchIncomingMessages, deleteIncomingConversation } from "@/lib/incoming.functions";
 import { generateDraft } from "@/lib/ai.functions";
@@ -113,6 +114,7 @@ export function ChatMeta({
   const sendMediaByIdFn = useServerFn(metaSendMediaById);
   const updateProfilePicFn = useServerFn(metaUpdateProfilePicture);
   const getProfileFn = useServerFn(metaGetBusinessProfile);
+  const getDecryptedTokenClientFn = useServerFn(getDecryptedTokenForClient);
   const syncCrmFn = useServerFn(syncCrmContact);
   const queryClient = useQueryClient();
 
@@ -504,6 +506,8 @@ export function ChatMeta({
       if (!isSmallEnough) {
         // Arquivos pesados (vídeos): Fazemos o upload direto pelo navegador
         // para contornar o limite de 4.5MB do Vercel.
+        const decryptedToken = await getDecryptedTokenClientFn({ data: { accessToken } });
+
         const formData = new FormData();
         formData.append("messaging_product", "whatsapp");
         formData.append("file", file, file.name);
@@ -511,7 +515,7 @@ export function ChatMeta({
         const uploadRes = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/media`, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${decryptedToken}`,
           },
           body: formData,
         });
@@ -726,6 +730,7 @@ export function ChatMeta({
           // Usuário anexou arquivo → faz upload e usa como mediaId
           const isSmallEnough = tplFile.size < 4.2 * 1024 * 1024;
           if (!isSmallEnough) {
+            const decryptedToken = await getDecryptedTokenClientFn({ data: { accessToken } });
             const formData = new FormData();
             formData.append("messaging_product", "whatsapp");
             formData.append("file", tplFile, tplFile.name);
@@ -733,7 +738,7 @@ export function ChatMeta({
               `https://graph.facebook.com/v21.0/${phoneNumberId}/media`,
               {
                 method: "POST",
-                headers: { Authorization: `Bearer ${accessToken}` },
+                headers: { Authorization: `Bearer ${decryptedToken}` },
                 body: formData,
               },
             );
