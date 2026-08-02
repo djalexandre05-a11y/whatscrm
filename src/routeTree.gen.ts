@@ -20,6 +20,7 @@ import { Route as AppContatosRouteImport } from './routes/_app.contatos'
 import { Route as AppCrmRouteImport } from './routes/_app.crm'
 import { Route as AppDeveloperRouteImport } from './routes/_app.developer'
 import { Route as AppDisparosRouteImport } from './routes/_app.disparos'
+import { Route as AppFluxosRouteImport } from './routes/_app.fluxos'
 import { Route as AppGruposRouteImport } from './routes/_app.grupos'
 import { Route as AppRespostasRouteImport } from './routes/_app.respostas'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
@@ -84,6 +85,11 @@ const AppDisparosRoute = AppDisparosRouteImport.update({
   path: '/disparos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFluxosRoute = AppFluxosRouteImport.update({
+  id: '/fluxos',
+  path: '/fluxos',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGruposRoute = AppGruposRouteImport.update({
   id: '/grupos',
   path: '/grupos',
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/crm': typeof AppCrmRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
+  '/fluxos': typeof AppFluxosRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/crm': typeof AppCrmRoute
   '/developer': typeof AppDeveloperRoute
   '/disparos': typeof AppDisparosRoute
+  '/fluxos': typeof AppFluxosRoute
   '/grupos': typeof AppGruposRoute
   '/respostas': typeof AppRespostasRoute
   '/templates': typeof AppTemplatesRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/_app/crm': typeof AppCrmRoute
   '/_app/developer': typeof AppDeveloperRoute
   '/_app/disparos': typeof AppDisparosRoute
+  '/_app/fluxos': typeof AppFluxosRoute
   '/_app/grupos': typeof AppGruposRoute
   '/_app/respostas': typeof AppRespostasRoute
   '/_app/templates': typeof AppTemplatesRoute
@@ -210,6 +219,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/developer'
     | '/disparos'
+    | '/fluxos'
     | '/grupos'
     | '/respostas'
     | '/templates'
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/developer'
     | '/disparos'
+    | '/fluxos'
     | '/grupos'
     | '/respostas'
     | '/templates'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/_app/crm'
     | '/_app/developer'
     | '/_app/disparos'
+    | '/_app/fluxos'
     | '/_app/grupos'
     | '/_app/respostas'
     | '/_app/templates'
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDisparosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/fluxos': {
+      id: '/_app/fluxos'
+      path: '/fluxos'
+      fullPath: '/fluxos'
+      preLoaderRoute: typeof AppFluxosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/grupos': {
       id: '/_app/grupos'
       path: '/grupos'
@@ -429,6 +448,7 @@ interface AppRouteChildren {
   AppCrmRoute: typeof AppCrmRoute
   AppDeveloperRoute: typeof AppDeveloperRoute
   AppDisparosRoute: typeof AppDisparosRoute
+  AppFluxosRoute: typeof AppFluxosRoute
   AppGruposRoute: typeof AppGruposRoute
   AppRespostasRoute: typeof AppRespostasRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
@@ -444,6 +464,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCrmRoute: AppCrmRoute,
   AppDeveloperRoute: AppDeveloperRoute,
   AppDisparosRoute: AppDisparosRoute,
+  AppFluxosRoute: AppFluxosRoute,
   AppGruposRoute: AppGruposRoute,
   AppRespostasRoute: AppRespostasRoute,
   AppTemplatesRoute: AppTemplatesRoute,
