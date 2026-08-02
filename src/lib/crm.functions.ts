@@ -4,12 +4,17 @@ export const getCrmContacts = createServerFn()
   .validator((d: { accountId: string; userId: string }) => d)
   .handler(async ({ data: { accountId, userId } }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
+    let q = supabaseAdmin
       .from("crm_contacts")
       .select("*")
       .eq("user_id", userId)
-      .eq("account_id", accountId)
       .order("last_message_at", { ascending: false });
+
+    if (accountId && accountId !== "") {
+      q = q.eq("account_id", accountId);
+    }
+
+    const { data, error } = await q;
 
     if (error) throw new Error(error.message);
     return data || [];

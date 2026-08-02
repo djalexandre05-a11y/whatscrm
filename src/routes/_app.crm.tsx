@@ -112,8 +112,8 @@ function CrmPage() {
   const userId = user?.id || "";
 
   const { data: contacts, isLoading: contactsLoading } = useQuery({
-    queryKey: ["crm-contacts", userId],
-    queryFn: () => getCrmFn({ data: { accountId: activeAccount?.id || "", userId } }),
+    queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId],
+    queryFn: () => getCrmFn({ data: { accountId: activeAccount?.phoneNumberId || "", userId } }),
     enabled: !!userId,
   });
 
