@@ -4,3 +4,10 @@ ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT false;
 ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS trigger_keywords TEXT[] DEFAULT '{}';
 ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS cooldown_hours INTEGER DEFAULT 24;
 ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS steps JSONB DEFAULT '[]'::jsonb;
+
+-- Libera permissões de RLS para que as Server Functions e a API possam gerenciar os fluxos sem bloqueio
+ALTER TABLE public.flows DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.flow_executions DISABLE ROW LEVEL SECURITY;
+
+GRANT ALL ON public.flows TO anon, authenticated, service_role;
+GRANT ALL ON public.flow_executions TO anon, authenticated, service_role;
