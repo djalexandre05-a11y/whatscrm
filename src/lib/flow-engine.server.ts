@@ -62,42 +62,49 @@ export async function runFlowEngine(
   userId: string,
   accessToken: string
 ) {
-  // 1. Fetch all active flows for this user & phone
-  const { data: activeFlows, error: fetchError } = await (supabaseAdmin as any)
+  console.log(`[Flow Engine] Checando fluxos para ${fromNumber} (user: ${userId}, phone: ${phoneNumberId})`);
+
+  // 1. Fetch all flows for this user
+  const { data: allFlows, error: fetchError } = await (supabaseAdmin as any)
     .from("flows")
     .select("*")
-    .eq("user_id", userId)
-    .eq("phone_number_id", phoneNumberId)
-    .eq("active", true);
+    .eq("user_id", userId);
 
-  if (fetchError || !activeFlows || activeFlows.length === 0) {
-    return; // No active flows
+  if (fetchError || !allFlows || allFlows.length === 0) {
+    console.log(`[Flow Engine] Nenhum fluxo cadastrado para o usuário ${userId}`);
+    return;
   }
 
-  const flows = activeFlows as Flow[];
+  // Filter active flows matching this phone_number_id OR "default"
+  const flows = (allFlows as any[]).filter(f => {
+    const isActive = f.active === true || f.status === "active";
+    const matchesPhone = !f.phone_number_id || f.phone_number_id === "default" || f.phone_number_id === phoneNumberId;
+    return isActive && matchesPhone;
+  }) as Flow[];
+
+  if (flows.length === 0) {
+    console.log(`[Flow Engine] Nenhum fluxo ativo encontrado para ${phoneNumberId}`);
+    return;
+  }
+
   let matchedFlow: Flow | null = null;
   const lowerMessage = (messageText || "").toLowerCase().trim();
 
-  // 2. Find matching flow. Priority:
-  // - keyword matches
-  // - first_message (we'd have to check if it's the very first message ever or today? For now, we'll check if they are in the CRM or not)
-  // - any_message
-  
+  // 2. Priority 1: Keyword matches
   for (const flow of flows) {
-    if (flow.trigger_type === "keyword") {
-      const match = flow.trigger_keywords.some(kw => lowerMessage.includes(kw.toLowerCase()));
+    if (flow.trigger_type === "keyword" && Array.isArray(flow.trigger_keywords)) {
+      const match = flow.trigger_keywords.some(kw => kw && lowerMessage.includes(kw.toLowerCase().trim()));
       if (match) {
         matchedFlow = flow;
-        break; // Keywords take highest priority
+        break;
       }
     }
   }
 
+  // Priority 2: First message
   if (!matchedFlow) {
     for (const flow of flows) {
       if (flow.trigger_type === "first_message") {
-        // Simple heuristic: if we have no CRM record or messages in last 24h, it's a first message
-        // For efficiency, we can check if there's any flow_execution for this flow
         const { data: execs } = await (supabaseAdmin as any)
           .from("flow_executions")
           .select("id")
@@ -113,11 +120,15 @@ export async function runFlowEngine(
     }
   }
 
+  // Priority 3: Any message
   if (!matchedFlow) {
     matchedFlow = flows.find(f => f.trigger_type === "any_message") || null;
   }
 
-  if (!matchedFlow) return;
+  if (!matchedFlow) {
+    console.log(`[Flow Engine] Mensagem "${messageText}" não combinou com nenhum gatilho`);
+    return;
+  }
 
   // 3. Check Cooldown
   if (matchedFlow.cooldown_hours > 0) {
@@ -132,43 +143,42 @@ export async function runFlowEngine(
       .limit(1);
 
     if (recentExecs && recentExecs.length > 0) {
-      console.log(`[Flow Engine] Ignorando fluxo '${matchedFlow.name}' para ${fromNumber} (Cooldown ativo)`);
+      console.log(`[Flow Engine] Ignorando fluxo '${matchedFlow.name}' para ${fromNumber} (Cooldown de ${matchedFlow.cooldown_hours}h ativo)`);
       return;
     }
   }
 
   console.log(`[Flow Engine] Executando fluxo '${matchedFlow.name}' para ${fromNumber}`);
 
-  // 4. Record execution to trigger cooldown immediately
+  // 4. Record execution for cooldown
   await (supabaseAdmin as any).from("flow_executions").insert({
     flow_id: matchedFlow.id,
     phone_number: fromNumber,
   });
 
-  // 5. Execute steps in background without awaiting the whole chain if it's long?
-  // We can just await them here since this runs async relative to the webhook handler returning 200.
-  
-  for (const step of matchedFlow.steps) {
-    if (step.delay_seconds > 0) {
-      await delay(step.delay_seconds * 1000);
+  // 5. Execute steps
+  for (const step of (matchedFlow.steps || [])) {
+    const delaySec = Number(step.delay_seconds) || 0;
+    if (delaySec > 0) {
+      await delay(delaySec * 1000);
     }
 
     try {
-      if (step.type === "send_text") {
+      if (step.type === "send_text" && step.message) {
         await sendTextMessage(phoneNumberId, fromNumber, step.message, accessToken);
         
-        // Log outgoing message to db for chat UI
+        // Log outgoing message to wa_incoming table for chat UI
         await (supabaseAdmin as any).from("wa_incoming").insert({
           phone_number_id: phoneNumberId,
           from_number: fromNumber,
-          from_name: "Bot Automático", // Ideally we fetch contact name here
+          from_name: "Bot Automático",
           message_text: step.message,
           wa_message_id: `flow-${Date.now()}-${Math.random().toString(36).substring(7)}`,
           direction: "outgoing"
         });
         
-      } else if (step.type === "send_template") {
-        await sendTemplateMessage(phoneNumberId, fromNumber, step.templateName, step.language, accessToken);
+      } else if (step.type === "send_template" && step.templateName) {
+        await sendTemplateMessage(phoneNumberId, fromNumber, step.templateName, (step as any).language || "pt_BR", accessToken);
       }
     } catch (e) {
       console.error(`[Flow Engine] Erro ao executar step do fluxo:`, e);
