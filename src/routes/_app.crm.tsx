@@ -5,10 +5,11 @@ import { useState, useEffect } from "react";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 import { Loader2, Plus, Edit2, Trash2, MoreVertical } from "lucide-react";
-import { 
+import {
   getCrmContacts, 
   updateCrmContactStage, 
   deleteCrmContact,
+  getCrmColumns,
   createCrmColumn,
   updateCrmColumn,
   deleteCrmColumn,
