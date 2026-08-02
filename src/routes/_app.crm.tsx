@@ -244,7 +244,7 @@ function CrmPage() {
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="flex flex-1 gap-6 overflow-x-auto pb-4">
-          {columns.map((col) => {
+          {columns.map((col: any) => {
             // First column as default if stage is undefined or "novos" (legacy) and "novos" col doesn't exist
             // Let's just strictly match col.id, except if the contact has stage="novos" and col is the first one
             const isLegacyNovos = col.id === columns[0]?.id;
