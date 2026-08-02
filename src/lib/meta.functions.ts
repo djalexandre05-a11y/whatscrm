@@ -292,7 +292,7 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
       method: "POST",
       body: JSON.stringify(payload),
     });
-    await logOutgoing(phoneNumberId, dest, `[Media] ${type}`, sendRes);
+    await logOutgoing(phoneNumberId, dest, `[${type}]|${mediaId}|${file.name || ""}`, sendRes);
     return { ...sendRes, _mediaId: mediaId, _type: type };
   },
 );
@@ -328,7 +328,7 @@ export const metaSendMediaById = createServerFn({ method: "POST" })
       method: "POST",
       body: JSON.stringify(payload),
     });
-    await logOutgoing(data.phoneNumberId, dest, `[Media] ${data.type}`, sendRes);
+    await logOutgoing(data.phoneNumberId, dest, `[${data.type}]|${data.mediaId}|${data.filename || ""}`, sendRes);
     return { ...sendRes, _mediaId: data.mediaId, _type: data.type };
   });
 
