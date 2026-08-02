@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useAccounts } from "@/lib/account";
 import { getFlows, createFlow, updateFlow, deleteFlow, toggleFlowActive, type Flow, type FlowStep } from "@/lib/flows.functions";
-
+import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -25,16 +25,23 @@ function FluxosPage() {
 
   const [isCreating, setIsCreating] = useState(false);
 
+  const phoneId = activeAccount?.phoneNumberId || activeAccount?.id || "default";
+
   const { data: flows, isLoading } = useQuery({
-    queryKey: ["flows", user?.id, activeAccount?.phoneNumberId],
-    queryFn: () => getFlows({ data: { userId: user!.id, phoneNumberId: activeAccount!.phoneNumberId! } }),
-    enabled: !!user && !!activeAccount,
+    queryKey: ["flows", user?.id, phoneId],
+    queryFn: () => getFlows({ data: { userId: user!.id, phoneNumberId: phoneId } }),
+    enabled: !!user,
   });
 
   const toggleMutation = useMutation({
     mutationFn: (vars: { id: string, active: boolean }) => toggleFlowActive({ data: { ...vars, userId: user!.id } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flows"] });
+      toast.success("Status do fluxo alterado!");
+    },
+    onError: (err: any) => {
+      console.error("Toggle flow error:", err);
+      toast.error(err?.message || "Erro ao alterar status do fluxo");
     }
   });
 
@@ -42,6 +49,11 @@ function FluxosPage() {
     mutationFn: (id: string) => deleteFlow({ data: { id, userId: user!.id } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flows"] });
+      toast.success("Fluxo apagado!");
+    },
+    onError: (err: any) => {
+      console.error("Delete flow error:", err);
+      toast.error(err?.message || "Erro ao apagar fluxo");
     }
   });
 
@@ -67,7 +79,7 @@ function FluxosPage() {
       {isCreating && (
         <FlowEditor 
           userId={user!.id} 
-          phoneNumberId={activeAccount.phoneNumberId!}
+          phoneNumberId={phoneId}
           onClose={() => setIsCreating(false)} 
         />
       )}
@@ -167,7 +179,7 @@ function FlowEditor({ userId, phoneNumberId, onClose }: { userId: string, phoneN
   const createMutation = useMutation({
     mutationFn: () => createFlow({ data: {
       userId,
-      phone_number_id: phoneNumberId,
+      phone_number_id: phoneNumberId || "default",
       name,
       active: true,
       trigger_type: triggerType,
@@ -177,7 +189,12 @@ function FlowEditor({ userId, phoneNumberId, onClose }: { userId: string, phoneN
     }}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["flows"] });
+      toast.success("Fluxo salvo e ativado com sucesso!");
       onClose();
+    },
+    onError: (err: any) => {
+      console.error("Create flow error:", err);
+      toast.error(err?.message || "Erro ao salvar fluxo");
     }
   });
 

@@ -50,6 +50,7 @@ export const createFlow = createServerFn({ method: "POST" })
       .from("flows")
       .insert({
         ...flowData,
+        phone_number_id: flowData.phone_number_id || "default",
         user_id: userId,
       })
       .select()
