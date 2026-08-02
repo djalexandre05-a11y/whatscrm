@@ -75,7 +75,7 @@ export const syncCrmContact = createServerFn()
         .eq("user_id", data.userId)
         .order("order_index", { ascending: true })
         .limit(1)
-        .single();
+        .maybeSingle();
       
       const defaultStage = firstCol ? firstCol.id : "novos";
 
