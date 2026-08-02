@@ -5,6 +5,9 @@ ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS trigger_keywords TEXT[] DEFAUL
 ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS cooldown_hours INTEGER DEFAULT 24;
 ALTER TABLE public.flows ADD COLUMN IF NOT EXISTS steps JSONB DEFAULT '[]'::jsonb;
 
+-- Remove a restrição antiga no trigger_type que bloqueava 'any_message' e 'first_message'
+ALTER TABLE public.flows DROP CONSTRAINT IF EXISTS flows_trigger_type_check;
+
 -- Libera permissões de RLS para que as Server Functions e a API possam gerenciar os fluxos sem bloqueio
 ALTER TABLE public.flows DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.flow_executions DISABLE ROW LEVEL SECURITY;

@@ -199,7 +199,7 @@ function FlowEditor({ userId, phoneNumberId, onClose }: { userId: string, phoneN
       active: true,
       trigger_type: triggerType,
       trigger_keywords: keywords.split(",").map(k => k.trim()).filter(Boolean),
-      cooldown_hours: parseInt(cooldown) || 0,
+      cooldown_hours: Math.max(0, parseInt(cooldown) || 0),
       steps,
     }}),
     onSuccess: () => {
