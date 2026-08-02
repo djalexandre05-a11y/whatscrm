@@ -125,7 +125,7 @@ export async function logOutgoing(
     // Try to find contact name from saved contacts if not provided
     let resolvedName = contact_name;
     if (!resolvedName) {
-      const { data: contact } = await supabaseAdmin
+      const { data: contact } = await (supabaseAdmin as any)
         .from("user_contacts")
         .select("name")
         .eq("phone", from_number)
