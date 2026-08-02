@@ -104,16 +104,16 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                   }
                 }
 
-                // Fallback to env token if no account is found (for legacy support during migration)
-                const metaToken = dbToken || process.env.META_ACCESS_TOKEN || "";
-                // If we don't have a specific user_id, flows won't work well, but we pass an empty string or something
+                // Strict validation: Require both account token and user_id for tenant isolation.
+                // Fallback to the Admin token is removed to prevent cross-tenant billing leaks.
+                const metaToken = dbToken || "";
                 const userId = acc?.user_id || "";
 
                 if (metaToken && userId) {
                   console.log(`[Webhook Meta] Recebido mensagem de ${row.from_number} (userId: ${userId}) - IA Agent será acionado em breve`);
                   // TODO: Acionar o Agente IA do Mega CRM aqui
-                } else if (metaToken) {
-                  console.log(`[Webhook Meta] Legacy fallback para ${row.from_number}`);
+                } else {
+                  console.error(`[Webhook Meta] Ignorando mensagem de ${row.from_number}: Conta inativa, token ausente ou não vinculada a um tenant (userId). phone_number_id=${row.phone_number_id}`);
                 }
               }
             }

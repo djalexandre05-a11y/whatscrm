@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useAuth } from "@/components/auth-provider";
 
 export const Route = createFileRoute("/_app/crm")({
   component: CrmPage,
@@ -107,19 +108,23 @@ function CrmPage() {
 
   const { accounts } = useAccounts();
   const activeAccount = accounts.find(a => a.active) || accounts[0];
+  const { user } = useAuth();
+  const userId = user?.id || "";
 
   const { data: contacts, isLoading: contactsLoading } = useQuery({
-    queryKey: ["crm-contacts"],
-    queryFn: () => getCrmFn({ data: { accountId: "" } }),
+    queryKey: ["crm-contacts", userId],
+    queryFn: () => getCrmFn({ data: { accountId: activeAccount?.id || "", userId } }),
+    enabled: !!userId,
   });
 
   const { data: columns = [], isLoading: colsLoading } = useQuery({
-    queryKey: ["crm-columns"],
-    queryFn: () => getColsFn(),
+    queryKey: ["crm-columns", userId],
+    queryFn: () => getColsFn({ data: { userId } }),
+    enabled: !!userId,
   });
 
   const updateMut = useMutation({
-    mutationFn: (vars: { id: string; stage: string }) => updateStageFn({ data: vars }),
+    mutationFn: (vars: { id: string; stage: string }) => updateStageFn({ data: { ...vars, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
     },
@@ -130,7 +135,7 @@ function CrmPage() {
   });
 
   const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteFn({ data: { id } }),
+    mutationFn: (id: string) => deleteFn({ data: { id, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });
       toast.success("Contato apagado do CRM!");
@@ -141,7 +146,7 @@ function CrmPage() {
   });
 
   const createColMut = useMutation({
-    mutationFn: (vars: { title: string; color: string; orderIndex: number }) => createColFn({ data: vars }),
+    mutationFn: (vars: { title: string; color: string; orderIndex: number }) => createColFn({ data: { ...vars, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       toast.success("Coluna criada!");
@@ -149,7 +154,7 @@ function CrmPage() {
   });
 
   const updateColMut = useMutation({
-    mutationFn: (vars: { id: string; title: string; color: string }) => updateColFn({ data: vars }),
+    mutationFn: (vars: { id: string; title: string; color: string }) => updateColFn({ data: { ...vars, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       toast.success("Coluna atualizada!");
@@ -157,7 +162,7 @@ function CrmPage() {
   });
 
   const deleteColMut = useMutation({
-    mutationFn: (id: string) => deleteColFn({ data: { id } }),
+    mutationFn: (id: string) => deleteColFn({ data: { id, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       queryClient.invalidateQueries({ queryKey: ["crm-contacts"] });

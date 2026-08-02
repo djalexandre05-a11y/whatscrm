@@ -224,6 +224,7 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         syncCrmFn({
           data: {
             accountId: c.accountId,
+            userId: user?.id || "",
             phone: c.participantId || c.id,
             name: c.participantName || undefined,
             profilePictureUrl: c.participantPicture || undefined,

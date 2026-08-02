@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { supabase } from "./supabase";
 
 export const getCrmContacts = createServerFn()
-  .validator((d: { accountId: string }) => d)
-  .handler(async () => {
-    const { data, error } = await supabase
+  .validator((d: { accountId: string; userId: string }) => d)
+  .handler(async ({ data: { accountId, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("crm_contacts")
       .select("*")
+      .eq("user_id", userId)
+      .eq("account_id", accountId)
       .order("last_message_at", { ascending: false });
 
     if (error) throw new Error(error.message);
@@ -14,12 +16,14 @@ export const getCrmContacts = createServerFn()
   });
 
 export const updateCrmContactStage = createServerFn()
-  .validator((d: { id: string; stage: string }) => d)
-  .handler(async ({ data: { id, stage } }) => {
-    const { data, error } = await supabase
+  .validator((d: { id: string; stage: string; userId: string }) => d)
+  .handler(async ({ data: { id, stage, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("crm_contacts")
       .update({ stage })
       .eq("id", id)
+      .eq("user_id", userId)
       .select()
       .single();
 
@@ -31,6 +35,7 @@ export const syncCrmContact = createServerFn()
   .validator(
     (d: {
       accountId: string;
+      userId: string;
       phone: string;
       name?: string;
       profilePictureUrl?: string;
@@ -39,16 +44,18 @@ export const syncCrmContact = createServerFn()
     }) => d,
   )
   .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // We can do an upsert
-    const { data: existing } = await supabase
+    const { data: existing } = await supabaseAdmin
       .from("crm_contacts")
       .select("*")
       .eq("account_id", data.accountId)
+      .eq("user_id", data.userId)
       .eq("phone", data.phone)
       .single();
 
     if (existing) {
-      const { data: updated, error } = await supabase
+      const { data: updated, error } = await supabaseAdmin
         .from("crm_contacts")
         .update({
           last_message_at: new Date().toISOString(),
@@ -62,19 +69,21 @@ export const syncCrmContact = createServerFn()
       return updated;
     } else {
       // fetch first column to set as default stage
-      const { data: firstCol } = await supabase
+      const { data: firstCol } = await supabaseAdmin
         .from("crm_columns")
         .select("id")
+        .eq("user_id", data.userId)
         .order("order_index", { ascending: true })
         .limit(1)
         .single();
       
       const defaultStage = firstCol ? firstCol.id : "novos";
 
-      const { data: inserted, error } = await supabase
+      const { data: inserted, error } = await supabaseAdmin
         .from("crm_contacts")
         .insert({
           account_id: data.accountId,
+          user_id: data.userId,
           phone: data.phone,
           name: data.name,
           profile_picture_url: data.profilePictureUrl,
@@ -87,22 +96,28 @@ export const syncCrmContact = createServerFn()
       return inserted;
     }
   });
+
 export const deleteCrmContact = createServerFn()
-  .validator((d: { id: string }) => d)
-  .handler(async ({ data: { id } }) => {
-    const { error } = await supabase
+  .validator((d: { id: string; userId: string }) => d)
+  .handler(async ({ data: { id, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
       .from("crm_contacts")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", userId);
     if (error) throw new Error(error.message);
     return { success: true };
   });
 
 export const getCrmColumns = createServerFn()
-  .handler(async () => {
-    const { data, error } = await supabase
+  .validator((d: { userId: string }) => d)
+  .handler(async ({ data: { userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("crm_columns")
       .select("*")
+      .eq("user_id", userId)
       .order("order_index", { ascending: true });
 
     if (error) throw new Error(error.message);
@@ -110,11 +125,12 @@ export const getCrmColumns = createServerFn()
   });
 
 export const createCrmColumn = createServerFn()
-  .validator((d: { title: string; color: string; orderIndex: number }) => d)
-  .handler(async ({ data: { title, color, orderIndex } }) => {
-    const { data, error } = await supabase
+  .validator((d: { title: string; color: string; orderIndex: number; userId: string }) => d)
+  .handler(async ({ data: { title, color, orderIndex, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("crm_columns")
-      .insert({ title, color, order_index: orderIndex })
+      .insert({ title, color, order_index: orderIndex, user_id: userId })
       .select()
       .single();
 
@@ -123,12 +139,14 @@ export const createCrmColumn = createServerFn()
   });
 
 export const updateCrmColumn = createServerFn()
-  .validator((d: { id: string; title: string; color: string }) => d)
-  .handler(async ({ data: { id, title, color } }) => {
-    const { data, error } = await supabase
+  .validator((d: { id: string; title: string; color: string; userId: string }) => d)
+  .handler(async ({ data: { id, title, color, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("crm_columns")
       .update({ title, color })
       .eq("id", id)
+      .eq("user_id", userId)
       .select()
       .single();
 
@@ -137,11 +155,13 @@ export const updateCrmColumn = createServerFn()
   });
 
 export const deleteCrmColumn = createServerFn()
-  .validator((d: { id: string }) => d)
-  .handler(async ({ data: { id } }) => {
-    const { data: columns } = await supabase
+  .validator((d: { id: string; userId: string }) => d)
+  .handler(async ({ data: { id, userId } }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: columns } = await supabaseAdmin
       .from("crm_columns")
       .select("id")
+      .eq("user_id", userId)
       .neq("id", id)
       .order("order_index", { ascending: true })
       .limit(1);
@@ -149,15 +169,17 @@ export const deleteCrmColumn = createServerFn()
     const fallbackStage = columns && columns.length > 0 ? columns[0].id : "novos";
 
     // Re-assign any contacts in this column to the fallback column
-    await supabase
+    await supabaseAdmin
       .from("crm_contacts")
       .update({ stage: fallbackStage })
+      .eq("user_id", userId)
       .eq("stage", id);
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("crm_columns")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("user_id", userId);
       
     if (error) throw new Error(error.message);
     return { success: true };
