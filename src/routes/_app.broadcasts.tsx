@@ -1,3 +1,4 @@
+import { useBroadcastStore } from "@/store/broadcastStore";
 import { useRef } from "react";
 import {
   RotateCcw,
@@ -193,23 +194,20 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   }, [numbersText, includeFilteredTags, selectedTags, contacts]);
 
 
-  type CampaignStatus = "idle" | "preparing" | "running" | "paused" | "finished";
-  const [campaignStatus, setCampaignStatus] = useState<CampaignStatus>("idle");
-  const [progress, setProgress] = useState(0);
-  const [sentCount, setSentCount] = useState(0);
-  const [failedCount, setFailedCount] = useState(0);
-
-  const statusRef = useRef(campaignStatus);
-  useEffect(() => {
-    statusRef.current = campaignStatus;
-  }, [campaignStatus]);
+const { 
+    campaignStatus, setCampaignStatus, 
+    progress, setProgress, 
+    total, setTotal, 
+    sentCount, incrementSent, 
+    failedCount, incrementFailed,
+    reset
+  } = useBroadcastStore();
 
   const startCampaign = async () => {
     if (campaignStatus !== "idle" && campaignStatus !== "finished") return;
+    reset();
     setCampaignStatus("preparing");
-    setProgress(0);
-    setSentCount(0);
-    setFailedCount(0);
+    setTotal(finalNumbers.length);
 
     try {
       const selectedTpl = templates.find((x) => x.name === templateName);
@@ -306,13 +304,13 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       setCampaignStatus("running");
 
       for (let i = 0; i < finalNumbers.length; i++) {
-        if (statusRef.current === "idle" || statusRef.current === "finished") break;
+        if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
 
-        while ((statusRef.current as string) === "paused") {
+        while (useBroadcastStore.getState().campaignStatus === "paused") {
           await new Promise((r) => setTimeout(r, 500));
-          if ((statusRef.current as string) === "idle" || (statusRef.current as string) === "finished") break;
+          if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
         }
-        if ((statusRef.current as string) === "idle" || (statusRef.current as string) === "finished") break;
+        if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
 
         const to = finalNumbers[i];
         const contactsData = contacts
@@ -336,20 +334,20 @@ function BroadcastsMetaUI({ account }: { account: any }) {
               intervalSeconds: 0,
             },
           });
-          if (r.failed > 0) setFailedCount(prev => prev + 1);
-          else setSentCount(prev => prev + 1);
+          if (r.failed > 0) incrementFailed();
+          else incrementSent();
         } catch (err) {
-          setFailedCount(prev => prev + 1);
+          incrementFailed();
         }
 
         setProgress(i + 1);
 
-        if (i < finalNumbers.length - 1 && interval > 0 && statusRef.current === "running") {
+        if (i < finalNumbers.length - 1 && interval > 0 && useBroadcastStore.getState().campaignStatus === "running") {
           await new Promise((r) => setTimeout(r, interval * 1000));
         }
       }
 
-      if (statusRef.current === "running" || statusRef.current === "paused") {
+      if (useBroadcastStore.getState().campaignStatus === "running" || useBroadcastStore.getState().campaignStatus === "paused") {
         setCampaignStatus("finished");
         toast.success("Disparo concluído!");
       }
