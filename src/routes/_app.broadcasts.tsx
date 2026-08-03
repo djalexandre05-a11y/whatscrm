@@ -1,3 +1,13 @@
+import { useRef } from "react";
+import {
+  RotateCcw,
+  Activity,
+  Pause,
+  CheckCircle2,
+  XCircle,
+  Play,
+  Square
+} from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -298,11 +308,11 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       for (let i = 0; i < finalNumbers.length; i++) {
         if (statusRef.current === "idle" || statusRef.current === "finished") break;
 
-        while (statusRef.current === "paused") {
+        while ((statusRef.current as string) === "paused") {
           await new Promise((r) => setTimeout(r, 500));
-          if (statusRef.current === "idle" || statusRef.current === "finished") break;
+          if ((statusRef.current as string) === "idle" || (statusRef.current as string) === "finished") break;
         }
-        if (statusRef.current === "idle" || statusRef.current === "finished") break;
+        if ((statusRef.current as string) === "idle" || (statusRef.current as string) === "finished") break;
 
         const to = finalNumbers[i];
         const contactsData = contacts
@@ -681,6 +691,48 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                         onClick={() => setFile(null)}
                         className="hover:text-white hover:bg-blue-500/30 rounded p-1 transition-colors"
                       >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+                        {/* Config & Action */}
+            <div className="flex flex-col sm:flex-row items-center gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
+              {(campaignStatus === "idle" || campaignStatus === "finished") ? (
+                <>
+                  <div className="flex-1 space-y-2 w-full">
+                    <Label className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
+                      <Settings2 className="h-3 w-3" /> Intervalo (segundos)
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      value={interval}
+                      onChange={(e) => setInterval(Math.max(0, Number(e.target.value) || 0))}
+                      className="h-12 w-full sm:w-32 rounded-xl border-white/10 bg-black/20 text-center text-lg text-slate-200"
+                      disabled={campaignStatus !== "idle" && campaignStatus !== "finished"}
+                    />
+                  </div>
+
+                  <div className="flex flex-col items-center sm:items-end w-full sm:w-auto">
+                    <p className="mb-3 text-sm font-medium text-slate-300">
+                      <span className="text-blue-400 text-lg font-bold">{finalNumbers.length}</span>{" "}
+                      contatos selecionados
+                    </p>
+                    <Button
+                      onClick={startCampaign}
+                      disabled={!canSend}
+                      size="lg"
+                      className="w-full sm:w-auto gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-8 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-blue-400 focus:ring-2 focus:ring-blue-500/50 disabled:opacity-50"
+                    >
+                      {campaignStatus === "finished" ? (
+                        <RotateCcw className="h-5 w-5" />
+                      ) : (
+                        <Send className="h-5 w-5" />
+                      )}
                       <span>
                         {campaignStatus === "finished"
                             ? "Novo Disparo"
