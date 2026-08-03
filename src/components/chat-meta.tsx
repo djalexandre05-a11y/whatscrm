@@ -255,6 +255,12 @@ export function ChatMeta({
     }
   }, [selectedId, convs]);
 
+  // Keep refs up-to-date so the polling closure always reads the latest values
+  const userRef = useRef(user);
+  const accountRef = useRef(account);
+  useEffect(() => { userRef.current = user; }, [user]);
+  useEffect(() => { accountRef.current = account; }, [account]);
+
   // Poll incoming messages every 5s
   useEffect(() => {
     if (!phoneNumberId) return;
@@ -274,24 +280,28 @@ export function ChatMeta({
         }> = res?.messages ?? [];
         if (!alive || rows.length === 0) return;
 
-        // Sync with CRM
-        for (const r of rows) {
-          const isOut = r.wa_message_id.startsWith("OUT_");
-          const isError = r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
-          
-          if (!isError) {
-            const phone = r.from_number.replace(/\D/g, "");
-            const isOpen = selectedIdRef.current === phone;
-            syncCrmFn({
-              data: {
-                accountId: account.id,
-                userId: user?.id || "",
-                phone: phone,
-                name: r.from_name && r.from_name !== "Sistema (Erro Meta)" ? r.from_name : undefined,
-                isIncoming: !isOut,
-                unreadIncrement: (isOpen || isOut) ? 0 : 1,
-              },
-            }).catch(console.error);
+        // Sync with CRM — use refs to always get the latest user/account values
+        const currentUser = userRef.current;
+        const currentAccount = accountRef.current;
+        if (currentUser?.id && currentAccount?.phoneNumberId) {
+          for (const r of rows) {
+            const isOut = r.wa_message_id.startsWith("OUT_");
+            const isError = r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
+            
+            if (!isError) {
+              const phone = r.from_number.replace(/\D/g, "");
+              const isOpen = selectedIdRef.current === phone;
+              syncCrmFn({
+                data: {
+                  accountId: currentAccount.phoneNumberId,
+                  userId: currentUser.id,
+                  phone: phone,
+                  name: r.from_name && r.from_name !== "Sistema (Erro Meta)" ? r.from_name : undefined,
+                  isIncoming: !isOut,
+                  unreadIncrement: (isOpen || isOut) ? 0 : 1,
+                },
+              }).catch(console.error);
+            }
           }
         }
 
