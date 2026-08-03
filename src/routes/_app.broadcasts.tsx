@@ -756,7 +756,7 @@ const {
                   <div className="h-2 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
                     <div 
                       className={`h-full transition-all duration-300 ${campaignStatus === 'paused' ? 'bg-amber-500' : 'bg-gradient-to-r from-blue-500 to-emerald-500'}`}
-                      style={{ width: `${Math.max(0, Math.min(100, (progress / finalNumbers.length) * 100))}%` }}
+                      style={{ width: `${Math.max(0, Math.min(100, (progress / Math.max(1, total)) * 100))}%` }}
                     />
                   </div>
 
