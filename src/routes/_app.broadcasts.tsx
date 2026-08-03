@@ -194,20 +194,16 @@ function BroadcastsMetaUI({ account }: { account: any }) {
   }, [numbersText, includeFilteredTags, selectedTags, contacts]);
 
 
-const { 
-    campaignStatus, setCampaignStatus, 
-    progress, setProgress, 
-    total, setTotal, 
-    sentCount, incrementSent, 
-    failedCount, incrementFailed,
-    reset
-  } = useBroadcastStore();
+  const { campaigns, setCampaignStatus, setProgress, setTotal, incrementSent, incrementFailed, reset } = useBroadcastStore();
+  const accountId = account.phoneNumberId;
+  const campaignData = campaigns[accountId] || { campaignStatus: "idle", progress: 0, total: 0, sentCount: 0, failedCount: 0 };
+  const { campaignStatus, progress, total, sentCount, failedCount } = campaignData;
 
   const startCampaign = async () => {
     if (campaignStatus !== "idle" && campaignStatus !== "finished") return;
-    reset();
-    setCampaignStatus("preparing");
-    setTotal(finalNumbers.length);
+    reset(accountId);
+    setCampaignStatus(accountId, "preparing");
+    setTotal(accountId, finalNumbers.length);
 
     try {
       const selectedTpl = templates.find((x) => x.name === templateName);
@@ -301,16 +297,16 @@ const {
         }
       }
 
-      setCampaignStatus("running");
+      setCampaignStatus(accountId, "running");
 
       for (let i = 0; i < finalNumbers.length; i++) {
-        if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
+        if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
 
-        while (useBroadcastStore.getState().campaignStatus === "paused") {
+        while ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused") {
           await new Promise((r) => setTimeout(r, 500));
-          if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
+          if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
         }
-        if (useBroadcastStore.getState().campaignStatus === "idle" || useBroadcastStore.getState().campaignStatus === "finished") break;
+        if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
 
         const to = finalNumbers[i];
         const contactsData = contacts
@@ -334,27 +330,27 @@ const {
               intervalSeconds: 0,
             },
           });
-          if (r.failed > 0) incrementFailed();
-          else incrementSent();
+          if (r.failed > 0) incrementFailed(accountId);
+          else incrementSent(accountId);
         } catch (err) {
-          incrementFailed();
+          incrementFailed(accountId);
         }
 
-        setProgress(i + 1);
+        setProgress(accountId, i + 1);
 
-        if (i < finalNumbers.length - 1 && interval > 0 && useBroadcastStore.getState().campaignStatus === "running") {
+        if (i < finalNumbers.length - 1 && interval > 0 && (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "running") {
           await new Promise((r) => setTimeout(r, interval * 1000));
         }
       }
 
-      if (useBroadcastStore.getState().campaignStatus === "running" || useBroadcastStore.getState().campaignStatus === "paused") {
-        setCampaignStatus("finished");
+      if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "running" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused") {
+        setCampaignStatus(accountId, "finished");
         toast.success("Disparo concluído!");
       }
 
     } catch (e: any) {
       toast.error(e.message);
-      setCampaignStatus("idle");
+      setCampaignStatus(accountId, "idle");
     }
   };
   const canSend = finalNumbers.length > 0 && (fallback.trim() || templateName || file);
@@ -778,7 +774,7 @@ const {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setCampaignStatus("paused")}
+                          onClick={() => setCampaignStatus(accountId, "paused")}
                           className="gap-2 border-amber-500/20 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
                         >
                           <Pause className="w-4 h-4" /> Pausar
@@ -787,7 +783,7 @@ const {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setCampaignStatus("running")}
+                          onClick={() => setCampaignStatus(accountId, "running")}
                           className="gap-2 border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300"
                         >
                           <Play className="w-4 h-4" /> Continuar
@@ -797,7 +793,7 @@ const {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          setCampaignStatus("idle");
+                          setCampaignStatus(accountId, "idle");
                           toast.info("Disparo cancelado pelo usuário.");
                         }}
                         className="gap-2 border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300"
