@@ -173,12 +173,20 @@ export async function runFlowEngine(
           from_number: fromNumber,
           from_name: "Bot Automático",
           message_text: step.message,
-          wa_message_id: `flow-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-          direction: "outgoing"
+          wa_message_id: `OUT_flow-${Date.now()}-${Math.random().toString(36).substring(7)}`,
         });
         
       } else if (step.type === "send_template" && step.templateName) {
         await sendTemplateMessage(phoneNumberId, fromNumber, step.templateName, (step as any).language || "pt_BR", accessToken);
+        
+        // Log outgoing template message for chat UI
+        await (supabaseAdmin as any).from("wa_incoming").insert({
+          phone_number_id: phoneNumberId,
+          from_number: fromNumber,
+          from_name: "Bot Automático",
+          message_text: `[Template] ${step.templateName}`,
+          wa_message_id: `OUT_flow-${Date.now()}-${Math.random().toString(36).substring(7)}`,
+        });
       }
     } catch (e) {
       console.error(`[Flow Engine] Erro ao executar step do fluxo:`, e);
