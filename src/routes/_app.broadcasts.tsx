@@ -748,7 +748,7 @@ const {
                       {campaignStatus === "paused" && <><Pause className="w-4 h-4 text-amber-400" /> Disparo em pausa</>}
                     </h3>
                     <div className="text-sm text-slate-400">
-                      {progress} / {finalNumbers.length}
+                      {progress} / {total}
                     </div>
                   </div>
                   
