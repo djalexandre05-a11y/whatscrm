@@ -167,7 +167,7 @@ export function ChatMeta({
   }, [convs]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread" | "errors">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "read" | "errors">("all");
   const [reply, setReply] = useState("");
   const [tplPick, setTplPick] = useState("");
   const [tplFile, setTplFile] = useState<File | null>(null);
@@ -889,6 +889,7 @@ export function ChatMeta({
   const filtered = convs
     .filter((c) => {
       if (filter === "unread" && c.unread === 0) return false;
+      if (filter === "read" && c.unread > 0) return false;
       if (filter === "errors") {
         const lastMsg = c.messages[c.messages.length - 1];
         if (!lastMsg || !lastMsg.message.startsWith("[ERRO")) return false;
@@ -1139,6 +1140,12 @@ export function ChatMeta({
                 className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "unread" ? "bg-emerald-500/20 text-emerald-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
               >
                 Não lidas
+              </button>
+              <button
+                onClick={() => setFilter("read")}
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition ${filter === "read" ? "bg-sky-500/20 text-sky-400" : "bg-white/5 text-slate-400 hover:bg-white/10"}`}
+              >
+                Lidas
               </button>
               <button
                 onClick={() => setFilter("errors")}
