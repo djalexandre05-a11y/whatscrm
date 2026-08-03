@@ -13,12 +13,12 @@ export const fetchIncomingMessages = createServerFn({ method: "POST" })
       .from("wa_incoming")
       .select("id, from_number, from_name, message_text, wa_message_id, received_at")
       .eq("phone_number_id", data.phoneNumberId)
-      .order("received_at", { ascending: true })
+      .order("received_at", { ascending: false })
       .limit(500);
     if (data.sinceIso) q = q.gt("received_at", data.sinceIso);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
-    return { messages: rows ?? [] };
+    return { messages: rows ? rows.reverse() : [] };
   });
 
 export const getWebhookInfo = createServerFn({ method: "GET" }).handler(async () => {
