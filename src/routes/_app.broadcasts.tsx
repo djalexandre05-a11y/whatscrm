@@ -182,19 +182,34 @@ function BroadcastsMetaUI({ account }: { account: any }) {
     return Array.from(set);
   }, [numbersText, includeFilteredTags, selectedTags, contacts]);
 
-  const mut = useMutation({
-    mutationFn: async () => {
-      const selectedTpl = templates.find((x) => x.name === templateName);
 
+  type CampaignStatus = "idle" | "preparing" | "running" | "paused" | "finished";
+  const [campaignStatus, setCampaignStatus] = useState<CampaignStatus>("idle");
+  const [progress, setProgress] = useState(0);
+  const [sentCount, setSentCount] = useState(0);
+  const [failedCount, setFailedCount] = useState(0);
+
+  const statusRef = useRef(campaignStatus);
+  useEffect(() => {
+    statusRef.current = campaignStatus;
+  }, [campaignStatus]);
+
+  const startCampaign = async () => {
+    if (campaignStatus !== "idle" && campaignStatus !== "finished") return;
+    setCampaignStatus("preparing");
+    setProgress(0);
+    setSentCount(0);
+    setFailedCount(0);
+
+    try {
+      const selectedTpl = templates.find((x) => x.name === templateName);
       let mediaId: string | undefined;
       let mediaType: string | undefined;
 
       if (file) {
         let uploadFile = file;
         const ext = uploadFile.name.split(".").pop()?.toLowerCase() || "";
-        const isImage =
-          uploadFile.type.startsWith("image/") ||
-          ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
+        const isImage = uploadFile.type.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
 
         if (isImage) {
           mediaType = "image";
@@ -206,9 +221,7 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                 maxWidthOrHeight: 1920,
                 useWebWorker: true,
               });
-              uploadFile = new File([compressedBlob], uploadFile.name, {
-                type: compressedBlob.type,
-              });
+              uploadFile = new File([compressedBlob], uploadFile.name, { type: compressedBlob.type });
             } catch (err) {
               console.error("Erro na compressão:", err);
             }
@@ -222,35 +235,23 @@ function BroadcastsMetaUI({ account }: { account: any }) {
         }
 
         const isSmallEnough = uploadFile.size < 4.2 * 1024 * 1024;
-
         if (!isSmallEnough) {
-          // Arquivos grandes (vídeos): Upload direto pelo frontend para evitar limite 413 da Vercel
           const formData = new FormData();
           formData.append("messaging_product", "whatsapp");
           formData.append("file", uploadFile, uploadFile.name);
-
-          const uploadRes = await fetch(
-            `https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`,
-            {
-              method: "POST",
-              headers: { Authorization: `Bearer ${account.accessToken}` },
-              body: formData,
-            },
-          );
-
+          const uploadRes = await fetch(`https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${account.accessToken}` },
+            body: formData,
+          });
           const uploadBody = await uploadRes.json();
-          if (!uploadRes.ok)
-            throw new Error(
-              `Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`,
-            );
+          if (!uploadRes.ok) throw new Error(`Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
           mediaId = uploadBody.id;
         } else {
-          // Arquivos pequenos (fotos e documentos): Upload pelo backend confiável
           const formData = new FormData();
           formData.append("accessToken", account.accessToken!);
           formData.append("phoneNumberId", account.phoneNumberId!);
           formData.append("file", uploadFile);
-
           const uploadRes = await uploadFn({ data: formData });
           mediaId = uploadRes.mediaId;
         }
@@ -260,100 +261,94 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       let templateBody: string | undefined = undefined;
 
       if (templateName) {
-        templateBody =
-          (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text ||
-          `[Template] ${templateName}`;
-        const headerComponent = (selectedTpl as any)?.components?.find(
-          (c: any) => c.type === "HEADER",
-        );
+        templateBody = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text || `[Template] ${templateName}`;
+        const headerComponent = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER");
         if (headerComponent && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComponent.format)) {
           const defaultUrl = selectedTpl?.defaultMediaUrl as string | null | undefined;
-          const headerHandle = selectedTpl?.headerHandle as string | null | undefined; // URL da mídia salva na Meta
-
-          // Determina a URL a usar como link (header_handle é URL, não ID)
+          const headerHandle = selectedTpl?.headerHandle as string | null | undefined;
           let headerUrl: string | undefined = undefined;
           if (!mediaId) {
-            if (headerHandle) {
-              headerUrl = headerHandle; // usa URL salva no template da Meta
-            } else if (defaultUrl) {
-              headerUrl = defaultUrl; // usa URL vinculada manualmente
-            } else {
-              throw new Error(
-                `O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`,
-              );
-            }
+            if (headerHandle) headerUrl = headerHandle;
+            else if (defaultUrl) headerUrl = defaultUrl;
+            else throw new Error(`O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`);
           }
-
           if (mediaId || headerUrl) {
-            templateComponents = [
-              {
-                type: "header",
-                parameters: [
-                  {
-                    type: headerComponent.format.toLowerCase(),
-                    [headerComponent.format.toLowerCase()]: mediaId
-                      ? { id: mediaId }
-                      : { link: headerUrl },
-                  },
-                ],
-              },
-            ];
+            templateComponents = [{ type: "header", parameters: [{ type: headerComponent.format.toLowerCase(), [headerComponent.format.toLowerCase()]: mediaId ? { id: mediaId } : { link: headerUrl } }] }];
           }
         }
-
-        const bodyComp = (selectedTpl as any)?.components?.find(
-          (c: any) => c.type === "BODY" || c.type === "body",
-        );
+        const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body");
         if (bodyComp) {
           const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-          const variables = Array.from(
-            new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
-          ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-
+          const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, "")))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
           if (variables.length > 0) {
             const parameters = variables.map((v) => {
               const mapping = templateMappings[v];
-              if (!mapping) return { type: "text", text: `{{${v}}}` };
-              if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
-              return { type: "text", text: mapping.value || `{{${v}}}` };
+              if (!mapping) return { type: "text", text: `\{\{${v}\}\}` };
+              if (mapping.type === "field") return { type: "text", text: `\{\{${mapping.value}\}\}` };
+              return { type: "text", text: mapping.value || `\{\{${v}\}\}` };
             });
-
             templateComponents = templateComponents || [];
-            templateComponents.push({
-              type: "body",
-              parameters,
-            });
+            templateComponents.push({ type: "body", parameters });
           }
         }
       }
 
-      const contactsData = contacts.map((c) => ({ phone: c.phone, name: c.name }));
+      setCampaignStatus("running");
 
-      return broadcastFn({
-        data: {
-          accessToken: account.accessToken!,
-          phoneNumberId: account.phoneNumberId!,
-          numbers: finalNumbers,
-          contactsData,
-          templateName: templateName || undefined,
-          language: templateLang,
-          templateBody,
-          components: templateComponents,
-          message: fallback || undefined,
-          mediaId,
-          mediaType: mediaType as any,
-          intervalSeconds: interval,
-        },
-      });
-    },
-    onSuccess: (r: any) => {
-      toast.success(`Disparo concluído: ${r.sent} enviados, ${r.failed} falharam`);
-      setNumbersText("");
-      setFile(null);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
+      for (let i = 0; i < finalNumbers.length; i++) {
+        if (statusRef.current === "idle" || statusRef.current === "finished") break;
 
+        while (statusRef.current === "paused") {
+          await new Promise((r) => setTimeout(r, 500));
+          if (statusRef.current === "idle" || statusRef.current === "finished") break;
+        }
+        if (statusRef.current === "idle" || statusRef.current === "finished") break;
+
+        const to = finalNumbers[i];
+        const contactsData = contacts
+          .filter((c) => normalize(c.phone) === to)
+          .map((c) => ({ phone: c.phone, name: c.name }));
+
+        try {
+          const r = await broadcastFn({
+            data: {
+              accessToken: account.accessToken!,
+              phoneNumberId: account.phoneNumberId!,
+              numbers: [to],
+              contactsData,
+              templateName: templateName || undefined,
+              language: templateLang,
+              templateBody,
+              components: templateComponents,
+              message: fallback || undefined,
+              mediaId,
+              mediaType: mediaType as any,
+              intervalSeconds: 0,
+            },
+          });
+          if (r.failed > 0) setFailedCount(prev => prev + 1);
+          else setSentCount(prev => prev + 1);
+        } catch (err) {
+          setFailedCount(prev => prev + 1);
+        }
+
+        setProgress(i + 1);
+
+        if (i < finalNumbers.length - 1 && interval > 0 && statusRef.current === "running") {
+          await new Promise((r) => setTimeout(r, interval * 1000));
+        }
+      }
+
+      if (statusRef.current === "running" || statusRef.current === "paused") {
+        setCampaignStatus("finished");
+        toast.success("Disparo concluído!");
+      }
+
+    } catch (e: any) {
+      toast.error(e.message);
+      setCampaignStatus("idle");
+    }
+  };
   const canSend = finalNumbers.length > 0 && (fallback.trim() || templateName || file);
 
   return (
@@ -686,48 +681,83 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                         onClick={() => setFile(null)}
                         className="hover:text-white hover:bg-blue-500/30 rounded p-1 transition-colors"
                       >
-                        <X className="h-3 w-3" />
-                      </button>
+                      <span>
+                        {campaignStatus === "finished"
+                            ? "Novo Disparo"
+                            : "Iniciar Disparo"}
+                      </span>
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="w-full space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      {campaignStatus === "preparing" && <><Activity className="w-4 h-4 text-blue-400 animate-pulse" /> Preparando...</>}
+                      {campaignStatus === "running" && <><Activity className="w-4 h-4 text-emerald-400 animate-pulse" /> Enviando disparos...</>}
+                      {campaignStatus === "paused" && <><Pause className="w-4 h-4 text-amber-400" /> Disparo em pausa</>}
+                    </h3>
+                    <div className="text-sm text-slate-400">
+                      {progress} / {finalNumbers.length}
                     </div>
-                  )}
+                  </div>
+                  
+                  {/* Progress Bar */}
+                  <div className="h-2 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
+                    <div 
+                      className={`h-full transition-all duration-300 ${campaignStatus === 'paused' ? 'bg-amber-500' : 'bg-gradient-to-r from-blue-500 to-emerald-500'}`}
+                      style={{ width: `${Math.max(0, Math.min(100, (progress / finalNumbers.length) * 100))}%` }}
+                    />
+                  </div>
+
+                  {/* Stats & Actions */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                    <div className="flex gap-4">
+                      <div className="flex items-center gap-2 text-sm text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>{sentCount}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-rose-400 bg-rose-500/10 px-3 py-1.5 rounded-lg border border-rose-500/20">
+                        <XCircle className="w-4 h-4" />
+                        <span>{failedCount}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      {campaignStatus === "running" ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCampaignStatus("paused")}
+                          className="gap-2 border-amber-500/20 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
+                        >
+                          <Pause className="w-4 h-4" /> Pausar
+                        </Button>
+                      ) : campaignStatus === "paused" ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setCampaignStatus("running")}
+                          className="gap-2 border-emerald-500/20 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300"
+                        >
+                          <Play className="w-4 h-4" /> Continuar
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setCampaignStatus("idle");
+                          toast.info("Disparo cancelado pelo usuário.");
+                        }}
+                        className="gap-2 border-rose-500/20 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300"
+                      >
+                        <Square className="w-4 h-4" /> Parar
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Config & Action */}
-            <div className="flex flex-col sm:flex-row items-center gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
-              <div className="flex-1 space-y-2 w-full">
-                <Label className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
-                  <Settings2 className="h-3 w-3" /> Intervalo (segundos)
-                </Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={interval}
-                  onChange={(e) => setInterval(Math.max(0, Number(e.target.value) || 0))}
-                  className="h-12 w-full sm:w-32 rounded-xl border-white/10 bg-black/20 text-center text-lg text-slate-200"
-                />
-              </div>
-
-              <div className="flex flex-col items-center sm:items-end w-full sm:w-auto">
-                <p className="mb-3 text-sm font-medium text-slate-300">
-                  <span className="text-blue-400 text-lg font-bold">{finalNumbers.length}</span>{" "}
-                  contatos selecionados
-                </p>
-                <Button
-                  onClick={() => mut.mutate()}
-                  disabled={!canSend || mut.isPending}
-                  size="lg"
-                  className="w-full sm:w-auto gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-8 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-blue-400 focus:ring-2 focus:ring-blue-500/50 disabled:opacity-50"
-                >
-                  {mut.isPending ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <Send className="h-5 w-5" />
-                  )}
-                  <span>Iniciar Disparo</span>
-                </Button>
-              </div>
+              )}
             </div>
           </div>
         </div>
