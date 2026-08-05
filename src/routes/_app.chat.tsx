@@ -51,6 +51,8 @@ export const Route = createFileRoute("/_app/chat")({
   component: ChatRoute,
 });
 
+import { ZapAccount } from "@/lib/account";
+
 function ChatRoute() {
   const { accounts } = useAccounts();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -59,11 +61,25 @@ function ChatRoute() {
     ? accounts.find((a) => a.id === activeId)
     : accounts.find((a) => a.active) || accounts[0] || null;
   const metaAccounts = accounts.filter((a) => a.provider === "meta");
+  const zernioAccounts = accounts.filter((a) => a.provider !== "meta");
 
   if (account?.provider === "meta") {
     return <ChatMeta account={account} allAccounts={metaAccounts} onSwitchAccount={setActiveId} />;
   }
-  return <ApiGate>{(apiKey) => <ChatPage apiKey={apiKey} />}</ApiGate>;
+
+  const apiKey = account?.apiKey?.startsWith("sk_") ? account.apiKey : "";
+  if (!apiKey) {
+    return <ApiGate>{(key) => <ChatPage apiKey={key} />}</ApiGate>;
+  }
+
+  return (
+    <ChatPage 
+      apiKey={apiKey} 
+      account={account} 
+      allAccounts={zernioAccounts} 
+      onSwitchAccount={setActiveId} 
+    />
+  );
 }
 
 type Profile = { _id: string; name: string };
@@ -105,7 +121,17 @@ type WATemplate = {
   headerHandle?: string;
 };
 
-function ChatPage({ apiKey }: { apiKey: string }) {
+function ChatPage({
+  apiKey,
+  account,
+  allAccounts,
+  onSwitchAccount,
+}: {
+  apiKey: string;
+  account?: ZapAccount;
+  allAccounts?: ZapAccount[];
+  onSwitchAccount?: (id: string) => void;
+}) {
   const profilesFn = useServerFn(listProfiles);
   const accountsFn = useServerFn(listAccounts);
   const listConvsFn = useServerFn(listConversations);
@@ -700,6 +726,27 @@ function ChatPage({ apiKey }: { apiKey: string }) {
         subtitle="Inbox WhatsApp"
         right={
           <div className="flex items-center gap-2">
+            {allAccounts && allAccounts.length > 1 && (
+              <div className="w-44">
+                <Select
+                  value={account?.id || ""}
+                  onValueChange={(v) => {
+                    onSwitchAccount?.(v);
+                  }}
+                >
+                  <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                    <SelectValue placeholder="Conta ZapFlow" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allAccounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="w-44">
               <Select
                 value={profileId}

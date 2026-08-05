@@ -201,7 +201,7 @@ function ConfigPage() {
                           {a.active && (
                             <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase text-emerald-400">
                               <Check className="mr-1 inline h-3 w-3" />
-                              ativa
+                              padrão
                             </span>
                           )}
                         </div>
@@ -214,7 +214,7 @@ function ConfigPage() {
                       <div className="flex gap-1">
                         {!a.active && (
                           <Button size="sm" variant="ghost" onClick={() => setActive(a.id)}>
-                            Ativar
+                            Definir padrão
                           </Button>
                         )}
                         <Button size="sm" variant="ghost" onClick={() => testConnection(a)}>
