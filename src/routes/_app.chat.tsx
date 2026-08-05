@@ -17,6 +17,8 @@ import {
   Trash2,
   Bell,
   BellOff,
+  Umbrella,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
@@ -42,6 +44,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/app-ui";
 import { ApiGate } from "@/components/api-gate";
@@ -179,13 +184,29 @@ function ChatPage({
     return localStorage.getItem("zapflow.soundEnabled") !== "false";
   });
 
+  const [awayMode, setAwayMode] = useState(() => {
+    return localStorage.getItem("zapflow.awayMode") === "true";
+  });
+  const [awayMessage, setAwayMessage] = useState(() => {
+    return (
+      localStorage.getItem("zapflow.awayMessage") ||
+      "Olá! Não estamos disponíveis no momento, mas responderemos em breve."
+    );
+  });
+
   useEffect(() => {
     localStorage.setItem("zapflow.soundEnabled", String(soundEnabled));
   }, [soundEnabled]);
 
+  useEffect(() => {
+    localStorage.setItem("zapflow.awayMode", String(awayMode));
+    localStorage.setItem("zapflow.awayMessage", awayMessage);
+  }, [awayMode, awayMessage]);
+
   // Audio & File state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [attachment, setAttachment] = useState<File | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
@@ -227,6 +248,32 @@ function ChatPage({
       .filter((c) => c.accountId === accId)
       .reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   };
+
+  const { mutateAsync: sendRawMsg } = useMutation({
+    mutationFn: (data: any) => sendMsgFn({ data }),
+  });
+
+  const previousUnread = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    if (!conversations || conversations.length === 0) return;
+
+    conversations.forEach((c) => {
+      const prev = previousUnread.current[c.id] || 0;
+      const current = c.unreadCount || 0;
+
+      if (current > prev && awayMode && awayMessage.trim()) {
+        sendRawMsg({
+          apiKey,
+          conversationId: c.id,
+          accountId: c.accountId,
+          message: awayMessage,
+        }).catch(console.error);
+      }
+
+      previousUnread.current[c.id] = current;
+    });
+  }, [conversations, awayMode, awayMessage, apiKey, sendRawMsg]);
 
   const playNotificationSound = () => {
     if (!soundEnabled) return;
@@ -323,27 +370,80 @@ function ChatPage({
       }).catch(console.error);
     }
   }, [selected, conversations, readFn, apiKey, queryClient, profileId, accountId]);
-
   useEffect(() => {
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
     }, 100);
   }, [messages]);
 
+  const [isDragging, setIsDragging] = useState(false);
+
   const sendMut = useMutation({
-    mutationFn: () =>
-      sendMsgFn({
+    mutationFn: async () => {
+      if (!selected) throw new Error("Selecione uma conversa");
+
+      let attachmentUrl = undefined;
+      let attachmentType: "image" | "video" | "audio" | "file" | undefined = undefined;
+
+      if (attachment) {
+        let file = attachment;
+        if (file.type.startsWith("image/")) {
+          if (file.size > 4 * 1024 * 1024) {
+            toast.info("Comprimindo imagem pesada...");
+            try {
+              const options = { maxSizeMB: 3.5, maxWidthOrHeight: 1920, useWebWorker: true };
+              const compressedBlob = await imageCompression(file, options);
+              file = new File([compressedBlob], file.name, { type: compressedBlob.type });
+            } catch (error) {
+              console.error("Erro ao comprimir imagem", error);
+            }
+          }
+        }
+        if (file.size > 4.2 * 1024 * 1024) {
+          throw new Error(
+            "O arquivo é maior que o limite suportado (4MB). Envie um arquivo menor.",
+          );
+        }
+
+        const form = new FormData();
+        form.append("apiKey", apiKey);
+        form.append("file", file);
+        form.append("filename", file.name);
+        form.append("contentType", file.type);
+        const res = await uploadFn({ data: form });
+        attachmentUrl = res.url;
+        attachmentType = file.type.includes("image")
+          ? "image"
+          : file.type.includes("video")
+            ? "video"
+            : file.type.includes("audio")
+              ? "audio"
+              : "file";
+      }
+
+      if (!reply.trim() && !attachmentUrl) {
+        throw new Error("Digite uma mensagem ou anexe um arquivo");
+      }
+
+      return sendMsgFn({
         data: {
           apiKey,
-          conversationId: selected!.id,
-          accountId: selected!.accountId,
+          conversationId: selected.id,
+          accountId: selected.accountId,
           message: reply,
+          attachmentUrl,
+          attachmentType,
         },
-      }),
+      });
+    },
     onSuccess: () => {
       setReply("");
+      setAttachment(null);
       msgsQ.refetch();
       convsQ.refetch();
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 300);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -748,97 +848,83 @@ function ChatPage({
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader
         title="Chat"
-        subtitle="Inbox WhatsApp"
+        subtitle="Fale com os clientes de todas as suas contas em um só lugar."
         right={
-          <div className="flex items-center gap-2">
-            {allAccounts && allAccounts.length > 1 && (
-              <div className="w-44">
-                <Select
-                  value={account?.id || ""}
-                  onValueChange={(v) => {
-                    onSwitchAccount?.(v);
-                  }}
+          <div className="flex items-center gap-4">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  className={`flex h-9 w-9 items-center justify-center rounded-md border border-white/10 ${
+                    awayMode ? "bg-indigo-500/20 text-indigo-400" : "bg-[#0b1416] text-slate-400"
+                  } hover:bg-white/5 hover:text-white transition-colors`}
+                  title="Modo Ausente (Auto-reply)"
                 >
-                  <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
-                    <SelectValue placeholder="Conta ZapFlow" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {allAccounts.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-slate-400 hover:text-white"
-              onClick={() => setSoundEnabled((prev) => !prev)}
-              title={soundEnabled ? "Desativar som de notificação" : "Ativar som de notificação"}
+                  <Umbrella className="h-4 w-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-80 border-white/10 bg-[#0b1416] p-4 text-white"
+                align="end"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="away-mode" className="text-sm font-medium">
+                      Modo Ausente
+                    </Label>
+                    <Switch id="away-mode" checked={awayMode} onCheckedChange={setAwayMode} />
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Responde automaticamente a novas mensagens quando ativado.
+                  </p>
+                  {awayMode && (
+                    <div className="space-y-2">
+                      <Label htmlFor="away-msg" className="text-xs text-slate-300">
+                        Mensagem de Resposta
+                      </Label>
+                      <Textarea
+                        id="away-msg"
+                        value={awayMessage}
+                        onChange={(e) => setAwayMessage(e.target.value)}
+                        className="h-24 resize-none border-white/10 bg-black/50 text-sm"
+                        placeholder="Ex: Olá! Estamos fora do horário..."
+                      />
+                    </div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <button
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-[#0b1416] text-slate-400 hover:bg-white/5 hover:text-white transition-colors"
+              title={soundEnabled ? "Desativar som do sistema" : "Ativar som do sistema"}
             >
-              {soundEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-            </Button>
-            <div className="w-44">
-              <Select
-                value={profileId}
-                onValueChange={(v) => {
-                  setProfileId(v);
-                  setAccountId("");
-                  setSelected(null);
-                }}
-              >
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
-                  <SelectValue placeholder="Perfil" />
-                </SelectTrigger>
-                <SelectContent>
-                  {profiles.map((p) => (
-                    <SelectItem key={p._id} value={p._id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="w-52">
-              <Select
-                value={accountId || "all"}
-                onValueChange={(v) => {
-                  setAccountId(v === "all" ? "" : v);
-                  setSelected(null);
-                }}
-                disabled={!profileId}
-              >
-                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
-                  <SelectValue placeholder="Todas as contas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas as contas</SelectItem>
-                  {profileAccounts.map((a) => {
-                    const unread = getUnreadCount(a._id);
-                    return (
-                      <SelectItem key={a._id} value={a._id}>
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span>
-                            {a.platform} · {a.displayName || a.username || a._id}
-                          </span>
-                          {unread > 0 && (
-                            <Badge
-                              variant="destructive"
-                              className="ml-2 h-4 min-w-4 items-center justify-center rounded-full p-0 px-1 text-[10px]"
-                            >
-                              {unread}
-                            </Badge>
-                          )}
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
+              {soundEnabled ? (
+                <Bell className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <BellOff className="h-4 w-4" />
+              )}
+            </button>
+
+            <Select
+              value={profileId}
+              onValueChange={(v) => {
+                setProfileId(v);
+                setAccountId("");
+                setSelected(null);
+              }}
+            >
+              <SelectTrigger className="h-9 w-44 border-white/10 bg-[#0b1416]">
+                <SelectValue placeholder="Perfil" />
+              </SelectTrigger>
+              <SelectContent>
+                {profiles.map((p) => (
+                  <SelectItem key={p._id} value={p._id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         }
       />
@@ -1197,7 +1283,45 @@ function ChatPage({
                     })()}
                   </div>
                 ) : (
-                  <>
+                  <div
+                    className={`flex flex-col gap-2 rounded-xl p-4 transition-colors ${
+                      isDragging
+                        ? "bg-emerald-500/10 border-2 border-dashed border-emerald-500/50"
+                        : "bg-[#0b1416]/50"
+                    }`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) setAttachment(file);
+                    }}
+                  >
+                    {attachment && (
+                      <div className="relative mb-2 w-fit">
+                        {attachment.type.startsWith("image/") ? (
+                          <img
+                            src={URL.createObjectURL(attachment)}
+                            alt="preview"
+                            className="h-24 w-24 rounded object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-24 w-24 items-center justify-center rounded bg-white/10 text-xs text-white p-2 text-center break-all">
+                            {attachment.name}
+                          </div>
+                        )}
+                        <button
+                          onClick={() => setAttachment(null)}
+                          className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white hover:bg-red-600 shadow-md"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
                     {isRecording ? (
                       <div className="flex w-full items-center gap-2">
                         <Button
@@ -1239,35 +1363,34 @@ function ChatPage({
                           type="file"
                           ref={fileRef}
                           className="hidden"
-                          onChange={handleFileChange}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) setAttachment(file);
+                          }}
                           accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mp3,.pdf,.doc,.docx,.xls,.xlsx,.txt"
                         />
                         <Button
                           onClick={() => fileRef.current?.click()}
-                          disabled={mediaMut.isPending}
+                          disabled={sendMut.isPending}
                           className="border border-white/10 bg-[#0b1416] px-3 text-slate-400 hover:bg-white/5 hover:text-white"
                           title="Anexar arquivo"
                         >
-                          {mediaMut.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Paperclip className="h-4 w-4" />
-                          )}
+                          <Paperclip className="h-4 w-4" />
                         </Button>
                         <Textarea
                           rows={2}
                           value={reply}
                           onChange={(e) => setReply(e.target.value)}
-                          placeholder="Escreva uma resposta…"
+                          placeholder="Escreva uma resposta… (Ou arraste uma imagem aqui)"
                           className="min-h-[52px] border-white/10 bg-[#0b1416]"
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                               e.preventDefault();
-                              if (reply.trim()) sendMut.mutate();
+                              if (reply.trim() || attachment) sendMut.mutate();
                             }
                           }}
                         />
-                        {reply.trim() ? (
+                        {reply.trim() || attachment ? (
                           <Button
                             onClick={() => sendMut.mutate()}
                             disabled={sendMut.isPending}
@@ -1294,7 +1417,7 @@ function ChatPage({
                         Enter para enviar, Shift + Enter para quebrar linha
                       </div>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
             </>
