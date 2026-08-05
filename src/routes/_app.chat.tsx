@@ -15,6 +15,8 @@ import {
   Wand2,
   Mic,
   Trash2,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 
@@ -172,6 +174,15 @@ function ChatPage({
   const [newPhone, setNewPhone] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest" | "unread">("newest");
 
+  const [uploading, setUploading] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    return localStorage.getItem("zapflow.soundEnabled") !== "false";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("zapflow.soundEnabled", String(soundEnabled));
+  }, [soundEnabled]);
+
   // Audio & File state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -195,13 +206,12 @@ function ChatPage({
   const queryClient = useQueryClient();
 
   const convsQ = useQuery({
-    queryKey: ["z", "convs", profileId, accountId],
+    queryKey: ["z", "convs", profileId],
     queryFn: () =>
       listConvsFn({
         data: {
           apiKey,
           profileId: profileId || undefined,
-          accountId: accountId || undefined,
           sortOrder: "desc",
           limit: 100,
         },
@@ -212,7 +222,14 @@ function ChatPage({
   const conversations: Conversation[] =
     (convsQ.data as { data?: Conversation[] } | undefined)?.data ?? [];
 
+  const getUnreadCount = (accId: string) => {
+    return conversations
+      .filter((c) => c.accountId === accId)
+      .reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+  };
+
   const playNotificationSound = () => {
+    if (!soundEnabled) return;
     try {
       const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContext) return;
@@ -755,6 +772,15 @@ function ChatPage({
                 </Select>
               </div>
             )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9 text-slate-400 hover:text-white"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              title={soundEnabled ? "Desativar som de notificação" : "Ativar som de notificação"}
+            >
+              {soundEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            </Button>
             <div className="w-44">
               <Select
                 value={profileId}
@@ -790,11 +816,26 @@ function ChatPage({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas as contas</SelectItem>
-                  {profileAccounts.map((a) => (
-                    <SelectItem key={a._id} value={a._id}>
-                      {a.platform} · {a.displayName || a.username || a._id}
-                    </SelectItem>
-                  ))}
+                  {profileAccounts.map((a) => {
+                    const unread = getUnreadCount(a._id);
+                    return (
+                      <SelectItem key={a._id} value={a._id}>
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span>
+                            {a.platform} · {a.displayName || a.username || a._id}
+                          </span>
+                          {unread > 0 && (
+                            <Badge
+                              variant="destructive"
+                              className="ml-2 h-4 min-w-4 items-center justify-center rounded-full p-0 px-1 text-[10px]"
+                            >
+                              {unread}
+                            </Badge>
+                          )}
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -866,6 +907,7 @@ function ChatPage({
               (() => {
                 const filtered = conversations
                   .filter((c) => {
+                    if (accountId && c.accountId !== accountId) return false;
                     if (!search.trim()) return true;
                     const q = search.toLowerCase();
                     return (
