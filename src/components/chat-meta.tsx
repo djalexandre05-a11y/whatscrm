@@ -21,6 +21,8 @@ import {
   Bell,
   BellRing,
   CornerUpLeft,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 
@@ -1780,6 +1782,7 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
   const [loading, setLoading] = useState(true);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [scale, setScale] = useState(1);
 
   const parts = text.split("|");
   const typeStr = parts[0];
@@ -1837,7 +1840,11 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
       ) : blobUrl ? (
         <div className="max-w-[240px]">
           {type === "image" && (
-            <Dialog>
+            <Dialog
+              onOpenChange={(open) => {
+                if (!open) setScale(1);
+              }}
+            >
               <DialogTrigger asChild>
                 <img
                   src={blobUrl}
@@ -1847,22 +1854,41 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
               </DialogTrigger>
               <DialogContent className="max-w-3xl bg-[#0b1416] border-white/10 p-0 overflow-hidden">
                 <div className="relative flex flex-col items-center justify-center p-4 bg-black">
-                  <img
-                    src={blobUrl}
-                    alt={caption || "Imagem Ampliada"}
-                    className="max-h-[80vh] object-contain rounded-lg"
-                  />
+                  <div className="overflow-auto max-h-[80vh] w-full flex items-center justify-center">
+                    <img
+                      src={blobUrl}
+                      alt={caption || "Imagem Ampliada"}
+                      className="max-h-[80vh] object-contain rounded-lg transition-transform duration-200"
+                      style={{ transform: `scale(${scale})` }}
+                    />
+                  </div>
                   <div className="mt-4 flex gap-4 w-full justify-between items-center bg-[#0f1b1e] p-3 rounded-lg border border-white/5">
                     <span className="text-sm text-slate-300 truncate">
                       {caption || "Imagem recebida"}
                     </span>
-                    <a
-                      href={blobUrl}
-                      download={caption || "imagem.jpg"}
-                      className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-[#0b1416] px-4 py-2 rounded-md font-semibold text-sm transition-colors"
-                    >
-                      Baixar Imagem
-                    </a>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => setScale((s) => Math.max(0.5, s - 0.25))}
+                        className="p-2 bg-white/5 hover:bg-white/10 rounded-md text-slate-300 transition-colors"
+                        title="Diminuir"
+                      >
+                        <ZoomOut className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setScale((s) => Math.min(3, s + 0.25))}
+                        className="p-2 bg-white/5 hover:bg-white/10 rounded-md text-slate-300 transition-colors"
+                        title="Aumentar"
+                      >
+                        <ZoomIn className="w-4 h-4" />
+                      </button>
+                      <a
+                        href={blobUrl}
+                        download={caption || "imagem.jpg"}
+                        className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-[#0b1416] px-4 py-2 rounded-md font-semibold text-sm transition-colors"
+                      >
+                        Baixar Imagem
+                      </a>
+                    </div>
                   </div>
                 </div>
               </DialogContent>
