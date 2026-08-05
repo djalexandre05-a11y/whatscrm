@@ -925,6 +925,44 @@ function ChatPage({
                 ))}
               </SelectContent>
             </Select>
+
+            <div className="w-52">
+              <Select
+                value={accountId || "all"}
+                onValueChange={(v) => {
+                  setAccountId(v === "all" ? "" : v);
+                  setSelected(null);
+                }}
+                disabled={!profileId}
+              >
+                <SelectTrigger className="h-9 border-white/10 bg-[#0b1416]">
+                  <SelectValue placeholder="Todas as contas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as contas</SelectItem>
+                  {profileAccounts.map((a) => {
+                    const unread = getUnreadCount(a._id);
+                    return (
+                      <SelectItem key={a._id} value={a._id}>
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span>
+                            {a.platform} · {a.displayName || a.username || a._id}
+                          </span>
+                          {unread > 0 && (
+                            <Badge
+                              variant="destructive"
+                              className="ml-2 h-4 min-w-4 items-center justify-center rounded-full p-0 px-1 text-[10px]"
+                            >
+                              {unread}
+                            </Badge>
+                          )}
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         }
       />
