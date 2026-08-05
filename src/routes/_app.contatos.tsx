@@ -86,8 +86,13 @@ function ContatosPage() {
 
   const removeAll = async () => {
     if (!user) return;
-    if (!window.confirm("Tem certeza que deseja apagar TODOS os seus contatos? Esta ação não pode ser desfeita.")) return;
-    
+    if (
+      !window.confirm(
+        "Tem certeza que deseja apagar TODOS os seus contatos? Esta ação não pode ser desfeita.",
+      )
+    )
+      return;
+
     const { error } = await supabase.from("user_contacts").delete().eq("user_id", user.id);
     if (!error) {
       setItems([]);
@@ -172,7 +177,7 @@ function ContatosPage() {
         seen.add(digits);
 
         const tagsRaw = tagIdx >= 0 ? cells[tagIdx] || "" : "";
-        
+
         const rowTags = tagsRaw
           .split(/(?:\||,|;|:::|\/)+/)
           .map((t) => t.replace(/^\*\s*/, "").trim());
@@ -279,7 +284,8 @@ function ContatosPage() {
             />
             <button
               onClick={() => {
-                const csv = "Nome,Telefone,Tags\nJoão Silva,5511999999999,cliente,vip\nMaria Souza,5511888888888,lead";
+                const csv =
+                  "Nome,Telefone,Tags\nJoão Silva,5511999999999,cliente,vip\nMaria Souza,5511888888888,lead";
                 const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement("a");

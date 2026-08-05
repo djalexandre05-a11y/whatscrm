@@ -9,22 +9,26 @@ Como o projeto é um SPA (Single Page Application) e utiliza o Supabase para bac
 ## 1. Preparação da VPS
 
 Acesse a sua VPS usando SSH:
+
 ```bash
 ssh root@IP_DA_SUA_VPS
 ```
 
 Atualize os pacotes do sistema:
+
 ```bash
 sudo apt update && sudo apt upgrade -y
 ```
 
 ### Instalar Node.js e NPM (para fazer o build, se for fazer na própria VPS)
+
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
 ### Instalar o Nginx (Servidor Web)
+
 ```bash
 sudo apt install -y nginx
 ```
@@ -36,6 +40,7 @@ sudo apt install -y nginx
 Você tem duas opções para gerar a "build" do seu sistema:
 
 ### Opção A: Fazer o build no seu computador local e enviar para a VPS
+
 1. No seu computador, abra o terminal na pasta do projeto e rode:
    ```bash
    npm run build
@@ -45,6 +50,7 @@ Você tem duas opções para gerar a "build" do seu sistema:
 4. Coloque os arquivos no diretório: `/var/www/zapflow` da VPS.
 
 ### Opção B: Clonar o repositório e fazer o build direto na VPS
+
 1. Na VPS, clone o seu repositório:
    ```bash
    git clone URL_DO_SEU_REPOSITORIO /var/www/zapflow
@@ -64,9 +70,10 @@ Você tem duas opções para gerar a "build" do seu sistema:
 
 ## 3. Configurando o Nginx
 
-Para o TanStack Router (e qualquer aplicação React SPA) funcionar corretamente, sempre que o usuário acessar uma URL diretamente (ex: `seu-dominio.com/login`), o Nginx precisa redirecioná-lo para o arquivo `index.html`. 
+Para o TanStack Router (e qualquer aplicação React SPA) funcionar corretamente, sempre que o usuário acessar uma URL diretamente (ex: `seu-dominio.com/login`), o Nginx precisa redirecioná-lo para o arquivo `index.html`.
 
 1. Crie o arquivo de configuração do Nginx:
+
    ```bash
    sudo nano /etc/nginx/sites-available/zapflow
    ```
@@ -80,8 +87,8 @@ Para o TanStack Router (e qualquer aplicação React SPA) funcionar corretamente
 
        # Se você enviou os arquivos do /dist direto: root /var/www/zapflow;
        # Se você rodou o build na VPS: root /var/www/zapflow/dist;
-       root /var/www/zapflow/dist; 
-       
+       root /var/www/zapflow/dist;
+
        index index.html;
 
        location / {
@@ -97,14 +104,17 @@ Para o TanStack Router (e qualquer aplicação React SPA) funcionar corretamente
        }
    }
    ```
-   *Para salvar no nano, aperte `CTRL + O`, depois `ENTER`, e `CTRL + X` para sair.*
+
+   _Para salvar no nano, aperte `CTRL + O`, depois `ENTER`, e `CTRL + X` para sair._
 
 3. Ative o site criando um atalho na pasta `sites-enabled`:
+
    ```bash
    sudo ln -s /etc/nginx/sites-available/zapflow /etc/nginx/sites-enabled/
    ```
 
 4. Verifique se a sintaxe do Nginx está correta e sem erros:
+
    ```bash
    sudo nginx -t
    ```
@@ -121,6 +131,7 @@ Para o TanStack Router (e qualquer aplicação React SPA) funcionar corretamente
 Para não ficar com o aviso de "Não Seguro" e garantir a privacidade, instale o SSL gratuito.
 
 1. Instale o Certbot:
+
    ```bash
    sudo apt install -y certbot python3-certbot-nginx
    ```
@@ -129,13 +140,13 @@ Para não ficar com o aviso de "Não Seguro" e garantir a privacidade, instale o
    ```bash
    sudo certbot --nginx -d seu-dominio.com -d www.seu-dominio.com
    ```
-   *Responda as perguntas (email, termos) e o HTTPS será ativado.*
+   _Responda as perguntas (email, termos) e o HTTPS será ativado._
 
 ---
 
 ## Alternativa: Deploy usando Docker e Docker Compose
 
-Se você prefere empacotar toda a aplicação em um container Docker, eu já criei os arquivos necessários (`Dockerfile`, `docker-compose.yml`, `nginx.conf` e `.dockerignore`). 
+Se você prefere empacotar toda a aplicação em um container Docker, eu já criei os arquivos necessários (`Dockerfile`, `docker-compose.yml`, `nginx.conf` e `.dockerignore`).
 
 Para rodar via Docker na VPS:
 
@@ -158,4 +169,5 @@ Para rodar via Docker na VPS:
 ---
 
 ## Pronto! 🚀
+
 Agora é só acessar o seu domínio (ou IP da VPS) e o ZapFlow estará funcionando com o deploy em produção. Sempre que for fazer atualizações futuras, caso use a forma tradicional, basta gerar um novo `npm run build`; e se usar o Docker, basta rodar `docker compose up -d --build`.

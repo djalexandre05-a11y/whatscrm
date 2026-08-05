@@ -8,7 +8,7 @@ export const INTERACTIVE_LIMITS = {
   list: { buttonLabel: 20, sections: 10, itemsPerSection: 10, itemTitle: 24, itemDescription: 72 },
 };
 
-const META_API_VERSION = 'v23.0'; // updated to match their graph.facebook.com/v23.0 url
+const META_API_VERSION = "v23.0"; // updated to match their graph.facebook.com/v23.0 url
 const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`;
 
 export interface MetaPhoneInfo {
@@ -38,9 +38,7 @@ export interface VerifyPhoneNumberArgs {
   accessToken: string;
 }
 
-export async function verifyPhoneNumber(
-  args: VerifyPhoneNumberArgs
-): Promise<MetaPhoneInfo> {
+export async function verifyPhoneNumber(args: VerifyPhoneNumberArgs): Promise<MetaPhoneInfo> {
   const { phoneNumberId, accessToken } = args;
   const url = `${META_API_BASE}/${phoneNumberId}?fields=id,display_phone_number,verified_name,quality_rating`;
   const response = await fetch(url, {
@@ -64,17 +62,17 @@ export interface RegisterPhoneNumberResult {
 }
 
 export async function registerPhoneNumber(
-  args: RegisterPhoneNumberArgs
+  args: RegisterPhoneNumberArgs,
 ): Promise<RegisterPhoneNumberResult> {
   const { phoneNumberId, accessToken, pin } = args;
   const url = `${META_API_BASE}/${phoneNumberId}/register`;
   const response = await fetch(url, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ messaging_product: 'whatsapp', pin }),
+    body: JSON.stringify({ messaging_product: "whatsapp", pin }),
   });
 
   if (response.ok) {
@@ -84,7 +82,9 @@ export async function registerPhoneNumber(
   let data: { error?: { message?: string; code?: number; error_subcode?: number } } = {};
   try {
     data = await response.json();
-  } catch {}
+  } catch (err) {
+    // ignore JSON parse errors
+  }
   const message = data.error?.message ?? `Meta API error: ${response.status}`;
   if (/already.*registered/i.test(message)) {
     return { success: true, alreadyRegistered: true };
@@ -97,13 +97,11 @@ export interface SubscribeWabaToAppArgs {
   accessToken: string;
 }
 
-export async function subscribeWabaToApp(
-  args: SubscribeWabaToAppArgs
-): Promise<void> {
+export async function subscribeWabaToApp(args: SubscribeWabaToAppArgs): Promise<void> {
   const { wabaId, accessToken } = args;
   const url = `${META_API_BASE}/${wabaId}/subscribed_apps`;
   const response = await fetch(url, {
-    method: 'POST',
+    method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {

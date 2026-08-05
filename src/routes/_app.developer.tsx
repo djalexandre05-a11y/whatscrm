@@ -84,8 +84,7 @@ function DeveloperPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (name: string) =>
-      createFn({ data: { userId: user!.id, name } }),
+    mutationFn: (name: string) => createFn({ data: { userId: user!.id, name } }),
     onSuccess: (res: any) => {
       setFreshKey(res.plain);
       setIsCreateOpen(false);
@@ -97,8 +96,7 @@ function DeveloperPage() {
   });
 
   const revokeMutation = useMutation({
-    mutationFn: (keyId: string) =>
-      revokeFn({ data: { userId: user!.id, keyId } }),
+    mutationFn: (keyId: string) => revokeFn({ data: { userId: user!.id, keyId } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["sdk-keys"] });
       toast.success("API Key revogada.");
@@ -151,7 +149,6 @@ function DeveloperPage() {
 
       <div className="flex-1 overflow-y-auto p-6">
         <div className="mx-auto max-w-4xl space-y-6">
-
           {/* ── Fresh Key Banner ── */}
           {freshKey && (
             <div className="relative overflow-hidden rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-4 shadow-lg shadow-emerald-500/10">
@@ -224,7 +221,8 @@ function DeveloperPage() {
                 <div>
                   <h3 className="text-base font-semibold text-slate-100">Chaves Ativas</h3>
                   <p className="text-xs text-slate-400">
-                    Use essas chaves para integrar o ZapFlow com CRMs, n8n, Zapier ou qualquer sistema externo.
+                    Use essas chaves para integrar o ZapFlow com CRMs, n8n, Zapier ou qualquer
+                    sistema externo.
                   </p>
                 </div>
                 <Button
@@ -248,9 +246,7 @@ function DeveloperPage() {
                     <div className="rounded-full bg-emerald-500/10 p-4">
                       <Terminal className="h-6 w-6 text-emerald-400" />
                     </div>
-                    <p className="text-sm text-slate-400">
-                      Nenhuma API Key gerada ainda.
-                    </p>
+                    <p className="text-sm text-slate-400">Nenhuma API Key gerada ainda.</p>
                     <Button
                       size="sm"
                       className="gap-1 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
@@ -273,13 +269,8 @@ function DeveloperPage() {
                     </thead>
                     <tbody className="divide-y divide-white/5">
                       {keys.map((k) => (
-                        <tr
-                          key={k.id}
-                          className="transition hover:bg-white/[0.02]"
-                        >
-                          <td className="px-4 py-3 font-medium text-slate-200">
-                            {k.name}
-                          </td>
+                        <tr key={k.id} className="transition hover:bg-white/[0.02]">
+                          <td className="px-4 py-3 font-medium text-slate-200">{k.name}</td>
                           <td className="px-4 py-3">
                             <code className="rounded bg-white/5 px-2 py-0.5 font-mono text-xs text-emerald-400">
                               {k.key_prefix}••••••••••••
@@ -320,8 +311,8 @@ function DeveloperPage() {
               {/* Info box */}
               <div className="rounded-lg border border-white/5 bg-white/[0.02] p-3.5 text-xs text-slate-400 leading-relaxed">
                 <span className="font-semibold text-slate-300">🔒 Segurança: </span>
-                As chaves são armazenadas como hash SHA-256 — nem você, nem nós conseguimos visualizá-las depois de geradas.
-                Se perder uma chave, revogue e gere uma nova.
+                As chaves são armazenadas como hash SHA-256 — nem você, nem nós conseguimos
+                visualizá-las depois de geradas. Se perder uma chave, revogue e gere uma nova.
               </div>
             </div>
           )}
@@ -341,17 +332,16 @@ function DeveloperPage() {
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Headers obrigatórios em todas as requisições
                 </p>
-                {[
-                  "Authorization: Bearer SUA_API_KEY",
-                  "Content-Type: application/json",
-                ].map((h) => (
-                  <div
-                    key={h}
-                    className="flex items-center justify-between rounded-lg border border-white/5 bg-black/20 px-3 py-2"
-                  >
-                    <code className="font-mono text-xs text-slate-300">{h}</code>
-                  </div>
-                ))}
+                {["Authorization: Bearer SUA_API_KEY", "Content-Type: application/json"].map(
+                  (h) => (
+                    <div
+                      key={h}
+                      className="flex items-center justify-between rounded-lg border border-white/5 bg-black/20 px-3 py-2"
+                    >
+                      <code className="font-mono text-xs text-slate-300">{h}</code>
+                    </div>
+                  ),
+                )}
               </div>
 
               {/* Endpoint 1 */}
@@ -360,9 +350,24 @@ function DeveloperPage() {
                 path="/api/public/sdk/send-text"
                 description="Envia uma mensagem de texto livre para qualquer número WhatsApp."
                 fields={[
-                  { name: "phone_number_id", required: true, type: "string", desc: "Phone Number ID da sua conta Meta" },
-                  { name: "to", required: true, type: "string", desc: "Número do destinatário (ex: +5511999999999)" },
-                  { name: "message", required: true, type: "string", desc: "Conteúdo da mensagem de texto" },
+                  {
+                    name: "phone_number_id",
+                    required: true,
+                    type: "string",
+                    desc: "Phone Number ID da sua conta Meta",
+                  },
+                  {
+                    name: "to",
+                    required: true,
+                    type: "string",
+                    desc: "Número do destinatário (ex: +5511999999999)",
+                  },
+                  {
+                    name: "message",
+                    required: true,
+                    type: "string",
+                    desc: "Conteúdo da mensagem de texto",
+                  },
                 ]}
                 curl={curlText}
                 response={curlResponse}
@@ -376,12 +381,37 @@ function DeveloperPage() {
                 path="/api/public/sdk/send-template"
                 description="Envia um template WhatsApp pré-aprovado pela Meta."
                 fields={[
-                  { name: "phone_number_id", required: true, type: "string", desc: "Phone Number ID da sua conta Meta" },
+                  {
+                    name: "phone_number_id",
+                    required: true,
+                    type: "string",
+                    desc: "Phone Number ID da sua conta Meta",
+                  },
                   { name: "to", required: true, type: "string", desc: "Número do destinatário" },
-                  { name: "template_name", required: true, type: "string", desc: "Nome do template (snake_case)" },
-                  { name: "language", required: false, type: "string", desc: 'Código de idioma (padrão: "pt_BR")' },
-                  { name: "variables", required: false, type: "string[]", desc: "Array de variáveis do corpo ({{1}}, {{2}}...)" },
-                  { name: "components", required: false, type: "array", desc: "Componentes completos (sobrepõe variables)" },
+                  {
+                    name: "template_name",
+                    required: true,
+                    type: "string",
+                    desc: "Nome do template (snake_case)",
+                  },
+                  {
+                    name: "language",
+                    required: false,
+                    type: "string",
+                    desc: 'Código de idioma (padrão: "pt_BR")',
+                  },
+                  {
+                    name: "variables",
+                    required: false,
+                    type: "string[]",
+                    desc: "Array de variáveis do corpo ({{1}}, {{2}}...)",
+                  },
+                  {
+                    name: "components",
+                    required: false,
+                    type: "array",
+                    desc: "Componentes completos (sobrepõe variables)",
+                  },
                 ]}
                 curl={curlTemplate}
                 response={curlResponse}
@@ -418,7 +448,8 @@ function DeveloperPage() {
               />
             </div>
             <p className="text-xs text-slate-500">
-              A chave será exibida <strong className="text-slate-400">apenas uma vez</strong> após a criação.
+              A chave será exibida <strong className="text-slate-400">apenas uma vez</strong> após a
+              criação.
             </p>
           </div>
           <DialogFooter>
@@ -503,9 +534,7 @@ function EndpointCard({
               >
                 <div>
                   <code className="text-xs text-emerald-400">{f.name}</code>
-                  {f.required && (
-                    <span className="ml-1 text-rose-400 text-xs">*</span>
-                  )}
+                  {f.required && <span className="ml-1 text-rose-400 text-xs">*</span>}
                   <span className="ml-2 text-xs text-slate-500">{f.type}</span>
                 </div>
                 <span className="text-right text-xs text-slate-500 max-w-[180px]">{f.desc}</span>

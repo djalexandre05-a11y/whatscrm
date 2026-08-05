@@ -305,7 +305,9 @@ export const sendConversationTemplate = createServerFn({ method: "POST" })
         ...(data.templateParams?.length ? { templateParams: data.templateParams } : {}),
         ...(data.headerMedia ? { headerMedia: data.headerMedia } : {}),
         ...(data.template ? { template: data.template } : {}),
-        ...(data.attachmentUrl ? { attachmentUrl: data.attachmentUrl, attachmentType: data.attachmentType || "image" } : {}),
+        ...(data.attachmentUrl
+          ? { attachmentUrl: data.attachmentUrl, attachmentType: data.attachmentType || "image" }
+          : {}),
       }),
     });
   });

@@ -1,20 +1,19 @@
-
 const fs = require("fs");
 let content = fs.readFileSync("src/routes/_app.crm.tsx", "utf-8");
 
 content = content.replace(
   `import { Loader2, MessageCircle, Send } from "lucide-react";`,
-  `import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";`
+  `import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";`,
 );
 
 content = content.replace(
   `import { getCrmContacts, updateCrmContactStage } from "@/lib/crm.functions";`,
-  `import { getCrmContacts, updateCrmContactStage, deleteCrmContact } from "@/lib/crm.functions";`
+  `import { getCrmContacts, updateCrmContactStage, deleteCrmContact } from "@/lib/crm.functions";`,
 );
 
 content = content.replace(
   `const updateStageFn = useServerFn(updateCrmContactStage);`,
-  `const updateStageFn = useServerFn(updateCrmContactStage);\n  const deleteFn = useServerFn(deleteCrmContact);`
+  `const updateStageFn = useServerFn(updateCrmContactStage);\n  const deleteFn = useServerFn(deleteCrmContact);`,
 );
 
 const deleteMutCode = `
@@ -32,12 +31,12 @@ const deleteMutCode = `
 
 content = content.replace(
   `const [localData, setLocalData] = useState<any[]>([]);`,
-  deleteMutCode + `\n  const [localData, setLocalData] = useState<any[]>([]);`
+  deleteMutCode + `\n  const [localData, setLocalData] = useState<any[]>([]);`,
 );
 
 content = content.replace(
   `<div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">`,
-  `<div className="absolute top-2 right-2 flex items-center gap-1">`
+  `<div className="absolute top-2 right-2 flex items-center gap-1">`,
 );
 
 const newButtons = `
@@ -86,10 +85,7 @@ const newButtons = `
                                 </Button>
 `;
 
-content = content.replace(
-  /<Popover open={replyingTo === contact\.id}.*?<\/Popover>/s,
-  newButtons
-);
+content = content.replace(/<Popover open={replyingTo === contact\.id}.*?<\/Popover>/s, newButtons);
 
 fs.writeFileSync("src/routes/_app.crm.tsx", content);
 console.log("Success");

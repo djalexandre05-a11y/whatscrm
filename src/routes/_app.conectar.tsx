@@ -268,7 +268,7 @@ function ConnectModal({
           wabaId: wabaId.trim(),
           phoneNumberId: phoneNumberId.trim(),
           pin: pin.trim() || undefined,
-          verifyToken: verifyToken.trim() || undefined
+          verifyToken: verifyToken.trim() || undefined,
         },
       });
     },
@@ -298,9 +298,7 @@ function ConnectModal({
         let list = stored ? JSON.parse(stored) : [];
         list = list.map((a: any) => ({ ...a, active: false }));
 
-        list = list.filter(
-          (a: any) => a.id !== id && a.phoneNumberId !== phoneNumberId
-        );
+        list = list.filter((a: any) => a.id !== id && a.phoneNumberId !== phoneNumberId);
         list.push(newAccount);
 
         localStorage.setItem("zapflow.accounts", JSON.stringify(list));
@@ -360,145 +358,198 @@ function ConnectModal({
 
         {/* --- Content Area --- */}
         <div className="mt-6 flex-1 overflow-y-auto min-h-[300px]">
-            <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5">
-              {/* Progress Bar */}
-              <div className="mb-4 flex items-center justify-between shrink-0">
-                <div className="flex gap-2 w-1/3">
-                  <div className={`h-1.5 w-full rounded-full ${step >= 1 ? "bg-emerald-500" : "bg-white/10"}`} />
-                  <div className={`h-1.5 w-full rounded-full ${step >= 2 ? "bg-emerald-500" : "bg-white/10"}`} />
-                  <div className={`h-1.5 w-full rounded-full ${step >= 3 ? "bg-emerald-500" : "bg-white/10"}`} />
-                </div>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-500">
-                  <BookOpen className="h-4 w-4" /> PASSO {step} DE 3
-                </div>
+          <div className="flex flex-col h-full rounded-xl border border-white/5 bg-[#0f1719] p-5">
+            {/* Progress Bar */}
+            <div className="mb-4 flex items-center justify-between shrink-0">
+              <div className="flex gap-2 w-1/3">
+                <div
+                  className={`h-1.5 w-full rounded-full ${step >= 1 ? "bg-emerald-500" : "bg-white/10"}`}
+                />
+                <div
+                  className={`h-1.5 w-full rounded-full ${step >= 2 ? "bg-emerald-500" : "bg-white/10"}`}
+                />
+                <div
+                  className={`h-1.5 w-full rounded-full ${step >= 3 ? "bg-emerald-500" : "bg-white/10"}`}
+                />
               </div>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-500">
+                <BookOpen className="h-4 w-4" /> PASSO {step} DE 3
+              </div>
+            </div>
 
-              <div className="flex-1 overflow-y-auto">
-                {step === 1 && (
-                  <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-4">Criar Aplicação Meta Developer</h3>
-                    <ul className="space-y-4 text-sm text-slate-300">
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
-                        <p>Acesse o <a href="https://developers.facebook.com" target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">Meta for Developers Portal</a> e faça login com sua conta do Facebook.</p>
-                      </li>
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
-                        <p>Clique em <strong>Criar App</strong> no canto superior direito do console.</p>
-                      </li>
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
-                        <p>Selecione <strong>Business</strong> como tipo de aplicação, preencha o nome e email.</p>
-                      </li>
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">4</span>
-                        <p>Localize o produto <strong>WhatsApp</strong> no catálogo e clique em <strong>Configurar</strong>.</p>
-                      </li>
-                    </ul>
-                  </div>
-                )}
-                {step === 2 && (
-                  <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-4">Gerar Token de Acesso</h3>
-                    <ul className="space-y-4 text-sm text-slate-300">
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
-                        <p>No menu lateral, acesse <strong>WhatsApp &gt; API Setup</strong>.</p>
-                      </li>
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
-                        <p>Copie seu <strong>Access Token</strong> (temporário ou permanente do System User).</p>
-                      </li>
-                      <li className="flex gap-3">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
-                        <p>Copie o <strong>Phone Number ID</strong> e o <strong>WABA ID</strong> da mesma página.</p>
-                      </li>
-                    </ul>
-                  </div>
-                )}
-                {step === 3 && (
-                  <div className="space-y-4">
-                    <h3 className="text-base font-bold text-slate-100 mb-2">Inserir Credenciais</h3>
-                    <p className="text-xs text-slate-400 mb-4">Cole as chaves obtidas no portal da Meta.</p>
+            <div className="flex-1 overflow-y-auto">
+              {step === 1 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-slate-100 mb-4">
+                    Criar Aplicação Meta Developer
+                  </h3>
+                  <ul className="space-y-4 text-sm text-slate-300">
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        1
+                      </span>
+                      <p>
+                        Acesse o{" "}
+                        <a
+                          href="https://developers.facebook.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-400 hover:underline"
+                        >
+                          Meta for Developers Portal
+                        </a>{" "}
+                        e faça login com sua conta do Facebook.
+                      </p>
+                    </li>
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        2
+                      </span>
+                      <p>
+                        Clique em <strong>Criar App</strong> no canto superior direito do console.
+                      </p>
+                    </li>
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        3
+                      </span>
+                      <p>
+                        Selecione <strong>Business</strong> como tipo de aplicação, preencha o nome
+                        e email.
+                      </p>
+                    </li>
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        4
+                      </span>
+                      <p>
+                        Localize o produto <strong>WhatsApp</strong> no catálogo e clique em{" "}
+                        <strong>Configurar</strong>.
+                      </p>
+                    </li>
+                  </ul>
+                </div>
+              )}
+              {step === 2 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-slate-100 mb-4">Gerar Token de Acesso</h3>
+                  <ul className="space-y-4 text-sm text-slate-300">
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        1
+                      </span>
+                      <p>
+                        No menu lateral, acesse <strong>WhatsApp &gt; API Setup</strong>.
+                      </p>
+                    </li>
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        2
+                      </span>
+                      <p>
+                        Copie seu <strong>Access Token</strong> (temporário ou permanente do System
+                        User).
+                      </p>
+                    </li>
+                    <li className="flex gap-3">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">
+                        3
+                      </span>
+                      <p>
+                        Copie o <strong>Phone Number ID</strong> e o <strong>WABA ID</strong> da
+                        mesma página.
+                      </p>
+                    </li>
+                  </ul>
+                </div>
+              )}
+              {step === 3 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-bold text-slate-100 mb-2">Inserir Credenciais</h3>
+                  <p className="text-xs text-slate-400 mb-4">
+                    Cole as chaves obtidas no portal da Meta.
+                  </p>
 
-                    <div className="space-y-3">
+                  <div className="space-y-3">
+                    <Field
+                      label="Access Token"
+                      value={accessToken}
+                      set={setAccessToken}
+                      placeholder="EAABsbCS…"
+                      type="password"
+                      required
+                    />
+                    <div className="grid grid-cols-2 gap-3">
                       <Field
-                        label="Access Token"
-                        value={accessToken}
-                        set={setAccessToken}
-                        placeholder="EAABsbCS…"
-                        type="password"
+                        label="WABA ID"
+                        value={wabaId}
+                        set={setWabaId}
+                        placeholder="123456789012345"
                         required
                       />
+                      <Field
+                        label="Phone Number ID"
+                        value={phoneNumberId}
+                        set={setPhoneNumberId}
+                        placeholder="987654321098765"
+                        required
+                      />
+                    </div>
+
+                    <div className="pt-2 border-t border-white/5 mt-4">
+                      <h4 className="text-xs font-medium text-slate-300 mb-3">
+                        Registro Automático (Opcional)
+                      </h4>
                       <div className="grid grid-cols-2 gap-3">
                         <Field
-                          label="WABA ID"
-                          value={wabaId}
-                          set={setWabaId}
-                          placeholder="123456789012345"
-                          required
+                          label="PIN (Two-Step)"
+                          value={pin}
+                          set={setPin}
+                          placeholder="6 dígitos"
+                          type="password"
                         />
                         <Field
-                          label="Phone Number ID"
-                          value={phoneNumberId}
-                          set={setPhoneNumberId}
-                          placeholder="987654321098765"
-                          required
+                          label="Verify Token"
+                          value={verifyToken}
+                          set={setVerifyToken}
+                          placeholder="Token webhook"
+                          type="password"
                         />
-                      </div>
-
-                      <div className="pt-2 border-t border-white/5 mt-4">
-                        <h4 className="text-xs font-medium text-slate-300 mb-3">Registro Automático (Opcional)</h4>
-                        <div className="grid grid-cols-2 gap-3">
-                          <Field
-                            label="PIN (Two-Step)"
-                            value={pin}
-                            set={setPin}
-                            placeholder="6 dígitos"
-                            type="password"
-                          />
-                          <Field
-                            label="Verify Token"
-                            value={verifyToken}
-                            set={setVerifyToken}
-                            placeholder="Token webhook"
-                            type="password"
-                          />
-                        </div>
                       </div>
                     </div>
                   </div>
-                )}
-              </div>
-
-              {/* Wizard Footer */}
-              <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4 shrink-0">
-                <button
-                  onClick={() => setStep(step - 1)}
-                  disabled={step === 1 || mutation.isPending}
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
-                >
-                  Anterior
-                </button>
-                {step < 3 ? (
-                  <button
-                    onClick={() => setStep(step + 1)}
-                    className="rounded-lg border border-emerald-500/30 text-emerald-400 px-4 py-2 text-sm font-medium hover:bg-emerald-500/10 transition-colors"
-                  >
-                    Próximo Passo
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => mutation.mutate()}
-                    disabled={mutation.isPending || !isStepValid()}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-2 text-sm font-bold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50 transition-colors"
-                  >
-                    {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {initial ? "Salvar Alterações" : "Conectar Conta"}
-                  </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
+
+            {/* Wizard Footer */}
+            <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-4 shrink-0">
+              <button
+                onClick={() => setStep(step - 1)}
+                disabled={step === 1 || mutation.isPending}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+              >
+                Anterior
+              </button>
+              {step < 3 ? (
+                <button
+                  onClick={() => setStep(step + 1)}
+                  className="rounded-lg border border-emerald-500/30 text-emerald-400 px-4 py-2 text-sm font-medium hover:bg-emerald-500/10 transition-colors"
+                >
+                  Próximo Passo
+                </button>
+              ) : (
+                <button
+                  onClick={() => mutation.mutate()}
+                  disabled={mutation.isPending || !isStepValid()}
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-6 py-2 text-sm font-bold text-[#0b1416] hover:bg-emerald-400 disabled:opacity-50 transition-colors"
+                >
+                  {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {initial ? "Salvar Alterações" : "Conectar Conta"}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

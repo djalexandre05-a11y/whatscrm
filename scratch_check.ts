@@ -22,7 +22,9 @@ async function inspectEverything() {
   console.log("Incoming data:", JSON.stringify(incoming, null, 2));
 
   console.log("\n=== 3. Connected Meta Accounts ===");
-  const { data: accounts } = await supabase.from("user_meta_accounts").select("id, name, phone_number_id, user_id, active");
+  const { data: accounts } = await supabase
+    .from("user_meta_accounts")
+    .select("id, name, phone_number_id, user_id, active");
   console.log("Accounts:", accounts);
 }
 

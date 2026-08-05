@@ -9,19 +9,13 @@ export const Route = createFileRoute("/api/public/sdk/send-text")({
         const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
 
         if (!bearerToken) {
-          return Response.json(
-            { error: "Unauthorized — Bearer token required" },
-            { status: 401 },
-          );
+          return Response.json({ error: "Unauthorized — Bearer token required" }, { status: 401 });
         }
 
         const { validateSdkKey } = await import("@/lib/sdk-auth.server");
         const auth = await validateSdkKey(bearerToken);
         if (!auth) {
-          return Response.json(
-            { error: "Unauthorized — Invalid API Key" },
-            { status: 401 },
-          );
+          return Response.json({ error: "Unauthorized — Invalid API Key" }, { status: 401 });
         }
 
         // ── 2. Parse body ─────────────────────────────────────────────────
@@ -98,9 +92,7 @@ export const Route = createFileRoute("/api/public/sdk/send-text")({
           if (!metaRes.ok) {
             return Response.json(
               {
-                error:
-                  metaBody?.error?.message ||
-                  `Meta API error (${metaRes.status})`,
+                error: metaBody?.error?.message || `Meta API error (${metaRes.status})`,
               },
               { status: 422 },
             );
@@ -122,10 +114,7 @@ export const Route = createFileRoute("/api/public/sdk/send-text")({
 
           return Response.json({ status: "success", message_id });
         } catch (err: any) {
-          return Response.json(
-            { error: err?.message ?? "Unexpected error" },
-            { status: 500 },
-          );
+          return Response.json({ error: err?.message ?? "Unexpected error" }, { status: 500 });
         }
       },
     },

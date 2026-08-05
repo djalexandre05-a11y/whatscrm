@@ -72,7 +72,9 @@ export function Card({
     <section className="premium-card p-5">
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between">
-          {title && <h2 className="text-sm font-semibold tracking-tight text-slate-200">{title}</h2>}
+          {title && (
+            <h2 className="text-sm font-semibold tracking-tight text-slate-200">{title}</h2>
+          )}
           {action}
         </div>
       )}
@@ -97,7 +99,9 @@ export function EmptyState({
           {icon}
         </div>
         <h3 className="mt-5 text-lg font-semibold tracking-tight text-slate-100">{title}</h3>
-        <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">{description}</p>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">
+          {description}
+        </p>
       </div>
     </div>
   );

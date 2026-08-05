@@ -95,7 +95,7 @@ export const syncCrmContact = createServerFn()
           })
           .select("id")
           .single();
-        
+
         defaultStage = newCol ? newCol.id : "novos"; // fallback safety
       }
 
@@ -200,7 +200,7 @@ export const deleteCrmColumn = createServerFn()
       .delete()
       .eq("id", id)
       .eq("user_id", userId);
-      
+
     if (error) throw new Error(error.message);
     return { success: true };
   });
@@ -217,4 +217,3 @@ export const clearCrmColumnContacts = createServerFn()
     if (error) throw new Error(error.message);
     return { success: true };
   });
-

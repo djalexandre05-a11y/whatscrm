@@ -1,4 +1,3 @@
-
 const fs = require("fs");
 const content = `import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

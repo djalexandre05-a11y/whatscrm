@@ -46,7 +46,7 @@ async function testWebhook() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    
+
     console.log("Vercel responded with HTTP", res.status);
     const text = await res.text();
     console.log("Response body:", text);

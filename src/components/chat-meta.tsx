@@ -120,7 +120,6 @@ export function ChatMeta({
 
   const profilePicRef = useRef<HTMLInputElement>(null);
 
-
   const profileQ = useQuery({
     queryKey: ["meta-business-profile", phoneNumberId],
     queryFn: () => getProfileFn({ data: { accessToken, phoneNumberId } }),
@@ -138,7 +137,10 @@ export function ChatMeta({
       0,
     );
 
-    if (prevTotalIncomingRef.current !== -1 && currentTotalIncoming > prevTotalIncomingRef.current) {
+    if (
+      prevTotalIncomingRef.current !== -1 &&
+      currentTotalIncoming > prevTotalIncomingRef.current
+    ) {
       setIsRinging(true);
       try {
         const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -160,7 +162,9 @@ export function ChatMeta({
           osc.start();
           osc.stop(ctx.currentTime + 0.2);
         }
-      } catch (err) {}
+      } catch (err) {
+        // ignore audio errors
+      }
       setTimeout(() => setIsRinging(false), 3000);
     }
     prevTotalIncomingRef.current = currentTotalIncoming;
@@ -258,8 +262,12 @@ export function ChatMeta({
   // Keep refs up-to-date so the polling closure always reads the latest values
   const userRef = useRef(user);
   const accountRef = useRef(account);
-  useEffect(() => { userRef.current = user; }, [user]);
-  useEffect(() => { accountRef.current = account; }, [account]);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
 
   // Poll incoming messages every 5s
   useEffect(() => {
@@ -286,8 +294,9 @@ export function ChatMeta({
         if (currentUser?.id && currentAccount?.phoneNumberId) {
           for (const r of rows) {
             const isOut = r.wa_message_id.startsWith("OUT_");
-            const isError = r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
-            
+            const isError =
+              r.message_text?.startsWith("[ERRO") || r.from_name === "Sistema (Erro Meta)";
+
             if (!isError) {
               const phone = r.from_number.replace(/\D/g, "");
               const isOpen = selectedIdRef.current === phone;
@@ -296,9 +305,10 @@ export function ChatMeta({
                   accountId: currentAccount.phoneNumberId,
                   userId: currentUser.id,
                   phone: phone,
-                  name: r.from_name && r.from_name !== "Sistema (Erro Meta)" ? r.from_name : undefined,
+                  name:
+                    r.from_name && r.from_name !== "Sistema (Erro Meta)" ? r.from_name : undefined,
                   isIncoming: !isOut,
-                  unreadIncrement: (isOpen || isOut) ? 0 : 1,
+                  unreadIncrement: isOpen || isOut ? 0 : 1,
                 },
               }).catch(console.error);
             }
@@ -322,7 +332,10 @@ export function ChatMeta({
               const isOpen = selectedIdRef.current === phone;
               map.set(phone, {
                 ...existing,
-                name: existing.name === existing.id && r.from_name !== "Sistema (Erro Meta)" ? r.from_name || existing.name : existing.name,
+                name:
+                  existing.name === existing.id && r.from_name !== "Sistema (Erro Meta)"
+                    ? r.from_name || existing.name
+                    : existing.name,
                 messages: [...existing.messages, msg].sort(
                   (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
                 ),
@@ -404,7 +417,11 @@ export function ChatMeta({
   };
 
   const clearAllConvs = () => {
-    if (confirm("Tem certeza que deseja apagar TODAS as conversas do histórico local? Essa ação não pode ser desfeita.")) {
+    if (
+      confirm(
+        "Tem certeza que deseja apagar TODAS as conversas do histórico local? Essa ação não pode ser desfeita.",
+      )
+    ) {
       setConvs([]);
       setSelectedId(null);
     }
@@ -645,7 +662,7 @@ export function ChatMeta({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      
+
       const { default: Recorder } = await import("opus-recorder");
       const recorder = new Recorder({
         encoderPath: "/opus/encoderWorker.min.js",
@@ -654,7 +671,7 @@ export function ChatMeta({
         encoderSampleRate: 48000,
         streamPages: false, // one callback with the complete file on stop
       });
-      
+
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (bytes: Uint8Array) => {
@@ -1156,9 +1173,15 @@ export function ChatMeta({
             </div>
 
             <div className="flex items-center justify-between mt-2">
-              <div className="text-[11px] text-slate-500">{filtered.length} conversa(s) ativa(s)</div>
+              <div className="text-[11px] text-slate-500">
+                {filtered.length} conversa(s) ativa(s)
+              </div>
               {convs.length > 0 && (
-                <button onClick={clearAllConvs} className="text-[10px] text-rose-500 hover:text-rose-400 hover:underline transition-colors" title="Apagar todas as conversas locais">
+                <button
+                  onClick={clearAllConvs}
+                  className="text-[10px] text-rose-500 hover:text-rose-400 hover:underline transition-colors"
+                  title="Apagar todas as conversas locais"
+                >
                   Apagar tudo
                 </button>
               )}
@@ -1312,19 +1335,25 @@ export function ChatMeta({
                           onValueChange={(v) => {
                             setTplPick(v);
                             setTplFile(null);
-                            
+
                             const t = templates.find((x) => x.name === v);
                             if (t) {
                               const bodyComp = (t as any)?.components?.find(
                                 (c: any) => c.type === "BODY" || c.type === "body",
                               ) || { text: t.body };
                               if (bodyComp) {
-                                const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
+                                const variablesMatch =
+                                  (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
                                 const variables = Array.from(
-                                  new Set(variablesMatch.map((val: string) => val.replace(/\D/g, ""))),
+                                  new Set(
+                                    variablesMatch.map((val: string) => val.replace(/\D/g, "")),
+                                  ),
                                 ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
-                                
-                                const initialMappings: Record<string, { type: "field" | "custom"; value: string }> = {};
+
+                                const initialMappings: Record<
+                                  string,
+                                  { type: "field" | "custom"; value: string }
+                                > = {};
                                 variables.forEach((num, index) => {
                                   if (index === 0) {
                                     initialMappings[num] = { type: "field", value: "name" };

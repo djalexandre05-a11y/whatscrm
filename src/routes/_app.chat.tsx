@@ -73,11 +73,11 @@ function ChatRoute() {
   }
 
   return (
-    <ChatPage 
-      apiKey={apiKey} 
-      account={account} 
-      allAccounts={zernioAccounts} 
-      onSwitchAccount={setActiveId} 
+    <ChatPage
+      apiKey={apiKey}
+      account={account}
+      allAccounts={zernioAccounts}
+      onSwitchAccount={setActiveId}
     />
   );
 }
@@ -143,7 +143,7 @@ function ChatPage({
   const aiDraftFn = useServerFn(generateDraft);
   const uploadFn = useServerFn(uploadMediaDirect);
   const syncCrmFn = useServerFn(syncCrmContact);
-  
+
   const { user } = useAuth();
 
   const profilesQ = useQuery({
@@ -243,10 +243,10 @@ function ChatPage({
 
   useEffect(() => {
     let currentUnread = 0;
-    
+
     conversations.forEach((c) => {
       currentUnread += c.unreadCount || 0;
-      
+
       const prevTime = prevUpdateTimesRef.current[c.id];
       if (initializedRef.current && c.updatedTime && prevTime && c.updatedTime !== prevTime) {
         // Sync CRM
@@ -262,7 +262,7 @@ function ChatPage({
           },
         }).catch(console.error);
       }
-      
+
       prevUpdateTimesRef.current[c.id] = c.updatedTime || "";
     });
 
@@ -617,7 +617,11 @@ function ChatPage({
           headerComp.example?.header_url?.[0];
         if (mediaUrl) {
           let zernioUrl = mediaUrl;
-          if (mediaUrl.startsWith("http") && !mediaUrl.includes("zernio.com") && !mediaUrl.includes("z-api")) {
+          if (
+            mediaUrl.startsWith("http") &&
+            !mediaUrl.includes("zernio.com") &&
+            !mediaUrl.includes("z-api")
+          ) {
             try {
               const proxiedUrl = `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`;
               const response = await fetch(proxiedUrl);
@@ -634,7 +638,7 @@ function ChatPage({
               console.error("Erro ao fazer upload da mídia do template para o Zernio:", err);
             }
           }
-            
+
           attachmentUrl = zernioUrl;
           attachmentType = headerComp.format.toLowerCase();
 
@@ -648,7 +652,9 @@ function ChatPage({
               parameters: [
                 {
                   type: headerComp.format.toLowerCase(),
-                  [headerComp.format.toLowerCase()]: zernioUrl.startsWith("http") ? { link: zernioUrl } : { id: zernioUrl },
+                  [headerComp.format.toLowerCase()]: zernioUrl.startsWith("http")
+                    ? { link: zernioUrl }
+                    : { id: zernioUrl },
                 },
               ],
             },
@@ -659,7 +665,7 @@ function ChatPage({
       const bodyComp = t.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
         text: t.body,
       };
-      let templateParamsData: string[] = [];
+      const templateParamsData: string[] = [];
       if (bodyComp && bodyComp.text) {
         const variablesMatch = bodyComp.text.match(/\{\{(\d+)\}\}/g) || [];
         const variables = Array.from(
@@ -699,14 +705,16 @@ function ChatPage({
           templateName: tplPick,
           language: t.language || "pt_BR",
           templateParams: templateParamsData,
-          template: templateComponents ? {
-            name: tplPick,
-            language: t.language || "pt_BR",
-            components: templateComponents
-          } : undefined,
+          template: templateComponents
+            ? {
+                name: tplPick,
+                language: t.language || "pt_BR",
+                components: templateComponents,
+              }
+            : undefined,
           headerMedia,
           attachmentUrl,
-          attachmentType
+          attachmentType,
         },
       });
     },
@@ -992,7 +1000,10 @@ function ChatPage({
                     const mine = m.direction === "outgoing";
                     const safeId = m.id || (m as any)._id || Math.random().toString();
                     return (
-                      <div key={safeId} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                      <div
+                        key={safeId}
+                        className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                      >
                         <div
                           className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm relative group/msg ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
                         >
@@ -1344,7 +1355,15 @@ function AuthMedia({ attachment: a, apiKey }: { attachment: any; apiKey: string 
     return <audio src={src} controls className="mt-2 h-10 w-full max-w-[240px]" />;
   }
   if (a.type === "video") {
-    return <video src={src} controls playsInline preload="metadata" className="mt-2 max-h-64 rounded-lg object-contain" />;
+    return (
+      <video
+        src={src}
+        controls
+        playsInline
+        preload="metadata"
+        className="mt-2 max-h-64 rounded-lg object-contain"
+      />
+    );
   }
   return (
     <a

@@ -41,7 +41,11 @@ const NAV: NavItem[] = [
   { to: "/respostas", label: "Respostas", icon: <Zap className="h-4 w-4" /> },
   { to: "/developer", label: "Developer", icon: <Terminal className="h-4 w-4" /> },
   { to: "/config", label: "Configuração", icon: <Settings className="h-4 w-4" /> },
-  { to: "/fluxos", label: "Fluxos de Automação", icon: <GitBranch className="h-4 w-4 text-indigo-500" /> },
+  {
+    to: "/fluxos",
+    label: "Fluxos de Automação",
+    icon: <GitBranch className="h-4 w-4 text-indigo-500" />,
+  },
 ];
 
 function AppLayout() {
@@ -132,7 +136,11 @@ function AppLayout() {
                     active ? "opacity-100" : "opacity-0"
                   }`}
                 />
-                <span className={active ? "text-emerald-300" : "text-slate-500 group-hover:text-slate-300"}>
+                <span
+                  className={
+                    active ? "text-emerald-300" : "text-slate-500 group-hover:text-slate-300"
+                  }
+                >
                   {it.icon}
                 </span>
                 <span className="font-medium">{it.label}</span>

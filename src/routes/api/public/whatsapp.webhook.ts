@@ -110,16 +110,25 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                 const userId = acc?.user_id || "";
 
                 if (metaToken && userId) {
-                  console.log(`[Webhook Meta] Recebido mensagem de ${row.from_number} (userId: ${userId}) - IA Agent será acionado em breve`);
-                  
+                  console.log(
+                    `[Webhook Meta] Recebido mensagem de ${row.from_number} (userId: ${userId}) - IA Agent será acionado em breve`,
+                  );
+
                   // Aciona o motor de fluxos automáticos sem bloquear a resposta do webhook
                   const { runFlowEngine } = await import("@/lib/flow-engine.server");
-                  runFlowEngine(row.phone_number_id, row.from_number, row.message_text, userId, metaToken).catch(err => {
+                  runFlowEngine(
+                    row.phone_number_id,
+                    row.from_number,
+                    row.message_text,
+                    userId,
+                    metaToken,
+                  ).catch((err) => {
                     console.error("[Flow Engine Error]", err);
                   });
-                  
                 } else {
-                  console.error(`[Webhook Meta] Ignorando mensagem de ${row.from_number}: Conta inativa, token ausente ou não vinculada a um tenant (userId). phone_number_id=${row.phone_number_id}`);
+                  console.error(
+                    `[Webhook Meta] Ignorando mensagem de ${row.from_number}: Conta inativa, token ausente ou não vinculada a um tenant (userId). phone_number_id=${row.phone_number_id}`,
+                  );
                 }
               }
             }

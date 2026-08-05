@@ -1,14 +1,6 @@
 import { useBroadcastStore } from "@/store/broadcastStore";
 import { useRef } from "react";
-import {
-  RotateCcw,
-  Activity,
-  Pause,
-  CheckCircle2,
-  XCircle,
-  Play,
-  Square
-} from "lucide-react";
+import { RotateCcw, Activity, Pause, CheckCircle2, XCircle, Play, Square } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -193,10 +185,23 @@ function BroadcastsMetaUI({ account }: { account: any }) {
     return Array.from(set);
   }, [numbersText, includeFilteredTags, selectedTags, contacts]);
 
-
-  const { campaigns, setCampaignStatus, setProgress, setTotal, incrementSent, incrementFailed, reset } = useBroadcastStore();
+  const {
+    campaigns,
+    setCampaignStatus,
+    setProgress,
+    setTotal,
+    incrementSent,
+    incrementFailed,
+    reset,
+  } = useBroadcastStore();
   const accountId = account.phoneNumberId;
-  const campaignData = campaigns[accountId] || { campaignStatus: "idle", progress: 0, total: 0, sentCount: 0, failedCount: 0 };
+  const campaignData = campaigns[accountId] || {
+    campaignStatus: "idle",
+    progress: 0,
+    total: 0,
+    sentCount: 0,
+    failedCount: 0,
+  };
   const { campaignStatus, progress, total, sentCount, failedCount } = campaignData;
 
   const startCampaign = async () => {
@@ -213,7 +218,9 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       if (file) {
         let uploadFile = file;
         const ext = uploadFile.name.split(".").pop()?.toLowerCase() || "";
-        const isImage = uploadFile.type.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
+        const isImage =
+          uploadFile.type.startsWith("image/") ||
+          ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
 
         if (isImage) {
           mediaType = "image";
@@ -225,7 +232,9 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                 maxWidthOrHeight: 1920,
                 useWebWorker: true,
               });
-              uploadFile = new File([compressedBlob], uploadFile.name, { type: compressedBlob.type });
+              uploadFile = new File([compressedBlob], uploadFile.name, {
+                type: compressedBlob.type,
+              });
             } catch (err) {
               console.error("Erro na compressão:", err);
             }
@@ -243,13 +252,19 @@ function BroadcastsMetaUI({ account }: { account: any }) {
           const formData = new FormData();
           formData.append("messaging_product", "whatsapp");
           formData.append("file", uploadFile, uploadFile.name);
-          const uploadRes = await fetch(`https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${account.accessToken}` },
-            body: formData,
-          });
+          const uploadRes = await fetch(
+            `https://graph.facebook.com/v21.0/${account.phoneNumberId}/media`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${account.accessToken}` },
+              body: formData,
+            },
+          );
           const uploadBody = await uploadRes.json();
-          if (!uploadRes.ok) throw new Error(`Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`);
+          if (!uploadRes.ok)
+            throw new Error(
+              `Upload frontal falhou: ${uploadBody.error?.message || "Erro desconhecido"}`,
+            );
           mediaId = uploadBody.id;
         } else {
           const formData = new FormData();
@@ -265,8 +280,12 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       let templateBody: string | undefined = undefined;
 
       if (templateName) {
-        templateBody = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text || `[Template] ${templateName}`;
-        const headerComponent = (selectedTpl as any)?.components?.find((c: any) => c.type === "HEADER");
+        templateBody =
+          (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY")?.text ||
+          `[Template] ${templateName}`;
+        const headerComponent = (selectedTpl as any)?.components?.find(
+          (c: any) => c.type === "HEADER",
+        );
         if (headerComponent && ["IMAGE", "VIDEO", "DOCUMENT"].includes(headerComponent.format)) {
           const defaultUrl = selectedTpl?.defaultMediaUrl as string | null | undefined;
           const headerHandle = selectedTpl?.headerHandle as string | null | undefined;
@@ -274,22 +293,41 @@ function BroadcastsMetaUI({ account }: { account: any }) {
           if (!mediaId) {
             if (headerHandle) headerUrl = headerHandle;
             else if (defaultUrl) headerUrl = defaultUrl;
-            else throw new Error(`O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`);
+            else
+              throw new Error(
+                `O template ${templateName} exige uma mídia (${headerComponent.format}). Anexe o arquivo abaixo ou vincule uma mídia padrão na aba de Templates.`,
+              );
           }
           if (mediaId || headerUrl) {
-            templateComponents = [{ type: "header", parameters: [{ type: headerComponent.format.toLowerCase(), [headerComponent.format.toLowerCase()]: mediaId ? { id: mediaId } : { link: headerUrl } }] }];
+            templateComponents = [
+              {
+                type: "header",
+                parameters: [
+                  {
+                    type: headerComponent.format.toLowerCase(),
+                    [headerComponent.format.toLowerCase()]: mediaId
+                      ? { id: mediaId }
+                      : { link: headerUrl },
+                  },
+                ],
+              },
+            ];
           }
         }
-        const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body");
+        const bodyComp = (selectedTpl as any)?.components?.find(
+          (c: any) => c.type === "BODY" || c.type === "body",
+        );
         if (bodyComp) {
           const variablesMatch = (bodyComp.text || "").match(/\{\{(\d+)\}\}/g) || [];
-          const variables = Array.from(new Set(variablesMatch.map((v: string) => v.replace(/\D/g, "")))).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
+          const variables = Array.from(
+            new Set(variablesMatch.map((v: string) => v.replace(/\D/g, ""))),
+          ).sort((a: any, b: any) => Number(a) - Number(b)) as string[];
           if (variables.length > 0) {
             const parameters = variables.map((v) => {
               const mapping = templateMappings[v];
-              if (!mapping) return { type: "text", text: `\{\{${v}\}\}` };
-              if (mapping.type === "field") return { type: "text", text: `\{\{${mapping.value}\}\}` };
-              return { type: "text", text: mapping.value || `\{\{${v}\}\}` };
+              if (!mapping) return { type: "text", text: `{{${v}}}` };
+              if (mapping.type === "field") return { type: "text", text: `{{${mapping.value}}}` };
+              return { type: "text", text: mapping.value || `{{${v}}}` };
             });
             templateComponents = templateComponents || [];
             templateComponents.push({ type: "body", parameters });
@@ -300,13 +338,33 @@ function BroadcastsMetaUI({ account }: { account: any }) {
       setCampaignStatus(accountId, "running");
 
       for (let i = 0; i < finalNumbers.length; i++) {
-        if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
+        if (
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+            "idle" ||
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+            "finished"
+        )
+          break;
 
-        while ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused") {
+        while (
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused"
+        ) {
           await new Promise((r) => setTimeout(r, 500));
-          if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
+          if (
+            (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+              "idle" ||
+            (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+              "finished"
+          )
+            break;
         }
-        if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "idle" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "finished") break;
+        if (
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+            "idle" ||
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+            "finished"
+        )
+          break;
 
         const to = finalNumbers[i];
         const contactsData = contacts
@@ -338,16 +396,24 @@ function BroadcastsMetaUI({ account }: { account: any }) {
 
         setProgress(accountId, i + 1);
 
-        if (i < finalNumbers.length - 1 && interval > 0 && (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "running") {
+        if (
+          i < finalNumbers.length - 1 &&
+          interval > 0 &&
+          (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+            "running"
+        ) {
           await new Promise((r) => setTimeout(r, interval * 1000));
         }
       }
 
-      if ((useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "running" || (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused") {
+      if (
+        (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") ===
+          "running" ||
+        (useBroadcastStore.getState().campaigns[accountId]?.campaignStatus || "idle") === "paused"
+      ) {
         setCampaignStatus(accountId, "finished");
         toast.success("Disparo concluído!");
       }
-
     } catch (e: any) {
       toast.error(e.message);
       setCampaignStatus(accountId, "idle");
@@ -693,9 +759,9 @@ function BroadcastsMetaUI({ account }: { account: any }) {
               </div>
             </div>
 
-                        {/* Config & Action */}
+            {/* Config & Action */}
             <div className="flex flex-col sm:flex-row items-center gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur-md">
-              {(campaignStatus === "idle" || campaignStatus === "finished") ? (
+              {campaignStatus === "idle" || campaignStatus === "finished" ? (
                 <>
                   <div className="flex-1 space-y-2 w-full">
                     <Label className="flex items-center gap-2 text-xs uppercase tracking-wider text-slate-400">
@@ -728,9 +794,7 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                         <Send className="h-5 w-5" />
                       )}
                       <span>
-                        {campaignStatus === "finished"
-                            ? "Novo Disparo"
-                            : "Iniciar Disparo"}
+                        {campaignStatus === "finished" ? "Novo Disparo" : "Iniciar Disparo"}
                       </span>
                     </Button>
                   </div>
@@ -739,20 +803,35 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                 <div className="w-full space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-medium text-slate-300 flex items-center gap-2">
-                      {campaignStatus === "preparing" && <><Activity className="w-4 h-4 text-blue-400 animate-pulse" /> Preparando...</>}
-                      {campaignStatus === "running" && <><Activity className="w-4 h-4 text-emerald-400 animate-pulse" /> Enviando disparos...</>}
-                      {campaignStatus === "paused" && <><Pause className="w-4 h-4 text-amber-400" /> Disparo em pausa</>}
+                      {campaignStatus === "preparing" && (
+                        <>
+                          <Activity className="w-4 h-4 text-blue-400 animate-pulse" /> Preparando...
+                        </>
+                      )}
+                      {campaignStatus === "running" && (
+                        <>
+                          <Activity className="w-4 h-4 text-emerald-400 animate-pulse" /> Enviando
+                          disparos...
+                        </>
+                      )}
+                      {campaignStatus === "paused" && (
+                        <>
+                          <Pause className="w-4 h-4 text-amber-400" /> Disparo em pausa
+                        </>
+                      )}
                     </h3>
                     <div className="text-sm text-slate-400">
                       {progress} / {total}
                     </div>
                   </div>
-                  
+
                   {/* Progress Bar */}
                   <div className="h-2 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
-                    <div 
-                      className={`h-full transition-all duration-300 ${campaignStatus === 'paused' ? 'bg-amber-500' : 'bg-gradient-to-r from-blue-500 to-emerald-500'}`}
-                      style={{ width: `${Math.max(0, Math.min(100, (progress / Math.max(1, total)) * 100))}%` }}
+                    <div
+                      className={`h-full transition-all duration-300 ${campaignStatus === "paused" ? "bg-amber-500" : "bg-gradient-to-r from-blue-500 to-emerald-500"}`}
+                      style={{
+                        width: `${Math.max(0, Math.min(100, (progress / Math.max(1, total)) * 100))}%`,
+                      }}
                     />
                   </div>
 
@@ -768,7 +847,7 @@ function BroadcastsMetaUI({ account }: { account: any }) {
                         <span>{failedCount}</span>
                       </div>
                     </div>
-                    
+
                     <div className="flex gap-2">
                       {campaignStatus === "running" ? (
                         <Button

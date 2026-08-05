@@ -17,7 +17,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
 
   // File upload state
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Audio state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -31,7 +31,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
 
   const sendMetaTextFn = useServerFn(metaSendText);
   const sendZernioFn = useServerFn(sendConversationMessage);
-  
+
   const uploadMetaFn = useServerFn(metaUploadMedia);
   const sendMetaMediaFn = useServerFn(metaSendMediaById);
   const uploadZernioFn = useServerFn(uploadMediaDirect);
@@ -39,9 +39,9 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
   const mediaMut = useMutation({
     mutationFn: async (file: File & { isVoice?: boolean }) => {
       if (!activeAccount) throw new Error("Nenhuma conta selecionada");
-      
+
       const isMeta = activeAccount.provider === "meta";
-      
+
       if (isMeta) {
         // Meta Media Upload
         const form = new FormData();
@@ -50,9 +50,9 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         form.append("phoneNumberId", activeAccount.phoneNumberId!);
         form.append("file", file);
         const res = await uploadMetaFn({ data: form as any });
-        
+
         if (!res.mediaId) throw new Error("Erro no upload (Meta)");
-        
+
         let type = "document";
         if (file.type.includes("image")) type = "image";
         else if (file.type.includes("video")) type = "video";
@@ -64,10 +64,9 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
             phoneNumberId: activeAccount.phoneNumberId!,
             to: contact.phone,
             mediaId: res.mediaId,
-            type
-          }
+            type,
+          },
         });
-
       } else {
         // Zernio Media Upload
         const form = new FormData();
@@ -77,7 +76,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         form.append("contentType", file.type);
 
         const res = await uploadZernioFn({ data: form });
-        
+
         let type: "file" | "image" | "video" | "audio" = "file";
         if (file.type.includes("image")) type = "image";
         else if (file.type.includes("video")) type = "video";
@@ -90,8 +89,8 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
             accountId: contact.account_id,
             attachmentUrl: res.url,
             attachmentType: type,
-            voiceNote: file.isVoice
-          }
+            voiceNote: file.isVoice,
+          },
         });
       }
     },
@@ -101,7 +100,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
     },
     onError: (e: any) => {
       toast.error(e.message || "Erro ao enviar mÃ­dia");
-    }
+    },
   });
 
   const handleSendText = async () => {
@@ -114,8 +113,8 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
             accessToken: activeAccount.accessToken!,
             phoneNumberId: activeAccount.phoneNumberId!,
             to: contact.phone,
-            message: replyText
-          }
+            message: replyText,
+          },
         });
       } else {
         await sendZernioFn({
@@ -123,8 +122,8 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
             apiKey: activeAccount.apiKey!,
             accountId: contact.account_id,
             conversationId: contact.phone,
-            message: replyText
-          }
+            message: replyText,
+          },
         });
       }
       toast.success("Mensagem enviada!");
@@ -147,7 +146,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      
+
       if (activeAccount?.provider === "meta") {
         const { default: Recorder } = await import("opus-recorder");
         const recorder = new Recorder({
@@ -160,7 +159,9 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         recorderRef.current = recorder;
         recorder.ondataavailable = (bytes: Uint8Array) => {
           const audioBlob = new Blob([bytes as unknown as BlobPart], { type: "audio/ogg" });
-          const file = new File([audioBlob], `voice-${Date.now()}.ogg`, { type: "audio/ogg" }) as File & { isVoice?: boolean };
+          const file = new File([audioBlob], `voice-${Date.now()}.ogg`, {
+            type: "audio/ogg",
+          }) as File & { isVoice?: boolean };
           file.isVoice = true;
           if (file.size > 0) mediaMut.mutate(file);
         };
@@ -175,7 +176,9 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         mediaRecorder.onstop = () => {
           if (audioChunksRef.current.length > 0) {
             const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp4" });
-            const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" }) as File & { isVoice?: boolean };
+            const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" }) as File & {
+              isVoice?: boolean;
+            };
             file.isVoice = true;
             mediaMut.mutate(file);
           }
@@ -184,7 +187,7 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
         };
         mediaRecorder.start();
       }
-      
+
       setIsRecording(true);
       setRecordingTime(0);
       timerRef.current = window.setInterval(() => {
@@ -227,44 +230,57 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
   };
 
   return (
-    <Popover open={open} onOpenChange={(o) => {
-      setOpen(o);
-      if (!o) setReplyText("");
-    }}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setReplyText("");
+      }}
+    >
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10"
+        >
           <MessageCircle className="h-4 w-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-3 bg-slate-900 border-slate-700 shadow-xl" align="end" sideOffset={8}>
+      <PopoverContent
+        className="w-80 p-3 bg-slate-900 border-slate-700 shadow-xl"
+        align="end"
+        sideOffset={8}
+      >
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-semibold text-slate-300">Responder para {contact.name || contact.phone}</span>
-          
+          <span className="text-xs font-semibold text-slate-300">
+            Responder para {contact.name || contact.phone}
+          </span>
+
           {isRecording ? (
-             <div className="flex items-center gap-3 rounded-md bg-red-500/10 p-3 ring-1 ring-red-500/20">
-                <div className="flex h-3 w-3 animate-pulse rounded-full bg-red-500" />
-                <span className="flex-1 font-mono text-sm text-red-500">
-                  {Math.floor(recordingTime / 60)
-                    .toString()
-                    .padStart(2, "0")}
-                  :{(recordingTime % 60).toString().padStart(2, "0")}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-slate-400 hover:text-white"
-                  onClick={cancelRecording}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  className="bg-emerald-500 hover:bg-emerald-600 text-white"
-                  onClick={stopRecording}
-                >
-                  <Send className="h-4 w-4" />
-                </Button>
-             </div>
+            <div className="flex items-center gap-3 rounded-md bg-red-500/10 p-3 ring-1 ring-red-500/20">
+              <div className="flex h-3 w-3 animate-pulse rounded-full bg-red-500" />
+              <span className="flex-1 font-mono text-sm text-red-500">
+                {Math.floor(recordingTime / 60)
+                  .toString()
+                  .padStart(2, "0")}
+                :{(recordingTime % 60).toString().padStart(2, "0")}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-slate-400 hover:text-white"
+                onClick={cancelRecording}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+              <Button
+                size="sm"
+                className="bg-emerald-500 hover:bg-emerald-600 text-white"
+                onClick={stopRecording}
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
           ) : (
             <>
               <Textarea
@@ -288,7 +304,11 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
                     onClick={() => fileInputRef.current?.click()}
                     disabled={mediaMut.isPending}
                   >
-                    {mediaMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+                    {mediaMut.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Paperclip className="h-4 w-4" />
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
@@ -300,13 +320,17 @@ export function CrmQuickReply({ contact, activeAccount }: { contact: any; active
                     <Mic className="h-4 w-4" />
                   </Button>
                 </div>
-                <Button 
-                  size="sm" 
+                <Button
+                  size="sm"
                   className="bg-emerald-500 hover:bg-emerald-600 text-white"
                   onClick={handleSendText}
                   disabled={sending || !replyText.trim()}
                 >
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+                  {sending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4 mr-2" />
+                  )}
                   {sending ? "" : "Enviar"}
                 </Button>
               </div>

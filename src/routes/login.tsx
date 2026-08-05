@@ -54,10 +54,7 @@ function LoginPage() {
     <div className="grid min-h-screen grid-cols-1 bg-background text-foreground lg:grid-cols-[1.15fr_1fr]">
       {/* Painel institucional */}
       <aside className="relative hidden overflow-hidden border-r border-white/[0.06] lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 page-gradient"
-        />
+        <div aria-hidden className="pointer-events-none absolute inset-0 page-gradient" />
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 opacity-40"
@@ -79,9 +76,7 @@ function LoginPage() {
         </div>
 
         <div className="relative max-w-xl slide-up">
-          <p className="text-label text-emerald-300">
-            Plataforma corporativa de WhatsApp
-          </p>
+          <p className="text-label text-emerald-300">Plataforma corporativa de WhatsApp</p>
           <h2 className="mt-5 text-[2.75rem] font-bold leading-[1.08] tracking-tight text-slate-50">
             Atendimento, campanhas e automações em um só console.
           </h2>
@@ -97,7 +92,9 @@ function LoginPage() {
               { k: "API oficial", v: "Meta" },
             ].map((i) => (
               <div key={i.k} className="slide-up" style={{ animationDelay: `${150}ms` }}>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{i.k}</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {i.k}
+                </dt>
                 <dd className="mt-1.5 text-2xl font-bold tracking-tight text-slate-100">{i.v}</dd>
               </div>
             ))}
@@ -120,7 +117,9 @@ function LoginPage() {
           </div>
 
           <div className="glass-card p-8 sm:p-9">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-50">Acessar O ZapFlow V1.1</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-50">
+              Acessar O ZapFlow V1.1
+            </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
               Use suas credenciais corporativas para continuar.
             </p>

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/components/auth-provider';
-import type { AudienceFilter, Campaign, VariableSource } from '@/types/campaigns';
-import type { Contact } from '@/types/db';
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/auth-provider";
+import type { AudienceFilter, Campaign, VariableSource } from "@/types/campaigns";
+import type { Contact } from "@/types/db";
 
 interface CreateCampaignInput {
   name: string;
@@ -26,8 +26,7 @@ interface UseCampaignsResult {
   previewAudience: (filter: AudienceFilter) => Promise<number>;
 }
 
-async function resolveAudienceIds(filter: AudienceFilter): Promise<string[]> {
-
+async function resolveAudienceIds(filter: AudienceFilter): Promise<string[]> {
   const hasTags = Array.isArray(filter.tag_ids) && filter.tag_ids.length > 0;
   const cfEntries = Object.entries(filter.custom_fields ?? {}).filter(
     ([k, v]) => k.trim() && v.trim(),
@@ -44,21 +43,21 @@ async function resolveAudienceIds(filter: AudienceFilter): Promise<string[]> {
   let candidateIds: string[] | null = null;
   if (hasTags) {
     const { data: links } = await supabase
-      .from('contact_tags')
-      .select('contact_id')
-      .in('tag_id', filter.tag_ids as string[]);
+      .from("contact_tags")
+      .select("contact_id")
+      .in("tag_id", filter.tag_ids as string[]);
     candidateIds = Array.from(
       new Set(((links ?? []) as Array<{ contact_id: string }>).map((l) => l.contact_id)),
     );
     if (candidateIds.length === 0) return [];
   }
 
-  let query = supabase.from('contacts').select('id, custom_fields');
-  if (candidateIds) query = query.in('id', candidateIds);
+  let query = supabase.from("contacts").select("id, custom_fields");
+  if (candidateIds) query = query.in("id", candidateIds);
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as Array<Pick<Contact, 'id' | 'custom_fields'>>;
+  const rows = (data ?? []) as Array<Pick<Contact, "id" | "custom_fields">>;
 
   // Apply custom-field filter in JS (Postgrest JSON filters would work too
   // but stay simple for now — audiences are small).
@@ -66,7 +65,7 @@ async function resolveAudienceIds(filter: AudienceFilter): Promise<string[]> {
     ? rows
     : rows.filter((r) => {
         const fields = r.custom_fields ?? {};
-        return cfEntries.every(([k, v]) => String(fields[k] ?? '') === v);
+        return cfEntries.every(([k, v]) => String(fields[k] ?? "") === v);
       });
 
   return filtered.map((r) => r.id);
@@ -82,11 +81,12 @@ export function useCampaigns(): UseCampaignsResult {
   const reload = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
-    setError(null);
+    setError(null);
+
     const { data, error: err } = await supabase
-      .from('campaigns')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .from("campaigns")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (err) setError(err.message);
     else setCampaigns((data ?? []) as Campaign[]);
     setLoading(false);
@@ -102,16 +102,17 @@ export function useCampaigns(): UseCampaignsResult {
   // Supabase rejects adding listeners to a channel whose subscription is
   // still being torn down from the first invocation.
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) return;
+
     const channelName = `campaigns:${Math.random().toString(36).slice(2, 10)}`;
     const channel = supabase
       .channel(channelName)
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'whatsapp_hub',
-          table: 'campaigns',
+          event: "*",
+          schema: "whatsapp_hub",
+          table: "campaigns",
         },
         () => {
           void reload();
@@ -129,20 +130,20 @@ export function useCampaigns(): UseCampaignsResult {
     return ids.length;
   };
 
-  const createAndQueue: UseCampaignsResult['createAndQueue'] = async (input) => {
-    if (!userId) return null;
+  const createAndQueue: UseCampaignsResult["createAndQueue"] = async (input) => {
+    if (!userId) return null;
 
     const contactIds = await resolveAudienceIds(input.audience_filter);
     if (contactIds.length === 0) {
-      throw new Error('Nenhum contato corresponde aos filtros da audiência.');
+      throw new Error("Nenhum contato corresponde aos filtros da audiência.");
     }
 
     const { data: campaign, error: err } = await supabase
-      .from('campaigns')
+      .from("campaigns")
       .insert({
         name: input.name,
         template_id: input.template_id,
-        status: input.scheduled_at ? 'scheduled' : 'sending',
+        status: input.scheduled_at ? "scheduled" : "sending",
         scheduled_at: input.scheduled_at,
         audience_filter: input.audience_filter,
         variable_mapping: input.variable_mapping,
@@ -152,7 +153,7 @@ export function useCampaigns(): UseCampaignsResult {
       .select()
       .single();
     if (err || !campaign) {
-      throw new Error(err?.message ?? 'Falha ao criar campanha');
+      throw new Error(err?.message ?? "Falha ao criar campanha");
     }
     const created = campaign as Campaign;
 
@@ -160,11 +161,11 @@ export function useCampaigns(): UseCampaignsResult {
     const CHUNK = 500;
     for (let i = 0; i < contactIds.length; i += CHUNK) {
       const chunk = contactIds.slice(i, i + CHUNK);
-      const { error: insErr } = await supabase.from('campaign_contacts').insert(
+      const { error: insErr } = await supabase.from("campaign_contacts").insert(
         chunk.map((contact_id) => ({
           campaign_id: created.id,
           contact_id,
-          status: 'pending' as const,
+          status: "pending" as const,
         })),
       );
       if (insErr) throw new Error(insErr.message);
@@ -174,11 +175,11 @@ export function useCampaigns(): UseCampaignsResult {
     return { campaign: created, queued: contactIds.length };
   };
 
-  const pause: UseCampaignsResult['pause'] = async (id) => {
+  const pause: UseCampaignsResult["pause"] = async (id) => {
     const { error: err } = await supabase
-      .from('campaigns')
-      .update({ status: 'paused' })
-      .eq('id', id);
+      .from("campaigns")
+      .update({ status: "paused" })
+      .eq("id", id);
     if (err) {
       setError(err.message);
       throw new Error(translateDbError(err.message));
@@ -186,11 +187,11 @@ export function useCampaigns(): UseCampaignsResult {
     await reload();
   };
 
-  const resume: UseCampaignsResult['resume'] = async (id) => {
+  const resume: UseCampaignsResult["resume"] = async (id) => {
     const { error: err } = await supabase
-      .from('campaigns')
-      .update({ status: 'sending' })
-      .eq('id', id);
+      .from("campaigns")
+      .update({ status: "sending" })
+      .eq("id", id);
     if (err) {
       setError(err.message);
       throw new Error(translateDbError(err.message));
@@ -198,8 +199,8 @@ export function useCampaigns(): UseCampaignsResult {
     await reload();
   };
 
-  const remove: UseCampaignsResult['remove'] = async (id) => {
-    const { error: err } = await supabase.from('campaigns').delete().eq('id', id);
+  const remove: UseCampaignsResult["remove"] = async (id) => {
+    const { error: err } = await supabase.from("campaigns").delete().eq("id", id);
     if (err) {
       setError(err.message);
       throw new Error(translateDbError(err.message));
@@ -223,9 +224,12 @@ export function useCampaigns(): UseCampaignsResult {
 // Maps the most common Postgres/PostgREST errors to actionable pt-BR messages.
 function translateDbError(message: string): string {
   const lower = message.toLowerCase();
-  if (lower.includes('duplicate key')) return 'Registro duplicado — verifique os dados informados.';
-  if (lower.includes('row-level security') || lower.includes('permission denied')) return 'Você não tem permissão para esta ação.';
-  if (lower.includes('violates foreign key')) return 'Não é possível concluir: há registros vinculados.';
-  if (lower.includes('violates check constraint') || lower.includes('invalid input')) return 'Dados inválidos — revise os campos e tente novamente.';
-  return message || 'Não foi possível concluir a operação.';
+  if (lower.includes("duplicate key")) return "Registro duplicado — verifique os dados informados.";
+  if (lower.includes("row-level security") || lower.includes("permission denied"))
+    return "Você não tem permissão para esta ação.";
+  if (lower.includes("violates foreign key"))
+    return "Não é possível concluir: há registros vinculados.";
+  if (lower.includes("violates check constraint") || lower.includes("invalid input"))
+    return "Dados inválidos — revise os campos e tente novamente.";
+  return message || "Não foi possível concluir a operação.";
 }

@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCw } from 'lucide-react';
+import { AlertTriangle, RotateCw } from "lucide-react";
 
 interface LoadErrorBannerProps {
   /** Mensagem técnica do erro (opcional — exibida como detalhe). */
@@ -22,7 +22,7 @@ export function LoadErrorBanner({ message, onRetry }: LoadErrorBannerProps) {
           </p>
           <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
             Verifique sua conexão e tente novamente.
-            {message ? ` Detalhe: ${message}` : ''}
+            {message ? ` Detalhe: ${message}` : ""}
           </p>
         </div>
       </div>

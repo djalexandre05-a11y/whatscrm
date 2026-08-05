@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/components/auth-provider';
-import type { KnowledgeBase } from '@/types/knowledge';
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/auth-provider";
+import type { KnowledgeBase } from "@/types/knowledge";
 
 interface UseKnowledgeBaseResult {
   items: KnowledgeBase[];
@@ -10,14 +10,14 @@ interface UseKnowledgeBaseResult {
   reload: () => Promise<void>;
   addAndProcess: (input: {
     name: string;
-    source_type: 'text' | 'url' | 'pdf';
+    source_type: "text" | "url" | "pdf";
     content: string;
   }) => Promise<{ knowledge_base_id: string; chunks?: number } | null>;
   uploadPdf: (file: File) => Promise<string | null>;
   remove: (id: string) => Promise<void>;
 }
 
-const KNOWLEDGE_BUCKET = 'whatsapp-hub-knowledge';
+const KNOWLEDGE_BUCKET = "whatsapp-hub-knowledge";
 
 export function useKnowledgeBase(): UseKnowledgeBaseResult {
   const { user } = useAuth();
@@ -29,11 +29,12 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
   const reload = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
-    setError(null);
+    setError(null);
+
     const { data, error: err } = await supabase
-      .from('knowledge_base')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .from("knowledge_base")
+      .select("*")
+      .order("created_at", { ascending: false });
     if (err) setError(err.message);
     else setItems((data ?? []) as KnowledgeBase[]);
     setLoading(false);
@@ -45,18 +46,21 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
 
   // Light realtime: any change to knowledge_base rows bumps the list.
   useEffect(() => {
-    if (!userId) return;
+    if (!userId) return;
+
     const suffix = Math.random().toString(36).slice(2, 10);
     const channel = supabase
       .channel(`knowledge:${suffix}`)
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'whatsapp_hub',
-          table: 'knowledge_base',
+          event: "*",
+          schema: "whatsapp_hub",
+          table: "knowledge_base",
         },
-        () => { void reload(); },
+        () => {
+          void reload();
+        },
       )
       .subscribe();
     return () => {
@@ -64,12 +68,13 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
     };
   }, [userId, reload]);
 
-  const uploadPdf: UseKnowledgeBaseResult['uploadPdf'] = async (file) => {
-    if (!userId) return null;
+  const uploadPdf: UseKnowledgeBaseResult["uploadPdf"] = async (file) => {
+    if (!userId) return null;
+
     const path = `${crypto.randomUUID()}.pdf`;
     const { error: upErr } = await supabase.storage
       .from(KNOWLEDGE_BUCKET)
-      .upload(path, file, { contentType: 'application/pdf', upsert: false });
+      .upload(path, file, { contentType: "application/pdf", upsert: false });
     if (upErr) {
       setError(upErr.message);
       throw new Error(translateDbError(upErr.message));
@@ -77,29 +82,33 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
     return path;
   };
 
-  const addAndProcess: UseKnowledgeBaseResult['addAndProcess'] = async ({ name, source_type, content }) => {
-    if (!userId) return null;
+  const addAndProcess: UseKnowledgeBaseResult["addAndProcess"] = async ({
+    name,
+    source_type,
+    content,
+  }) => {
+    if (!userId) return null;
 
     // Create the parent row first with status=processing; process-knowledge
     // flips it to ready/error.
     const { data: row, error: insErr } = await supabase
-      .from('knowledge_base')
+      .from("knowledge_base")
       .insert({
         name: name.trim(),
-        type: source_type === 'url' ? 'url' : source_type === 'pdf' ? 'pdf' : 'doc',
-        source_url: source_type === 'url' ? content.trim() : null,
-        file_path: source_type === 'pdf' ? content : null,
-        status: 'processing',
+        type: source_type === "url" ? "url" : source_type === "pdf" ? "pdf" : "doc",
+        source_url: source_type === "url" ? content.trim() : null,
+        file_path: source_type === "pdf" ? content : null,
+        status: "processing",
       })
       .select()
       .single();
     if (insErr || !row) {
-      setError(insErr?.message ?? 'Falha ao criar entrada');
-      throw new Error(translateDbError(insErr?.message ?? 'Falha ao criar entrada'));
+      setError(insErr?.message ?? "Falha ao criar entrada");
+      throw new Error(translateDbError(insErr?.message ?? "Falha ao criar entrada"));
     }
     const created = row as KnowledgeBase;
 
-    const { data, error: fnErr } = await supabase.functions.invoke('process-knowledge', {
+    const { data, error: fnErr } = await supabase.functions.invoke("process-knowledge", {
       body: {
         knowledge_base_id: created.id,
         source_type,
@@ -110,7 +119,7 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
     if (fnErr || !data?.ok) {
       // Keep the row so the error is visible in the list; the function
       // itself should have flipped status=error. Surface the message.
-      setError(data?.error ?? fnErr?.message ?? 'Falha ao processar');
+      setError(data?.error ?? fnErr?.message ?? "Falha ao processar");
       await reload();
       return { knowledge_base_id: created.id };
     }
@@ -118,8 +127,8 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
     return { knowledge_base_id: created.id, chunks: data.chunks as number };
   };
 
-  const remove: UseKnowledgeBaseResult['remove'] = async (id) => {
-    const { error: err } = await supabase.from('knowledge_base').delete().eq('id', id);
+  const remove: UseKnowledgeBaseResult["remove"] = async (id) => {
+    const { error: err } = await supabase.from("knowledge_base").delete().eq("id", id);
     if (err) {
       setError(err.message);
       throw new Error(translateDbError(err.message));
@@ -133,9 +142,12 @@ export function useKnowledgeBase(): UseKnowledgeBaseResult {
 // Maps the most common Postgres/PostgREST errors to actionable pt-BR messages.
 function translateDbError(message: string): string {
   const lower = message.toLowerCase();
-  if (lower.includes('duplicate key')) return 'Registro duplicado — verifique os dados informados.';
-  if (lower.includes('row-level security') || lower.includes('permission denied')) return 'Você não tem permissão para esta ação.';
-  if (lower.includes('violates foreign key')) return 'Não é possível concluir: há registros vinculados.';
-  if (lower.includes('violates check constraint') || lower.includes('invalid input')) return 'Dados inválidos — revise os campos e tente novamente.';
-  return message || 'Não foi possível concluir a operação.';
+  if (lower.includes("duplicate key")) return "Registro duplicado — verifique os dados informados.";
+  if (lower.includes("row-level security") || lower.includes("permission denied"))
+    return "Você não tem permissão para esta ação.";
+  if (lower.includes("violates foreign key"))
+    return "Não é possível concluir: há registros vinculados.";
+  if (lower.includes("violates check constraint") || lower.includes("invalid input"))
+    return "Dados inválidos — revise os campos e tente novamente.";
+  return message || "Não foi possível concluir a operação.";
 }

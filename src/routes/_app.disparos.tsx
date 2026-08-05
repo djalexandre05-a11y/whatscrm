@@ -260,10 +260,14 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
           (selectedTpl as any)?.headerHandle ||
           headerComp.example?.header_handle?.[0] ||
           headerComp.example?.header_url?.[0];
-        
+
         if (mediaUrl) {
           globalZernioMediaUrl = mediaUrl;
-          if (mediaUrl.startsWith("http") && !mediaUrl.includes("zernio.com") && !mediaUrl.includes("z-api")) {
+          if (
+            mediaUrl.startsWith("http") &&
+            !mediaUrl.includes("zernio.com") &&
+            !mediaUrl.includes("z-api")
+          ) {
             try {
               const proxiedUrl = `${window.location.origin}/api/media/proxy?url=${encodeURIComponent(mediaUrl)}`;
               const response = await fetch(proxiedUrl);
@@ -325,7 +329,6 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
         // Run in background so component can unmount
         (async () => {
-
           for (const phone of finalNumbers) {
             // Check if cancelled by user
             if (disparosStore.isCancelled()) {
@@ -357,7 +360,8 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   attachmentType = headerComp.format.toLowerCase();
 
                   headerMedia = { type: headerComp.format.toLowerCase() };
-                  if (globalZernioMediaUrl.startsWith("http")) headerMedia.link = globalZernioMediaUrl;
+                  if (globalZernioMediaUrl.startsWith("http"))
+                    headerMedia.link = globalZernioMediaUrl;
                   else headerMedia.id = globalZernioMediaUrl;
 
                   templateComponents = [
@@ -366,7 +370,9 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                       parameters: [
                         {
                           type: headerComp.format.toLowerCase(),
-                          [headerComp.format.toLowerCase()]: globalZernioMediaUrl.startsWith("http") ? { link: globalZernioMediaUrl } : { id: globalZernioMediaUrl },
+                          [headerComp.format.toLowerCase()]: globalZernioMediaUrl.startsWith("http")
+                            ? { link: globalZernioMediaUrl }
+                            : { id: globalZernioMediaUrl },
                         },
                       ],
                     },
@@ -374,8 +380,10 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                 }
               }
 
-              let templateParamsData: string[] = [];
-              const bodyComp = (selectedTpl as any)?.components?.find((c: any) => c.type === "BODY" || c.type === "body") || {
+              const templateParamsData: string[] = [];
+              const bodyComp = (selectedTpl as any)?.components?.find(
+                (c: any) => c.type === "BODY" || c.type === "body",
+              ) || {
                 text: (selectedTpl as any)?.body,
               };
               if (bodyComp && bodyComp.text) {
@@ -413,11 +421,13 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
                   templateName: templateName || undefined,
                   language: templateLang,
                   templateParams: templateParamsData,
-                  template: templateComponents ? {
-                    name: templateName,
-                    language: templateLang,
-                    components: templateComponents
-                  } : undefined,
+                  template: templateComponents
+                    ? {
+                        name: templateName,
+                        language: templateLang,
+                        components: templateComponents,
+                      }
+                    : undefined,
                   headerMedia,
                   attachmentUrl,
                   attachmentType,
@@ -438,7 +448,11 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
               isSending: sent + failed < finalNumbers.length,
             });
 
-            if (interval > 0 && sent + failed < finalNumbers.length && !disparosStore.isCancelled()) {
+            if (
+              interval > 0 &&
+              sent + failed < finalNumbers.length &&
+              !disparosStore.isCancelled()
+            ) {
               await new Promise((r) => setTimeout(r, interval * 1000));
             }
           }

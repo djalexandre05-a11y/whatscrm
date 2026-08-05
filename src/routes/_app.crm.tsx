@@ -6,22 +6,33 @@ import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea
 import { toast } from "sonner";
 import { Loader2, Plus, Edit2, Trash2, MoreVertical } from "lucide-react";
 import {
-  getCrmContacts, 
-  updateCrmContactStage, 
+  getCrmContacts,
+  updateCrmContactStage,
   deleteCrmContact,
   getCrmColumns,
   createCrmColumn,
   updateCrmColumn,
   deleteCrmColumn,
-  clearCrmColumnContacts
+  clearCrmColumnContacts,
 } from "@/lib/crm.functions";
 import { CrmQuickReply } from "@/components/crm-quick-reply";
 import { useAccounts } from "@/lib/account";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/components/auth-provider";
 
 export const Route = createFileRoute("/_app/crm")({
@@ -95,7 +106,9 @@ function ColumnDialog({ open, onOpenChange, initialData, onSubmit }: ColumnDialo
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
             <Button type="submit">Salvar</Button>
           </DialogFooter>
         </form>
@@ -116,7 +129,7 @@ function CrmPage() {
   const clearColContactsFn = useServerFn(clearCrmColumnContacts);
 
   const { accounts } = useAccounts();
-  const activeAccount = accounts.find(a => a.active) || accounts[0];
+  const activeAccount = accounts.find((a) => a.active) || accounts[0];
   const { user } = useAuth();
   const userId = user?.id || "";
 
@@ -134,13 +147,18 @@ function CrmPage() {
   });
 
   const updateMut = useMutation({
-    mutationFn: (vars: { id: string; stage: string }) => updateStageFn({ data: { ...vars, userId } }),
+    mutationFn: (vars: { id: string; stage: string }) =>
+      updateStageFn({ data: { ...vars, userId } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId] });
+      queryClient.invalidateQueries({
+        queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId],
+      });
     },
     onError: () => {
       toast.error("Erro ao mover cliente");
-      queryClient.invalidateQueries({ queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId] });
+      queryClient.invalidateQueries({
+        queryKey: ["crm-contacts", userId, activeAccount?.phoneNumberId],
+      });
     },
   });
 
@@ -156,7 +174,8 @@ function CrmPage() {
   });
 
   const createColMut = useMutation({
-    mutationFn: (vars: { title: string; color: string; orderIndex: number }) => createColFn({ data: { ...vars, userId } }),
+    mutationFn: (vars: { title: string; color: string; orderIndex: number }) =>
+      createColFn({ data: { ...vars, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       toast.success("Coluna criada!");
@@ -164,7 +183,8 @@ function CrmPage() {
   });
 
   const updateColMut = useMutation({
-    mutationFn: (vars: { id: string; title: string; color: string }) => updateColFn({ data: { ...vars, userId } }),
+    mutationFn: (vars: { id: string; title: string; color: string }) =>
+      updateColFn({ data: { ...vars, userId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-columns"] });
       toast.success("Coluna atualizada!");
@@ -205,7 +225,7 @@ function CrmPage() {
     if (source.droppableId === destination.droppableId) return;
 
     setLocalData((prev) =>
-      prev.map((c) => (c.id === draggableId ? { ...c, stage: destination.droppableId } : c))
+      prev.map((c) => (c.id === draggableId ? { ...c, stage: destination.droppableId } : c)),
     );
 
     updateMut.mutate({ id: draggableId, stage: destination.droppableId });
@@ -241,7 +261,9 @@ function CrmPage() {
     <div className="flex h-full flex-col bg-slate-950 p-6 overflow-hidden">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-100">CRM (Kanban)</h1>
-        <p className="text-slate-400">Organize seus contatos e clientes arrastando entre as colunas.</p>
+        <p className="text-slate-400">
+          Organize seus contatos e clientes arrastando entre as colunas.
+        </p>
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
@@ -256,16 +278,27 @@ function CrmPage() {
             });
 
             return (
-              <div key={col.id} className="flex h-full w-[320px] shrink-0 flex-col rounded-xl bg-slate-900/50 border border-slate-800">
-                <div className={`p-4 border-b flex items-center justify-between group transition-colors ${col.color}`}>
+              <div
+                key={col.id}
+                className="flex h-full w-[320px] shrink-0 flex-col rounded-xl bg-slate-900/50 border border-slate-800"
+              >
+                <div
+                  className={`p-4 border-b flex items-center justify-between group transition-colors ${col.color}`}
+                >
                   <h3 className="font-medium flex items-center gap-2">
                     {col.title}
-                    <span className="text-xs bg-black/20 px-2 py-1 rounded-full text-current">{columnContacts.length}</span>
+                    <span className="text-xs bg-black/20 px-2 py-1 rounded-full text-current">
+                      {columnContacts.length}
+                    </span>
                   </h3>
-                  
+
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -273,9 +306,13 @@ function CrmPage() {
                       <DropdownMenuItem onClick={() => openEditCol(col)}>
                         <Edit2 className="h-4 w-4 mr-2" /> Editar Coluna
                       </DropdownMenuItem>
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onClick={() => {
-                          if(confirm("Deseja mesmo apagar TODOS os leads desta coluna? Esta ação não pode ser desfeita.")) {
+                          if (
+                            confirm(
+                              "Deseja mesmo apagar TODOS os leads desta coluna? Esta ação não pode ser desfeita.",
+                            )
+                          ) {
                             clearColContactsMut.mutate(col.id);
                           }
                         }}
@@ -283,9 +320,13 @@ function CrmPage() {
                       >
                         <Trash2 className="h-4 w-4 mr-2" /> Limpar Leads
                       </DropdownMenuItem>
-                      <DropdownMenuItem 
+                      <DropdownMenuItem
                         onClick={() => {
-                          if(confirm("Deseja mesmo apagar esta coluna? Os contatos serão movidos para a primeira coluna.")) {
+                          if (
+                            confirm(
+                              "Deseja mesmo apagar esta coluna? Os contatos serão movidos para a primeira coluna.",
+                            )
+                          ) {
                             deleteColMut.mutate(col.id);
                           }
                         }}
@@ -295,7 +336,6 @@ function CrmPage() {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-
                 </div>
 
                 <Droppable droppableId={col.id}>
@@ -313,13 +353,18 @@ function CrmPage() {
                               {...provided.draggableProps}
                               {...provided.dragHandleProps}
                               className={`mb-3 rounded-lg border bg-slate-950 p-4 shadow-sm transition-all relative group ${
-                                snapshot.isDragging ? "border-emerald-500/50 shadow-emerald-500/10 rotate-2 scale-105" : "border-slate-800 hover:border-slate-700"
+                                snapshot.isDragging
+                                  ? "border-emerald-500/50 shadow-emerald-500/10 rotate-2 scale-105"
+                                  : "border-slate-800 hover:border-slate-700"
                               }`}
                             >
                               <div className="flex items-start gap-3">
                                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-800 flex items-center justify-center">
                                   {contact.profile_picture_url ? (
-                                    <img src={contact.profile_picture_url} className="h-full w-full object-cover" />
+                                    <img
+                                      src={contact.profile_picture_url}
+                                      className="h-full w-full object-cover"
+                                    />
                                   ) : (
                                     <span className="text-lg font-medium text-slate-400">
                                       {(contact.name || contact.phone)[0].toUpperCase()}
@@ -343,16 +388,16 @@ function CrmPage() {
                                   </div>
                                 </div>
                               </div>
-                              
+
                               <div className="absolute top-2 right-2 flex items-center gap-1">
                                 <CrmQuickReply contact={contact} activeAccount={activeAccount} />
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
                                   className="h-7 w-7 text-red-400 hover:text-red-300 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if(confirm("Deseja remover este contato do CRM?")) {
+                                    if (confirm("Deseja remover este contato do CRM?")) {
                                       deleteMut.mutate(contact.id);
                                     }
                                   }}
@@ -374,8 +419,8 @@ function CrmPage() {
 
           {/* Add Column Button */}
           <div className="flex h-full w-[320px] shrink-0 flex-col pb-4">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               className="h-full border-dashed bg-transparent border-slate-800 text-slate-400 hover:text-slate-300 hover:border-slate-700 flex-col gap-2 rounded-xl"
               onClick={openCreateCol}
             >
@@ -383,12 +428,11 @@ function CrmPage() {
               <span className="font-medium">Nova Coluna</span>
             </Button>
           </div>
-
         </div>
       </DragDropContext>
 
-      <ColumnDialog 
-        open={colDialogOpen} 
+      <ColumnDialog
+        open={colDialogOpen}
         onOpenChange={setColDialogOpen}
         initialData={editingCol}
         onSubmit={handleColSubmit}

@@ -25,30 +25,30 @@ export const exchangeMetaCode = createServerFn({ method: "POST" })
     // TODO: Move these to ENV vars in production
     const appId = "984619687637341";
     const appSecret = "b5ad57ea50314f77277739931da309c9";
-    
+
     const url = "https://graph.facebook.com/v21.0/oauth/access_token";
     const bodyParams = new URLSearchParams({
       client_id: appId,
       client_secret: appSecret,
       grant_type: "authorization_code",
       code: code,
-      redirect_uri: redirectUri
+      redirect_uri: redirectUri,
     });
 
     const res = await fetch(url, {
       method: "POST",
       headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
+        "Content-Type": "application/x-www-form-urlencoded",
       },
-      body: bodyParams.toString()
+      body: bodyParams.toString(),
     });
-    
+
     const body = await res.json();
-    
+
     if (!res.ok) {
       throw new Error(`Meta Code Exchange Error: ${body.error?.message || "Unknown error"}`);
     }
-    
+
     return body.access_token as string;
   });
 
@@ -127,7 +127,7 @@ export async function logOutgoing(
   try {
     const wa_message_id = res?.messages?.[0]?.id || `local-${Date.now()}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    
+
     // Try to find contact name from saved contacts if not provided
     let resolvedName = contact_name;
     if (!resolvedName) {
@@ -243,7 +243,9 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
   async ({ data }: { data: any }) => {
     // TanStack Start unwraps FormData automatically in some versions, but let's check
     const isForm = data instanceof FormData;
-    const accessToken = await getDecryptedToken(isForm ? (data.get("accessToken") as string) : data.accessToken);
+    const accessToken = await getDecryptedToken(
+      isForm ? (data.get("accessToken") as string) : data.accessToken,
+    );
     const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const to = isForm ? (data.get("to") as string) : data.to;
     const file = (isForm ? data.get("file") : data.file) as File;
@@ -328,7 +330,12 @@ export const metaSendMediaById = createServerFn({ method: "POST" })
       method: "POST",
       body: JSON.stringify(payload),
     });
-    await logOutgoing(data.phoneNumberId, dest, `[${data.type}]|${data.mediaId}|${data.filename || ""}`, sendRes);
+    await logOutgoing(
+      data.phoneNumberId,
+      dest,
+      `[${data.type}]|${data.mediaId}|${data.filename || ""}`,
+      sendRes,
+    );
     return { ...sendRes, _mediaId: data.mediaId, _type: data.type };
   });
 
@@ -392,7 +399,9 @@ export const metaUploadMedia = createServerFn({ method: "POST" })
   .inputValidator((d: any) => d)
   .handler(async ({ data }: { data: any }) => {
     const isForm = data instanceof FormData;
-    const accessToken = await getDecryptedToken(isForm ? (data.get("accessToken") as string) : data.accessToken);
+    const accessToken = await getDecryptedToken(
+      isForm ? (data.get("accessToken") as string) : data.accessToken,
+    );
     const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const file = (isForm ? data.get("file") : data.file) as File;
 
@@ -719,7 +728,8 @@ export const connectMetaWhatsApp = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { verifyPhoneNumber, registerPhoneNumber, subscribeWabaToApp } = await import("./whatsapp/meta-api");
+    const { verifyPhoneNumber, registerPhoneNumber, subscribeWabaToApp } =
+      await import("./whatsapp/meta-api");
     const { encrypt } = await import("./whatsapp/encryption");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -774,23 +784,21 @@ export const connectMetaWhatsApp = createServerFn({ method: "POST" })
     }
 
     // 5. Save to database securely
-    const { error: dbError } = await (supabaseAdmin as any)
-      .from("user_meta_accounts")
-      .upsert(
-        {
-          user_id: data.userId,
-          name: phoneInfo.verified_name || `WhatsApp ${data.phoneNumberId}`,
-          phone_number_id: data.phoneNumberId,
-          waba_id: data.wabaId,
-          access_token: encryptedAccessToken,
-          verify_token: encryptedVerifyToken,
-          active: true,
-          registered_at: registrationError ? null : registeredAt,
-          subscribed_apps_at: subscribedAppsAt,
-          last_registration_error: registrationError,
-        },
-        { onConflict: "user_id, phone_number_id" },
-      );
+    const { error: dbError } = await (supabaseAdmin as any).from("user_meta_accounts").upsert(
+      {
+        user_id: data.userId,
+        name: phoneInfo.verified_name || `WhatsApp ${data.phoneNumberId}`,
+        phone_number_id: data.phoneNumberId,
+        waba_id: data.wabaId,
+        access_token: encryptedAccessToken,
+        verify_token: encryptedVerifyToken,
+        active: true,
+        registered_at: registrationError ? null : registeredAt,
+        subscribed_apps_at: subscribedAppsAt,
+        last_registration_error: registrationError,
+      },
+      { onConflict: "user_id, phone_number_id" },
+    );
 
     if (dbError) {
       throw new Error(`DB Error: ${dbError.message}`);
