@@ -81,7 +81,7 @@ export async function metaFetch(token: string, path: string, init: RequestInit =
   return body;
 }
 
-type SendInput = { accessToken: string; phoneNumberId: string; to: string; message: string };
+type SendInput = { accessToken: string; phoneNumberId: string; to: string; message: string; replyToId?: string };
 type SendTplInput = {
   accessToken: string;
   phoneNumberId: string;
@@ -167,6 +167,7 @@ export const metaSendText = createServerFn({ method: "POST" })
         to,
         type: "text",
         text: { body: data.message },
+        ...(data.replyToId ? { context: { message_id: data.replyToId } } : {}),
       }),
     });
     await logOutgoing(data.phoneNumberId, to, data.message, res);
@@ -248,6 +249,7 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
     );
     const phoneNumberId = isForm ? (data.get("phoneNumberId") as string) : data.phoneNumberId;
     const to = isForm ? (data.get("to") as string) : data.to;
+    const replyToId = isForm ? (data.get("replyToId") as string | null) : data.replyToId;
     const file = (isForm ? data.get("file") : data.file) as File;
 
     if (!accessToken || !phoneNumberId || !to || !file)
@@ -289,6 +291,7 @@ export const metaSendMedia = createServerFn({ method: "POST" }).handler(
 
     payload[type] = { id: mediaId };
     if (type === "document") payload[type].filename = file.name;
+    if (replyToId) payload.context = { message_id: replyToId };
 
     const sendRes = await metaFetch(accessToken, `/${phoneNumberId}/messages`, {
       method: "POST",
@@ -308,6 +311,7 @@ export const metaSendMediaById = createServerFn({ method: "POST" })
       mediaId: string;
       type: string;
       filename?: string;
+      replyToId?: string;
     }) => {
       if (!d.accessToken || !d.phoneNumberId || !d.to || !d.mediaId || !d.type)
         throw new Error("Dados incompletos");
@@ -325,6 +329,7 @@ export const metaSendMediaById = createServerFn({ method: "POST" })
 
     payload[data.type] = { id: data.mediaId };
     if (data.type === "document" && data.filename) payload[data.type].filename = data.filename;
+    if (data.replyToId) payload.context = { message_id: data.replyToId };
 
     const sendRes = await metaFetch(data.accessToken, `/${data.phoneNumberId}/messages`, {
       method: "POST",

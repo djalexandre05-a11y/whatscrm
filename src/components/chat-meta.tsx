@@ -20,6 +20,7 @@ import {
   Camera,
   Bell,
   BellRing,
+  CornerUpLeft,
 } from "lucide-react";
 import imageCompression from "browser-image-compression";
 
@@ -204,6 +205,9 @@ export function ChatMeta({
   const [newPhone, setNewPhone] = useState("");
   const [newName, setNewName] = useState("");
   const [contacts, setContacts] = useState<{ id: string; name: string; phone: string }[]>([]);
+
+  const [isDragging, setIsDragging] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<Msg | null>(null);
 
   // Audio recording state
   const [isRecording, setIsRecording] = useState(false);
@@ -470,7 +474,15 @@ export function ChatMeta({
       if (!selected) throw new Error("Selecione uma conversa");
       const text = reply.trim();
       if (!text) throw new Error("Mensagem vazia");
-      return sendTextFn({ data: { accessToken, phoneNumberId, to: selected.id, message: text } });
+      return sendTextFn({
+        data: {
+          accessToken,
+          phoneNumberId,
+          to: selected.id,
+          message: text,
+          replyToId: replyingTo?.id,
+        },
+      });
     },
     onSuccess: (res: any) => {
       const now = new Date().toISOString();
@@ -485,6 +497,7 @@ export function ChatMeta({
         ],
       }));
       setReply("");
+      setReplyingTo(null);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -559,7 +572,15 @@ export function ChatMeta({
         const mediaId = uploadBody.id;
 
         const res: any = await sendMediaByIdFn({
-          data: { accessToken, phoneNumberId, to: selected.id, mediaId, type, filename: file.name },
+          data: {
+            accessToken,
+            phoneNumberId,
+            to: selected.id,
+            mediaId,
+            type,
+            filename: file.name,
+            replyToId: replyingTo?.id,
+          },
         });
 
         const now = new Date().toISOString();
@@ -589,6 +610,7 @@ export function ChatMeta({
       formData.append("phoneNumberId", phoneNumberId);
       formData.append("to", selected.id);
       formData.append("file", file);
+      if (replyingTo?.id) formData.append("replyToId", replyingTo.id);
 
       const res: any = await sendMediaFn({ data: formData as any });
 
@@ -609,6 +631,7 @@ export function ChatMeta({
           },
         ],
       }));
+      setReplyingTo(null);
     },
     onSuccess: () => toast.success("Arquivo enviado"),
     onError: (e: Error) => toast.error(e.message),
@@ -1299,7 +1322,19 @@ export function ChatMeta({
                   selected.messages.map((m) => {
                     const mine = m.direction === "outgoing";
                     return (
-                      <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                      <div
+                        key={m.id}
+                        className={`flex group ${mine ? "justify-end" : "justify-start"}`}
+                      >
+                        {!mine && (
+                          <button
+                            onClick={() => setReplyingTo(m)}
+                            className="mr-2 self-center rounded-full p-1.5 text-slate-500 opacity-0 transition-opacity hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                            title="Responder"
+                          >
+                            <CornerUpLeft className="h-4 w-4" />
+                          </button>
+                        )}
                         <div
                           className={`max-w-[70%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-emerald-600/90 text-white" : "bg-[#1a2b2e] text-slate-100"}`}
                         >
@@ -1311,7 +1346,7 @@ export function ChatMeta({
                             )}
                           </div>
                           <div
-                            className={`mt-1 text-right text-[10px] ${mine ? "text-emerald-50/70" : "text-slate-500"}`}
+                            className={`mt-1 text-right text-[10px] flex items-center justify-end gap-1 ${mine ? "text-emerald-50/70" : "text-slate-500"}`}
                           >
                             {new Date(m.createdAt).toLocaleTimeString("pt-BR", {
                               hour: "2-digit",
@@ -1319,6 +1354,15 @@ export function ChatMeta({
                             })}
                           </div>
                         </div>
+                        {mine && (
+                          <button
+                            onClick={() => setReplyingTo(m)}
+                            className="ml-2 self-center rounded-full p-1.5 text-slate-500 opacity-0 transition-opacity hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                            title="Responder"
+                          >
+                            <CornerUpLeft className="h-4 w-4" />
+                          </button>
+                        )}
                       </div>
                     );
                   })
@@ -1560,7 +1604,59 @@ export function ChatMeta({
                     })()}
                   </div>
                 ) : (
-                  <div className="flex flex-col w-full">
+                  <div
+                    className={`flex flex-col w-full relative rounded-lg p-2 transition-colors ${isDragging ? "bg-emerald-500/10 border-2 border-dashed border-emerald-500/50" : ""}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) {
+                        if (file.size > 16 * 1024 * 1024) {
+                          toast.error("O tamanho máximo de arquivo é 16MB.");
+                          return;
+                        }
+                        mediaMut.mutate(file);
+                      }
+                    }}
+                  >
+                    {isDragging && (
+                      <div className="absolute inset-0 z-10 grid place-items-center rounded-lg bg-[#0b1416]/80 backdrop-blur-sm">
+                        <div className="text-sm font-semibold text-emerald-400 flex items-center gap-2">
+                          <Paperclip className="h-5 w-5" /> Solte o arquivo aqui para enviar
+                        </div>
+                      </div>
+                    )}
+                    {replyingTo && (
+                      <div className="mb-2 flex items-center justify-between rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-[10px] font-bold text-emerald-400">
+                            Respondendo a{" "}
+                            {replyingTo.direction === "outgoing" ? "você" : selected.name}
+                          </span>
+                          <span className="truncate text-xs text-slate-300">
+                            {/^(?:\[image\]|\[video\]|\[audio\]|\[document\])\|/.test(
+                              replyingTo.message,
+                            )
+                              ? "Mídia anexada"
+                              : replyingTo.message}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => setReplyingTo(null)}
+                          className="ml-2 text-slate-400 hover:text-white shrink-0 p-1 rounded-full hover:bg-white/10"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
                     {isRecording ? (
                       <div className="flex w-full items-center gap-2">
                         <Button
@@ -1741,7 +1837,36 @@ function MediaMessage({ text, accessToken }: { text: string; accessToken: string
       ) : blobUrl ? (
         <div className="max-w-[240px]">
           {type === "image" && (
-            <img src={blobUrl} alt={caption} className="max-w-full rounded-lg" />
+            <Dialog>
+              <DialogTrigger asChild>
+                <img
+                  src={blobUrl}
+                  alt={caption || "Imagem"}
+                  className="max-w-full rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                />
+              </DialogTrigger>
+              <DialogContent className="max-w-3xl bg-[#0b1416] border-white/10 p-0 overflow-hidden">
+                <div className="relative flex flex-col items-center justify-center p-4 bg-black">
+                  <img
+                    src={blobUrl}
+                    alt={caption || "Imagem Ampliada"}
+                    className="max-h-[80vh] object-contain rounded-lg"
+                  />
+                  <div className="mt-4 flex gap-4 w-full justify-between items-center bg-[#0f1b1e] p-3 rounded-lg border border-white/5">
+                    <span className="text-sm text-slate-300 truncate">
+                      {caption || "Imagem recebida"}
+                    </span>
+                    <a
+                      href={blobUrl}
+                      download={caption || "imagem.jpg"}
+                      className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-[#0b1416] px-4 py-2 rounded-md font-semibold text-sm transition-colors"
+                    >
+                      Baixar Imagem
+                    </a>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           )}
           {type === "video" && <video src={blobUrl} controls className="max-w-full rounded-lg" />}
           {type === "audio" && <audio src={blobUrl} controls className="max-w-full" />}
