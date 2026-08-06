@@ -28,6 +28,8 @@ import {
 import { PageHeader, Card } from "@/components/app-ui";
 import { ApiGate } from "@/components/api-gate";
 import { useActiveAccount } from "@/lib/account";
+import { useAuth } from "@/components/auth-provider";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/_app/disparos")({
   component: DisparosRoute,
@@ -81,6 +83,7 @@ function normalize(n: string) {
 }
 
 function DisparosPage({ apiKey }: { apiKey: string }) {
+  const { user } = useAuth();
   const profilesFn = useServerFn(listProfiles);
   const accountsFn = useServerFn(listAccounts);
   const tplsFn = useServerFn(listWhatsAppTemplates);
@@ -161,13 +164,15 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      setContacts(JSON.parse(localStorage.getItem(CONTACTS_KEY) || "[]"));
-    } catch {
-      /* noop */
-    }
-  }, []);
+    if (!user) return;
+    supabase
+      .from("user_contacts")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data) setContacts(data);
+      });
+  }, [user]);
 
   const allTags = useMemo(() => {
     const s = new Set<string>();
