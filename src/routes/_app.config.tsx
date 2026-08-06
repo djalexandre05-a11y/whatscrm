@@ -101,7 +101,6 @@ function ConfigPage() {
           name: info.name,
           profileId: info.profileId,
           apiKey: apiKey.trim(),
-          active: accounts.length === 0,
         },
       ];
       persist(list);
@@ -117,10 +116,6 @@ function ConfigPage() {
   const removeAccount = (id: string) => {
     persist(accounts.filter((a) => a.id !== id));
     toast.success("Conta removida");
-  };
-
-  const setActive = (id: string) => {
-    persist(accounts.map((a) => ({ ...a, active: a.id === id })));
   };
 
   const testConnection = async (a: ZapAccount) => {
@@ -198,12 +193,6 @@ function ConfigPage() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-sm font-medium text-slate-100">
                           {a.name}
-                          {a.active && (
-                            <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] uppercase text-emerald-400">
-                              <Check className="mr-1 inline h-3 w-3" />
-                              padrão
-                            </span>
-                          )}
                         </div>
                         {a.profileId && (
                           <div className="truncate text-xs text-slate-500">
@@ -212,11 +201,6 @@ function ConfigPage() {
                         )}
                       </div>
                       <div className="flex gap-1">
-                        {!a.active && (
-                          <Button size="sm" variant="ghost" onClick={() => setActive(a.id)}>
-                            Definir padrão
-                          </Button>
-                        )}
                         <Button size="sm" variant="ghost" onClick={() => testConnection(a)}>
                           Testar
                         </Button>

@@ -906,25 +906,50 @@ function ChatPage({
               )}
             </button>
 
-            <Select
-              value={profileId}
-              onValueChange={(v) => {
-                setProfileId(v);
-                setAccountId("");
-                setSelected(null);
-              }}
-            >
-              <SelectTrigger className="h-9 w-44 border-white/10 bg-[#0b1416]">
-                <SelectValue placeholder="Perfil" />
-              </SelectTrigger>
-              <SelectContent>
-                {profiles.map((p) => (
-                  <SelectItem key={p._id} value={p._id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {allAccounts && allAccounts.length > 1 && onSwitchAccount && (
+              <Select
+                value={account?.id}
+                onValueChange={(v) => {
+                  onSwitchAccount(v);
+                  setProfileId("");
+                  setAccountId("");
+                  setSelected(null);
+                }}
+              >
+                <SelectTrigger className="h-9 w-44 border-white/10 bg-[#0b1416]">
+                  <SelectValue placeholder="Conexão ZapFlow" />
+                </SelectTrigger>
+                <SelectContent>
+                  {allAccounts.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {profiles.length > 1 && (
+              <Select
+                value={profileId}
+                onValueChange={(v) => {
+                  setProfileId(v);
+                  setAccountId("");
+                  setSelected(null);
+                }}
+              >
+                <SelectTrigger className="h-9 w-44 border-white/10 bg-[#0b1416]">
+                  <SelectValue placeholder="Perfil" />
+                </SelectTrigger>
+                <SelectContent>
+                  {profiles.map((p) => (
+                    <SelectItem key={p._id} value={p._id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             <div className="w-52">
               <Select
