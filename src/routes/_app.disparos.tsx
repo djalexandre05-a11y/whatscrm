@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -119,7 +120,6 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
   const [name, setName] = useState("");
   const [numbersText, setNumbersText] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [includeFilteredTags, setIncludeFilteredTags] = useState(false);
   const [groupId, setGroupId] = useState("");
   const [templateName, setTemplateName] = useState("");
   const [templateLang, setTemplateLang] = useState("pt_BR");
@@ -201,13 +201,13 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
       const d = normalize(n);
       if (d) set.add(d);
     });
-    if (includeFilteredTags && selectedTags.length) {
+    if (selectedTags.length) {
       contacts.forEach((c) => {
         if (c.tags.some((t) => selectedTags.includes(t))) set.add(normalize(c.phone));
       });
     }
     return Array.from(set);
-  }, [numbersText, includeFilteredTags, selectedTags, contacts]);
+  }, [numbersText, selectedTags, contacts]);
 
   const pasteClipboard = async () => {
     try {
@@ -582,31 +582,37 @@ function DisparosPage({ apiKey }: { apiKey: string }) {
             </div>
 
             <div className="mt-6">
-              <Label className="text-xs uppercase tracking-wide text-slate-400">
+              <Label className="text-xs uppercase tracking-wide text-slate-400 mb-2 block">
                 Ou selecione por tags de contatos
               </Label>
-              <select
-                multiple
-                value={selectedTags}
-                onChange={(e) =>
-                  setSelectedTags(Array.from(e.target.selectedOptions).map((o) => o.value))
-                }
-                className="mt-2 h-32 w-full rounded-md border border-white/10 bg-[#0b1416] p-2 text-sm text-slate-200"
-              >
-                {allTags.length === 0 && <option disabled>Nenhuma tag salva em Contatos</option>}
-                {allTags.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-              <label className="mt-2 flex items-center justify-end gap-2 text-sm text-slate-300">
-                <Checkbox
-                  checked={includeFilteredTags}
-                  onCheckedChange={(v) => setIncludeFilteredTags(!!v)}
-                />
-                Incluir contatos filtrados pelas tags acima
-              </label>
+              <div className="flex flex-wrap gap-4 mt-3">
+                {allTags.length === 0 && (
+                  <span className="text-sm text-slate-500">Nenhuma tag salva em Contatos</span>
+                )}
+                {allTags.map((t) => {
+                  const isSelected = selectedTags.includes(t);
+                  return (
+                    <label
+                      key={t}
+                      className={`flex items-center gap-2 cursor-pointer transition-colors px-3 py-1.5 rounded-md border text-sm ${
+                        isSelected
+                          ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-400"
+                          : "bg-[#0b1416] border-white/10 text-slate-300 hover:border-emerald-500/30"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(checked) => {
+                          setSelectedTags((prev) =>
+                            checked ? [...prev, t] : prev.filter((tag) => tag !== t),
+                          );
+                        }}
+                      />
+                      <span>{t}</span>
+                    </label>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-6">
