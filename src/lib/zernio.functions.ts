@@ -171,9 +171,12 @@ export const sendWhatsAppBroadcast = createServerFn({ method: "POST" })
     } else {
       body.message = { text: data.message };
     }
-    if (data.to?.length) body.to = data.to;
+    if (data.to?.length) body.recipients = data.to;
     if (data.intervalSeconds) body.intervalSeconds = data.intervalSeconds;
-    if (data.scheduledAt) body.scheduledAt = data.scheduledAt;
+    if (data.scheduledAt) {
+      body.scheduledAt = data.scheduledAt;
+      body.status = "scheduled";
+    }
     return zfetch(data.apiKey, "/broadcasts", { method: "POST", body: JSON.stringify(body) });
   });
 
