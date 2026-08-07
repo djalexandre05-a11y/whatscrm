@@ -582,7 +582,16 @@ function ChatPage({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
-      const mediaRecorder = new MediaRecorder(stream);
+      let options = {};
+      if (MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")) {
+        options = { mimeType: "audio/ogg;codecs=opus" };
+      } else if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+        options = { mimeType: "audio/webm;codecs=opus" };
+      } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
+        options = { mimeType: "audio/mp4" };
+      }
+
+      const mediaRecorder = new MediaRecorder(stream, options);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
@@ -592,8 +601,13 @@ function ChatPage({
 
       mediaRecorder.onstop = () => {
         if (audioChunksRef.current.length > 0) {
-          const audioBlob = new Blob(audioChunksRef.current, { type: "audio/mp4" });
-          const file = new File([audioBlob], "audio.mp4", { type: "audio/mp4" });
+          // Meta/WhatsApp expects .ogg or .m4a/.mp4 for voice notes.
+          // By default, webm blobs with Opus can be sent as .ogg
+          const isMp4 = mediaRecorder.mimeType.includes("mp4");
+          const ext = isMp4 ? "mp4" : "ogg";
+          const finalMime = isMp4 ? "audio/mp4" : "audio/ogg";
+          const audioBlob = new Blob(audioChunksRef.current, { type: finalMime });
+          const file = new File([audioBlob], `audio.${ext}`, { type: finalMime });
           mediaMut.mutate(file);
         }
         stream.getTracks().forEach((track) => track.stop());
